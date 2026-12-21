@@ -1,0 +1,184 @@
+/* ホーム画面だけで使うスタイル（色などは index.css の変数を使う） */
+
+.home-message {
+  margin-top: 30vh;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.home-message--error {
+  color: #b91c1c;
+}
+
+.home-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.home-greeting {
+  margin: 0;
+  font-weight: 600;
+}
+
+.home-settings {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border-radius: 50%;
+  color: var(--color-text);
+}
+
+.home-settings:hover {
+  background: var(--color-bg);
+}
+
+/* 残高 */
+.balance-card {
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.balance-card p {
+  margin: 0;
+}
+
+.balance-card__label,
+.balance-card__id {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.balance-card__amount {
+  margin: 4px 0 !important;
+  font-size: 2.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.balance-card__yen {
+  margin-right: 4px;
+  font-size: 1.5rem;
+}
+
+/* かんたん送金（左: 金額と送金ボタン / 右: よく取引する相手） */
+.quick-send {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.quick-send__title {
+  margin: 0 0 12px;
+  font-size: 1rem;
+}
+
+.quick-send__body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.field-label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+.amount-select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.send-button {
+  width: 100%;
+  margin-top: 12px;
+  font-weight: 700;
+}
+
+.send-button:disabled {
+  background: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.quick-send__hint {
+  margin: 8px 0 0;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.partner-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partner-empty {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+.partner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.partner.is-selected {
+  border-color: var(--color-primary);
+  background: #e6f4ef;
+}
+
+.partner__avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 700;
+}
+
+.partner__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.partner__name {
+  font-weight: 600;
+}
+
+.partner__code {
+  overflow: hidden;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
