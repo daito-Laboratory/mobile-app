@@ -1,0 +1,36 @@
+# ファイルごとの管理者。PR でこれらのファイルを変更すると、管理者に自動でレビュー依頼が届く。
+# ルールは README の「コンフリクトを防ぐルール」を参照。
+# 後に書いた行が優先される。
+
+# 共通ファイル（管理者: 加茂）
+/README.md                                         @asiankungfu
+/frontend/src/App.jsx                              @asiankungfu
+/frontend/src/components/                          @asiankungfu
+/frontend/src/api/client.js                        @asiankungfu
+/frontend/src/index.css                            @asiankungfu
+/frontend/src/utils/                               @asiankungfu
+/frontend/src/pages/HomePage.*                     @asiankungfu
+/frontend/package.json                             @asiankungfu
+/backend/pom.xml                                   @asiankungfu
+/backend/src/main/resources/                       @asiankungfu
+/backend/src/main/java/com/mobileapp/backend/common/ @asiankungfu
+/db/init/                                          @asiankungfu
+
+# 機能ごとのフォルダ
+/frontend/src/features/balance/                    @daito-Laboratory
+/backend/src/main/java/com/mobileapp/backend/balance/ @daito-Laboratory
+/backend/src/test/java/com/mobileapp/backend/balance/ @daito-Laboratory
+/docs/balance.md                                   @daito-Laboratory
+
+/frontend/src/features/transfer/                   @tomowl0924
+/backend/src/main/java/com/mobileapp/backend/transfer/ @tomowl0924
+/backend/src/test/java/com/mobileapp/backend/transfer/ @tomowl0924
+/docs/transfer.md                                  @tomowl0924
+
+/frontend/src/features/history/                    @kobayashim73
+/backend/src/main/java/com/mobileapp/backend/history/ @kobayashim73
+/docs/history.md                                   @kobayashim73
+
+/frontend/src/features/user/                       @KaitoIwaki
+/backend/src/main/java/com/mobileapp/backend/user/ @KaitoIwaki
+/docs/user.md                                      @KaitoIwaki
