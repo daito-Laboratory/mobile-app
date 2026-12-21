@@ -32,7 +32,7 @@ class BalanceControllerTest {
     void 残高を返す() throws Exception {
         when(balanceService.getAccount(1L)).thenReturn(new Account(1L, 10_000));
 
-        mockMvc.perform(get("/api/balance").header(CurrentUser.HEADER, "1"))
+        mockMvc.perform(get("/api/balance").sessionAttr(CurrentUser.SESSION_KEY, 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.balance").value(10_000))
                 .andExpect(jsonPath("$.updatedAt").exists());
@@ -48,7 +48,7 @@ class BalanceControllerTest {
     void チャージ後の残高を返す() throws Exception {
         when(balanceService.charge(1L, 1_000L)).thenReturn(new Account(1L, 11_000));
 
-        mockMvc.perform(post("/api/balance/charge").header(CurrentUser.HEADER, "1")
+        mockMvc.perform(post("/api/balance/charge").sessionAttr(CurrentUser.SESSION_KEY, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"amount\":1000}"))
                 .andExpect(status().isOk())
@@ -57,13 +57,13 @@ class BalanceControllerTest {
 
     @Test
     void 金額が範囲外なら400とメッセージを返す() throws Exception {
-        mockMvc.perform(post("/api/balance/charge").header(CurrentUser.HEADER, "1")
+        mockMvc.perform(post("/api/balance/charge").sessionAttr(CurrentUser.SESSION_KEY, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"amount\":100001}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("1回のチャージは100,000円までです"));
 
-        mockMvc.perform(post("/api/balance/charge").header(CurrentUser.HEADER, "1")
+        mockMvc.perform(post("/api/balance/charge").sessionAttr(CurrentUser.SESSION_KEY, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
                 .andExpect(status().isBadRequest())

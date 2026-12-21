@@ -43,7 +43,7 @@ class TransferControllerTest {
     void 送金相手を返す() throws Exception {
         when(transferService.findRecipient(1L, "bob")).thenReturn(BOB);
 
-        mockMvc.perform(get("/api/transfers/recipient").param("userCode", "bob").header(CurrentUser.HEADER, "1"))
+        mockMvc.perform(get("/api/transfers/recipient").param("userCode", "bob").sessionAttr(CurrentUser.SESSION_KEY, 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.userCode").value("bob"))
                 .andExpect(jsonPath("$.displayName").value("Bob"))
@@ -55,7 +55,7 @@ class TransferControllerTest {
         when(transferService.findRecipient(1L, "nobody"))
                 .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "ユーザーIDが見つかりません"));
 
-        mockMvc.perform(get("/api/transfers/recipient").param("userCode", "nobody").header(CurrentUser.HEADER, "1"))
+        mockMvc.perform(get("/api/transfers/recipient").param("userCode", "nobody").sessionAttr(CurrentUser.SESSION_KEY, 1L))
                 .andExpect(status().isNotFound());
     }
 
@@ -64,7 +64,7 @@ class TransferControllerTest {
         when(transferService.transfer(1L, "bob", 3_000L, REQUEST_ID))
                 .thenReturn(new TransferResult(new Transfer(1L, 2L, 3_000, REQUEST_ID), BOB, 7_000));
 
-        mockMvc.perform(post("/api/transfers").header(CurrentUser.HEADER, "1")
+        mockMvc.perform(post("/api/transfers").sessionAttr(CurrentUser.SESSION_KEY, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body("bob", "3000")))
                 .andExpect(status().isOk())
@@ -82,7 +82,7 @@ class TransferControllerTest {
         when(transferService.findCompleted(1L, REQUEST_ID))
                 .thenReturn(Optional.of(new TransferResult(new Transfer(1L, 2L, 3_000, REQUEST_ID), BOB, 7_000)));
 
-        mockMvc.perform(post("/api/transfers").header(CurrentUser.HEADER, "1")
+        mockMvc.perform(post("/api/transfers").sessionAttr(CurrentUser.SESSION_KEY, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body("bob", "3000")))
                 .andExpect(status().isOk())
@@ -91,19 +91,19 @@ class TransferControllerTest {
 
     @Test
     void 入力が足りなければ400とメッセージを返す() throws Exception {
-        mockMvc.perform(post("/api/transfers").header(CurrentUser.HEADER, "1")
+        mockMvc.perform(post("/api/transfers").sessionAttr(CurrentUser.SESSION_KEY, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body("", "3000")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("送金先のユーザーIDを入力してください"));
 
-        mockMvc.perform(post("/api/transfers").header(CurrentUser.HEADER, "1")
+        mockMvc.perform(post("/api/transfers").sessionAttr(CurrentUser.SESSION_KEY, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body("bob", "100001")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("1回の送金は100,000円までです"));
 
-        mockMvc.perform(post("/api/transfers").header(CurrentUser.HEADER, "1")
+        mockMvc.perform(post("/api/transfers").sessionAttr(CurrentUser.SESSION_KEY, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"receiverUserCode\":\"bob\",\"amount\":3000}"))
                 .andExpect(status().isBadRequest())
