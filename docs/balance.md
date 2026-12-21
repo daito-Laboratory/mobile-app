@@ -48,6 +48,13 @@ API 呼び出しは `frontend/src/features/balance/balanceApi.js`、スタイル
 
 ユーザーはリクエストヘッダー `X-User-Id`（`users.id`）で識別する（仮。フロントの `api/client.js` が自動で付ける）。
 
+接続先：ブラウザからは `http://localhost:5173/api/...`（Vite）にリクエストし、`vite.config.js` の proxy で `http://localhost:8080/api/...`（Spring Boot）に転送される。curl などで直接叩くときは `http://localhost:8080` を使う。
+
+| メソッド | URL | 呼び出し元（フロント） | 処理（バックエンド） |
+| --- | --- | --- | --- |
+| GET | `/api/balance` | `BalanceCard.jsx`・`ChargePage.jsx` → `balanceApi.js` の `fetchBalance()` | `BalanceController.get()` → `BalanceService.getAccount()` |
+| POST | `/api/balance/charge` | `ChargePage.jsx` → `balanceApi.js` の `chargeBalance(amount)` | `BalanceController.charge()` → `BalanceService.charge()` |
+
 ### GET /api/balance — 残高取得
 
 ```json
@@ -60,6 +67,23 @@ API 呼び出しは `frontend/src/features/balance/balanceApi.js`、スタイル
 ```json
 リクエスト: { "amount": 1000 }
 200 OK（チャージ後の残高）: { "balance": 11000, "updatedAt": "..." }
+```
+
+### チャージのリクエストの流れ
+
+1. ユーザーがチャージ画面（`/charge`、`features/balance/ChargePage.jsx`）で金額を選ぶか入力し、「チャージする」を押す
+2. `ChargePage` が `chargeBalance(金額)`（`features/balance/balanceApi.js`）を呼ぶ
+3. `api/client.js` が `X-User-Id` ヘッダー（`localStorage.userId`、未設定なら `1`）を付けて `POST /api/balance/charge` を送る。本文は `{"amount": 金額}`
+4. バックエンドの `BalanceController.charge()` が、入力チェック（`ChargeRequest`：1〜100,000円）をしてから `CurrentUser.id()` で `X-User-Id` を読み、`BalanceService.charge(ユーザーID, 金額)` を呼ぶ
+5. `BalanceService` が `AccountRepository.addBalance()` で `accounts` テーブルを更新する（上限 1,000,000円を超える場合は更新しないで 422）
+6. チャージ後の残高を返し、画面に完了と新しい残高を表示する
+
+curl で試す例：
+
+```bash
+curl http://localhost:8080/api/balance -H "X-User-Id: 1"
+curl -X POST http://localhost:8080/api/balance/charge \
+  -H "X-User-Id: 1" -H "Content-Type: application/json" -d '{"amount": 1000}'
 ```
 
 ### エラー
@@ -104,7 +128,20 @@ API 呼び出しは `frontend/src/features/balance/balanceApi.js`、スタイル
 - **ホーム（加茂）**：`HomePage` に `<BalanceCard />` を置いている。位置やデザインは自由に変えてOK。
 - **履歴（小林）**：チャージは履歴テーブルに記録していない（下記）。
 
-## 6. 前提・未決事項
+## 6. テスト
+
+`backend` フォルダで `./mvnw test`（Windows は `mvnw.cmd test`）。DB なしで動く。
+
+| ファイル（`backend/src/test/java/com/mobileapp/backend/balance/`） | 内容 |
+| --- | --- |
+| `BalanceServiceTest`（8件） | 残高取得、口座なし→404、チャージ成功、上限超え→422、金額0以下・上限超え→400、残高不足の出金→422、入金に上限をかけない |
+| `BalanceControllerTest`（4件） | 残高 API のレスポンス形式、`X-User-Id` なし→401、チャージ成功、金額の範囲外・未入力→400 とメッセージ |
+
+手動確認（実 DB）：DB・バックエンド・フロントを起動し、http://localhost:5173 で残高表示 → チャージ → 完了 → ホームに反映を確認。10件同時チャージで上限を超えないことも確認済み。
+
+フロントの自動テストはまだない（`npm run lint` と `npm run build` のみ）。
+
+## 7. 前提・未決事項
 
 - チャージ上限 100,000円 / 残高上限 1,000,000円 は仮の値（`BalanceService` の定数で変更可）。
 - チャージの記録は残していない。履歴にチャージも出すなら `charges` テーブルを追加する（要相談）。
