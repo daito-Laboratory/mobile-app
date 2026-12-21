@@ -13,7 +13,7 @@ export const users = [
 export const accounts = [
   { id: 1, user_id: 1, balance: 8500, updated_at: '2026-12-20T18:30:00+09:00' },
   { id: 2, user_id: 2, balance: 11000, updated_at: '2026-12-20T18:30:00+09:00' },
-  { id: 3, user_id: 3, balance: 10500, updated_at: '2026-12-19T12:00:00+09:00' },
+  { id: 3, user_id: 3, balance: 10500, updated_at: '2026-12-16T19:45:00+09:00' },
 ]
 
 export const transfers = [
