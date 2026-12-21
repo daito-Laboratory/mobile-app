@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { login } from '../api/authApi.js'
 import UserField from '../components/UserField.jsx'
 import './UserSettings.css'
 
 // ログイン画面
-// ※ 今は画面遷移だけ。入力があればログインできたことにしてホームへ進む（認証は未実装）
+// ユーザーIDとパスワードが合っていなければ入れない（照合はバックエンド）。
 export default function LoginPage() {
   const navigate = useNavigate()
   const [userCode, setUserCode] = useState('')
   const [password, setPassword] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [sending, setSending] = useState(false) // 二重送信防止
+  const [error, setError] = useState('')
 
   const errors = {
     userCode: userCode === '' ? 'ユーザーIDを入力してください' : '',
@@ -17,11 +20,21 @@ export default function LoginPage() {
   }
   const hasError = Object.values(errors).some(Boolean)
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     setSubmitted(true)
-    if (hasError) return
-    navigate('/', { replace: true })
+    if (hasError || sending) return
+    setSending(true)
+    setError('')
+    try {
+      await login(userCode, password)
+      navigate('/', { replace: true })
+    } catch (err) {
+      setError(err.message) // 例：ユーザーIDまたはパスワードが違います
+      setPassword('')
+    } finally {
+      setSending(false)
+    }
   }
 
   return (
@@ -49,8 +62,13 @@ export default function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
           error={submitted ? errors.password : ''}
         />
-        <button className="button" type="submit">
-          ログイン
+        {error && (
+          <p className="user-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="button" type="submit" disabled={sending}>
+          {sending ? 'ログイン中…' : 'ログイン'}
         </button>
       </form>
 

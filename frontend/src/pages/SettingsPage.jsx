@@ -1,48 +1,81 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { fetchMe, logout, updateDisplayName } from '../api/authApi.js'
 import UserField from '../components/UserField.jsx'
 import { DISPLAY_NAME_MAX, validateDisplayName } from '../utils/userValidation.js'
 import './UserSettings.css'
 
-// ログイン中のユーザー（仮）。ログイン機能ができたら API から取得する
-// db/init/02_seed.sql のデモユーザーと同じ
-const DUMMY_USER = { userCode: 'alice', displayName: 'Alice' }
-
 // 設定画面（プロフィール確認・編集、ログアウト）
-// ※ 今は画面だけ。保存しても画面上の表示が変わるだけで、DB には保存されない
 export default function SettingsPage() {
   const navigate = useNavigate()
-  const [user, setUser] = useState(DUMMY_USER)
+  const [user, setUser] = useState(null) // { userCode, displayName }。null は読み込み中
+  const [loadError, setLoadError] = useState('')
   const [editing, setEditing] = useState(false)
   const [draftName, setDraftName] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [saving, setSaving] = useState(false) // 二重送信防止
+  const [saveError, setSaveError] = useState('')
   const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    fetchMe()
+      .then(setUser)
+      .catch((e) => setLoadError(e.message))
+  }, [])
 
   const nameError = validateDisplayName(draftName)
 
   function startEdit() {
     setDraftName(user.displayName)
     setSubmitted(false)
+    setSaveError('')
     setNotice('')
     setEditing(true)
   }
 
-  function cancelEdit() {
-    setEditing(false)
-  }
-
-  function handleSave(e) {
+  async function handleSave(e) {
     e.preventDefault()
     setSubmitted(true)
-    if (nameError) return
-    setUser((prev) => ({ ...prev, displayName: draftName.trim() }))
-    setEditing(false)
-    setNotice('表示名を変更しました')
+    if (nameError || saving) return
+    setSaving(true)
+    setSaveError('')
+    try {
+      setUser(await updateDisplayName(draftName.trim()))
+      setEditing(false)
+      setNotice('表示名を変更しました')
+    } catch (err) {
+      setSaveError(err.message)
+    } finally {
+      setSaving(false)
+    }
   }
 
-  function handleLogout() {
+  async function handleLogout() {
     if (!window.confirm('ログアウトしますか？')) return
-    navigate('/login', { replace: true })
+    try {
+      await logout()
+    } finally {
+      navigate('/login', { replace: true })
+    }
+  }
+
+  if (loadError) {
+    return (
+      <section className="page">
+        <h1>設定</h1>
+        <p className="user-error" role="alert">
+          {loadError}
+        </p>
+      </section>
+    )
+  }
+  if (!user) {
+    return (
+      <section className="page">
+        <h1>設定</h1>
+        <p className="muted">読み込み中…</p>
+      </section>
+    )
   }
 
   return (
@@ -79,12 +112,17 @@ export default function SettingsPage() {
             error={submitted ? nameError : ''}
             autoFocus
           />
+          {saveError && (
+            <p className="user-error" role="alert">
+              {saveError}
+            </p>
+          )}
           <div className="button-row">
-            <button className="button button-outline" type="button" onClick={cancelEdit}>
+            <button className="button button-outline" type="button" onClick={() => setEditing(false)}>
               キャンセル
             </button>
-            <button className="button" type="submit">
-              保存する
+            <button className="button" type="submit" disabled={saving}>
+              {saving ? '保存中…' : '保存する'}
             </button>
           </div>
         </form>

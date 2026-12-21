@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
+import RequireAuth from './components/RequireAuth.jsx'
 import BalancePage from './features/balance/BalancePage.jsx'
 import ChargePage from './features/balance/ChargePage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
@@ -19,16 +20,19 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
 
-      {/* 下部タブありの画面 */}
-      <Route element={<Layout />}>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/balance" element={<BalancePage />} />
-        <Route path="/charge" element={<ChargePage />} />
-        <Route path="/transfer" element={<TransferPage />} />
-        <Route path="/transfer/confirm" element={<TransferConfirmPage />} />
-        <Route path="/transfer/complete" element={<TransferCompletePage />} />
-        <Route path="/history" element={<HistoryPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
+      {/* ここから下は、ログインしている人だけが入れる（ログインしていなければログイン画面へ） */}
+      <Route element={<RequireAuth />}>
+        {/* 下部タブありの画面 */}
+        <Route element={<Layout />}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/balance" element={<BalancePage />} />
+          <Route path="/charge" element={<ChargePage />} />
+          <Route path="/transfer" element={<TransferPage />} />
+          <Route path="/transfer/confirm" element={<TransferConfirmPage />} />
+          <Route path="/transfer/complete" element={<TransferCompletePage />} />
+          <Route path="/history" element={<HistoryPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

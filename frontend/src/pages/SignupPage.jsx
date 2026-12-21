@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { signup } from '../api/authApi.js'
 import UserField from '../components/UserField.jsx'
-import { generateUserCode } from '../utils/generateUserCode.js'
 import {
   DISPLAY_NAME_MAX,
   PASSWORD_MIN,
@@ -12,12 +12,13 @@ import {
 import './UserSettings.css'
 
 // 新規登録画面
-// 表示名とパスワードだけ入力し、ユーザーIDは自動で発行して登録後に知らせる。
-// ※ 今は画面遷移だけ。実際の登録・ID の発行は API ができたらバックエンドに任せる
+// 表示名とパスワードだけ入力し、ユーザーIDはバックエンドが自動で発行する。登録後に画面で知らせる（そのままログイン済みになる）。
 export default function SignupPage() {
   const navigate = useNavigate()
   const [form, setForm] = useState({ displayName: '', password: '', passwordConfirm: '' })
   const [submitted, setSubmitted] = useState(false)
+  const [sending, setSending] = useState(false) // 二重送信防止
+  const [error, setError] = useState('')
   const [userCode, setUserCode] = useState('') // 発行されたユーザーID。空なら登録前
   const [copied, setCopied] = useState(false)
 
@@ -32,11 +33,20 @@ export default function SignupPage() {
     setForm((prev) => ({ ...prev, [key]: value }))
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     setSubmitted(true)
-    if (hasError) return
-    setUserCode(generateUserCode())
+    if (hasError || sending) return
+    setSending(true)
+    setError('')
+    try {
+      const user = await signup(form.displayName.trim(), form.password)
+      setUserCode(user.userCode)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSending(false)
+    }
   }
 
   function handleCopy() {
@@ -109,8 +119,13 @@ export default function SignupPage() {
           onChange={(e) => update('passwordConfirm', e.target.value)}
           error={submitted ? errors.passwordConfirm : ''}
         />
-        <button className="button" type="submit">
-          登録する
+        {error && (
+          <p className="user-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="button" type="submit" disabled={sending}>
+          {sending ? '登録中…' : '登録する'}
         </button>
       </form>
 

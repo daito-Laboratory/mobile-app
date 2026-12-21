@@ -1,6 +1,6 @@
 // ユーザー設定（新規登録・プロフィール編集）の入力チェック
 // 文字数の上限は db/init/01_schema.sql の users テーブルに合わせている
-// ※ ユーザーID（user_code）は自動で発行するので、入力チェックはない（utils/generateUserCode.js）
+// ※ ユーザーID（user_code）は自動で発行するので、入力チェックはない（バックエンドが発行する）
 
 export const DISPLAY_NAME_MAX = 50 // users.display_name VARCHAR(50)
 export const PASSWORD_MIN = 8
