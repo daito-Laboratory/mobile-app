@@ -2,57 +2,87 @@
 
 個人間で手軽に送金できるモバイルアプリ。
 
-## 解決したい課題
+## 目次
+
+1. [概要](#概要)
+2. [機能](#機能)
+3. [画面](#画面)
+4. [データベース](#データベース)
+5. [技術スタック・構成](#技術スタック構成)
+6. [開発環境のセットアップ](#開発環境のセットアップ)
+7. [開発の進め方](#開発の進め方)
+
+## 概要
+
+### 解決したい課題
 
 - 既存の送金アプリは機能が多く、使い方が複雑
 - PayPay など同じサービスの利用者同士でないと送金のやり取りができない
 
-## コンセプト
+### コンセプト
 
-- UI をシンプルにする
-- 機能は「1回の送金」を基本とする
+- UI はシンプルに
+- 「1回の送金」を基本とする
 
-## 主な機能
+## 機能
 
-- ユーザー設定（ID など）
-- 送金
-- 残高
-- 履歴
-- データベース（作成）
+| 機能 | 内容 |
+| --- | --- |
+| ユーザー設定 | 新規登録（ユーザーID・表示名・パスワード）、ログイン / ログアウト、プロフィール確認・編集 |
+| 残高 | 残高表示（ホーム画面）、チャージ（仮想残高を追加） |
+| 送金 | 相手のユーザーIDと金額を入力 → 確認 → 完了 |
+| 履歴 | 送った・受け取った取引の一覧（相手・金額・日時） |
 
-## 技術スタック
+送金時のチェック：残高不足 / 存在しないID / 自分宛て / 二重送金
 
-- フロントエンド: React (`frontend/`)
-- バックエンド: Java / Spring Boot（ビルド: Maven）(`backend/`)
-- データベース: PostgreSQL
+## 画面
 
-## ディレクトリ構成（予定）
+全8画面：ログイン / 新規登録 / ホーム（残高） / 送金 / 送金確認 / 送金完了 / 履歴 / 設定
+
+## データベース
+
+| テーブル | 主な項目 |
+| --- | --- |
+| ユーザー | ユーザーID、表示名、パスワード（ハッシュ化して保存） |
+| 残高 | ユーザーID、金額 |
+| 取引 | 送り手、受け手、金額、日時 |
+
+## 技術スタック・構成
+
+| 区分 | 技術 |
+| --- | --- |
+| フロントエンド | React |
+| バックエンド | Java / Spring Boot（ビルド: Maven） |
+| データベース | PostgreSQL（Docker で起動） |
 
 ```
 mobile-app/
-├── frontend/   # React
-└── backend/    # Java (Spring Boot)
+├── frontend/            # React（作成予定）
+├── backend/             # Spring Boot（作成予定）
+├── .vscode/             # VS Code 推奨拡張・共通設定
+├── docker-compose.yml   # PostgreSQL / pgAdmin
+├── .env.example         # 環境変数のひな形（.env にコピーして使う）
+└── .editorconfig        # インデント・改行コードの統一
 ```
 
 ## 開発環境のセットアップ
 
 ### 必要なもの
 
+- [Git](https://git-scm.com/)
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 - [VS Code](https://code.visualstudio.com/)
 - JDK 21 / Node.js（LTS）※アプリ実装開始時に使用
 
-### 起動手順
+### 手順
 
 ```bash
-# 1. 環境変数ファイルを作成（初回のみ。パスワードは各自変更）
-cp .env.example .env
+git clone https://github.com/daito-laboratory/mobile-app.git
+cd mobile-app
 
-# 2. DB（PostgreSQL）と pgAdmin を起動
-docker compose up -d
-
-# 停止
-docker compose down
+cp .env.example .env     # 初回のみ。パスワードは各自変更
+docker compose up -d     # DB と pgAdmin を起動
+docker compose down      # 停止
 ```
 
 | サービス | 接続先 | 備考 |
@@ -62,7 +92,34 @@ docker compose down
 
 - pgAdmin から DB に接続するときのホスト名は `db`
 - DB を初期化したいときは `docker compose down -v`（データが消えます）
+- VS Code でリポジトリを開くと推奨拡張機能の案内が出るので「インストール」を選ぶ
 
-### VS Code
+## 開発の進め方
 
-リポジトリを開くと推奨拡張機能（Java / Spring Boot / React / Docker 向け）のインストールを案内されるので「インストール」を選んでください。
+- 期間 4日・5人、アジャイル形式で進める
+- `main` は常に動く状態を保つ。作業はブランチを切って行う
+
+### ブランチ → PR → マージ
+
+```bash
+git switch main && git pull                  # 最新を取得
+git switch -c feature/transfer-screen               # ブランチ作成
+# 作業してコミット
+git add . && git commit -m "送金画面を追加"
+git push -u origin feature/transfer-screen
+```
+
+1. GitHub で Pull Request（PR）を作成
+2. 1人以上がレビューして承認
+3. `main` にマージし、ブランチを削除
+
+| ブランチ名（英小文字・ハイフン区切り） | 用途 |
+| --- | --- |
+| `feature/xxx` | 機能追加 |
+| `fix/xxx` | バグ修正 |
+| `docs/xxx` | ドキュメント |
+
+### 注意
+
+- `.env` やパスワードなどの秘密情報はコミットしない
+- コミットは小さく、メッセージは何をしたか一言で
