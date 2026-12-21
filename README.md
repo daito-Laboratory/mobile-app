@@ -2,6 +2,14 @@
 
 個人間で手軽に送金できるモバイルアプリ。
 
+## 担当とコードの置き場所
+
+| 機能 | 担当 | フロントエンド | バックエンド | 仕様 |
+| --- | --- | --- | --- | --- |
+| 残高 | 山崎 | `frontend/src/features/balance/` | `backend/src/main/java/com/mobileapp/backend/balance/` | `docs/balance.md` |
+
+※ 他の機能も、置き場所が決まったら追記してください。
+
 ## 目次
 
 1. [概要](#概要)
@@ -44,12 +52,6 @@
 | 山崎 | 残高 |
 | 植木 | 送金 |
 | 小林 | 履歴 |
-
-各担当のコードの置き場所（担当が決まったものから追記）
-
-| 機能 | 担当 | フロントエンド | バックエンド | 仕様 |
-| --- | --- | --- | --- | --- |
-| 残高 | 山崎 | `frontend/src/features/balance/` | `backend/src/main/java/com/mobileapp/backend/balance/` | `docs/balance.md` |
 
 ## 画面
 
