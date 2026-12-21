@@ -7,9 +7,9 @@ import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
 import SignupPage from './pages/SignupPage.jsx'
-import TransferCompletePage from './pages/TransferCompletePage.jsx'
-import TransferConfirmPage from './pages/TransferConfirmPage.jsx'
-import TransferPage from './pages/TransferPage.jsx'
+import TransferCompletePage from './features/transfer/TransferCompletePage.jsx'
+import TransferConfirmPage from './features/transfer/TransferConfirmPage.jsx'
+import TransferPage from './features/transfer/TransferPage.jsx'
 
 // 画面とURLの対応表（全8画面 + 残高・チャージ）
 export default function App() {
