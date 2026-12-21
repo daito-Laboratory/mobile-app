@@ -1,0 +1,149 @@
+# 残高機能 設計メモ
+
+担当：山崎
+
+| 置き場所 | パス |
+| --- | --- |
+| フロントエンド | `frontend/src/features/balance/` |
+| バックエンド | `backend/src/main/java/com/mobileapp/backend/balance/` |
+| テスト | `backend/src/test/java/com/mobileapp/backend/balance/` |
+| 共通部分（他機能も使う） | `backend/.../common/CurrentUser.java`, `common/ValidationErrorHandler.java`, `frontend/src/utils/format.js` |
+
+残高の表示とチャージ（仮想残高の追加）を扱う。実際の決済サービスとの連携はしない。
+
+## 1. 機能要件
+
+| ID | 要件 | 備考 |
+| --- | --- | --- |
+| B-1 | ログイン中ユーザーの残高をホーム画面に表示する | `¥12,345` 形式 |
+| B-2 | チャージ画面で金額を指定して残高を増やせる | 金額ボタン（1,000 / 3,000 / 5,000 / 10,000円）か直接入力 |
+| B-3 | チャージ金額は 1円以上 100,000円以下の整数 | 画面とサーバーの両方でチェック |
+| B-4 | チャージ後の残高は 1,000,000円まで | 超える場合はエラーを表示し、残高は変えない |
+| B-5 | チャージ完了後、チャージ額と新しい残高を表示する | |
+| B-6 | 送金機能に「残高を減らす / 増やす」処理を提供する | 残高不足なら送金を止める |
+
+## 2. 非機能要件
+
+| 区分 | 要件 | 実現方法 |
+| --- | --- | --- |
+| 正確性 | 残高がマイナスにならない・計算が食い違わない | 残高の増減は UPDATE 文1回で行い、条件（残高 ≥ 金額 など）を WHERE に入れる。DB 側でも `CHECK (balance >= 0)` |
+| 同時実行 | 同時にチャージ・送金されても残高が正しい | 上と同じ。10件同時チャージで上限を超えないことを確認済み |
+| 一貫性 | 送金で「引いたのに足されない」が起きない | 出金と入金を同じトランザクション内で実行（失敗時は両方取り消し） |
+| 二重操作防止 | ボタン連打で二重チャージしない | 送信中はボタンを無効化 |
+| 金額の扱い | 端数・誤差が出ない | 円の整数（`BIGINT` / `long`）で扱い、小数は使わない |
+| 応答性 | 画面表示・チャージは体感ですぐ（目安 1秒以内） | 1テーブル1行の参照・更新のみ |
+| セキュリティ | 自分の残高しか見られない・変えられない | ユーザーIDは URL ではなくログイン情報から取る（現状は仮、下記 5 参照） |
+| 保守性 | 他メンバーが読める・テストしやすい | Controller / Service / Repository の3層。Service のテストは DB なしで動く |
+
+## 3. 画面
+
+| URL | 画面 | ファイル |
+| --- | --- | --- |
+| `/` | ホームの残高カード（残高 + チャージボタン） | `frontend/src/features/balance/BalanceCard.jsx`（`HomePage` に配置） |
+| `/balance` | 残高画面（残高・最終更新・更新ボタン、チャージ/送金への入口、あとチャージできる金額） | `frontend/src/features/balance/BalancePage.jsx`（ホームの残高カードの「詳細」から） |
+| `/charge` | チャージ（入力 → 完了表示） | `frontend/src/features/balance/ChargePage.jsx` |
+
+API 呼び出しは `frontend/src/features/balance/balanceApi.js`、スタイルは同フォルダの `balance.css`、金額表示は `frontend/src/utils/format.js` の `formatYen`。
+
+## 4. API
+
+ユーザーはリクエストヘッダー `X-User-Id`（`users.id`）で識別する（仮。フロントの `api/client.js` が自動で付ける）。
+
+接続先：ブラウザからは `http://localhost:5173/api/...`（Vite）にリクエストし、`vite.config.js` の proxy で `http://localhost:8080/api/...`（Spring Boot）に転送される。curl などで直接叩くときは `http://localhost:8080` を使う。
+
+| メソッド | URL | 呼び出し元（フロント） | 処理（バックエンド） |
+| --- | --- | --- | --- |
+| GET | `/api/balance` | `BalanceCard.jsx`・`ChargePage.jsx` → `balanceApi.js` の `fetchBalance()` | `BalanceController.get()` → `BalanceService.getAccount()` |
+| POST | `/api/balance/charge` | `ChargePage.jsx` → `balanceApi.js` の `chargeBalance(amount)` | `BalanceController.charge()` → `BalanceService.charge()` |
+
+### GET /api/balance — 残高取得
+
+```json
+200 OK
+{ "balance": 10000, "updatedAt": "2026-12-21T15:00:00+09:00" }
+```
+
+### POST /api/balance/charge — チャージ
+
+```json
+リクエスト: { "amount": 1000 }
+200 OK（チャージ後の残高）: { "balance": 11000, "updatedAt": "..." }
+```
+
+### チャージのリクエストの流れ
+
+1. ユーザーがチャージ画面（`/charge`、`features/balance/ChargePage.jsx`）で金額を選ぶか入力し、「チャージする」を押す
+2. `ChargePage` が `chargeBalance(金額)`（`features/balance/balanceApi.js`）を呼ぶ
+3. `api/client.js` が `X-User-Id` ヘッダー（`localStorage.userId`、未設定なら `1`）を付けて `POST /api/balance/charge` を送る。本文は `{"amount": 金額}`
+4. バックエンドの `BalanceController.charge()` が、入力チェック（`ChargeRequest`：1〜100,000円）をしてから `CurrentUser.id()` で `X-User-Id` を読み、`BalanceService.charge(ユーザーID, 金額)` を呼ぶ
+5. `BalanceService` が `AccountRepository.addBalance()` で `accounts` テーブルを更新する（上限 1,000,000円を超える場合は更新しないで 422）
+6. チャージ後の残高を返し、画面に完了と新しい残高を表示する
+
+curl で試す例：
+
+```bash
+curl http://localhost:8080/api/balance -H "X-User-Id: 1"
+curl -X POST http://localhost:8080/api/balance/charge \
+  -H "X-User-Id: 1" -H "Content-Type: application/json" -d '{"amount": 1000}'
+```
+
+### エラー
+
+本文は Spring Boot 標準の形式で、画面に出す文言は `message` に入る。
+
+| ステータス | 場面 | message の例 |
+| --- | --- | --- |
+| 400 | 金額が未入力・範囲外 | `1回のチャージは100,000円までです` |
+| 401 | `X-User-Id` がない | `ログインしてください` |
+| 404 | 口座がない | `口座が見つかりません` |
+| 422 | 残高上限を超える / 残高不足（送金時） | `残高の上限（1,000,000円）を超えるためチャージできません` |
+
+## 5. アーキテクチャ
+
+```
+[React] frontend/src/features/balance/（BalanceCard / ChargePage）
+   │  features/balance/balanceApi.js → api/client.js（X-User-Id を付与）
+   ▼  /api/...（Vite の proxy で :8080 へ）
+[Spring Boot] backend/src/main/java/com/mobileapp/backend/
+   ├─ balance/BalanceController   … URL と入力チェック（ChargeRequest）
+   ├─ balance/BalanceService      … 業務ルール（上限・残高不足）、トランザクション
+   ├─ balance/AccountRepository   … accounts テーブルの参照・増減（JPA）
+   ├─ balance/Account             … accounts テーブルの Entity
+   └─ common/CurrentUser          … ログイン中ユーザーID の取得（仮実装）
+   ▼
+[PostgreSQL] accounts（db/init/01_schema.sql）
+```
+
+### 他の機能との連携
+
+- **送金（植木）**：送金処理の `@Transactional` メソッドの中で次を呼ぶ。
+  ```java
+  balanceService.withdraw(senderId, amount);  // 残高不足なら 422 の例外 → 全体が取り消し
+  balanceService.deposit(receiverId, amount);
+  // transfers に INSERT
+  ```
+  受け取り側には残高上限をかけない（上限はチャージのみ）。
+- **ユーザー設定（岩城）**：
+  - ログインができたら `common/CurrentUser` の中身をセッション等に差し替え、`frontend/src/api/client.js` の `X-User-Id` 送信を置き換える。各機能のコードは変更不要。
+  - 新規登録時に `accounts` にも残高 0 の行を作る（`accountRepository.save(new Account(userId, 0))`）。作らないと残高画面が 404 になる。
+- **ホーム（加茂）**：`HomePage` に `<BalanceCard />` を置いている。位置やデザインは自由に変えてOK。
+- **履歴（小林）**：チャージは履歴テーブルに記録していない（下記）。
+
+## 6. テスト
+
+`backend` フォルダで `./mvnw test`（Windows は `mvnw.cmd test`）。DB なしで動く。
+
+| ファイル（`backend/src/test/java/com/mobileapp/backend/balance/`） | 内容 |
+| --- | --- |
+| `BalanceServiceTest`（8件） | 残高取得、口座なし→404、チャージ成功、上限超え→422、金額0以下・上限超え→400、残高不足の出金→422、入金に上限をかけない |
+| `BalanceControllerTest`（4件） | 残高 API のレスポンス形式、`X-User-Id` なし→401、チャージ成功、金額の範囲外・未入力→400 とメッセージ |
+
+手動確認（実 DB）：DB・バックエンド・フロントを起動し、http://localhost:5173 で残高表示 → チャージ → 完了 → ホームに反映を確認。10件同時チャージで上限を超えないことも確認済み。
+
+フロントの自動テストはまだない（`npm run lint` と `npm run build` のみ）。
+
+## 7. 前提・未決事項
+
+- チャージ上限 100,000円 / 残高上限 1,000,000円 は仮の値（`BalanceService` の定数で変更可）。
+- チャージの記録は残していない。履歴にチャージも出すなら `charges` テーブルを追加する（要相談）。
+- ログイン機能ができるまでは `X-User-Id` を信用するため、誰の残高でも操作できる。デモ用の仮実装。
