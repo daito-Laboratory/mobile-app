@@ -1,0 +1,16 @@
+import { api } from './client.js'
+
+// 残高 API（仕様: docs/balance.md）
+
+// 残高を取得 → { balance, updatedAt }
+export function fetchBalance() {
+  return api.get('/balance')
+}
+
+// チャージ → チャージ後の { balance, updatedAt }
+export function chargeBalance(amount) {
+  return api.post('/balance/charge', { amount })
+}
+
+// 画面側の入力チェックに使う上限（バックエンドの BalanceService と同じ値）
+export const MAX_CHARGE_AMOUNT = 100000

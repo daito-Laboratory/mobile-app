@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client.js'
+import BalanceCard from '../components/BalanceCard.jsx'
 
 // ホーム（残高）画面
 export default function HomePage() {
@@ -16,7 +17,7 @@ export default function HomePage() {
   return (
     <section className="page">
       <h1>ホーム</h1>
-      <p className="placeholder">残高表示をここに実装</p>
+      <BalanceCard />
       <p className="health">API: {health}</p>
     </section>
   )

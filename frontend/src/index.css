@@ -103,3 +103,91 @@ h1 {
 a {
   color: var(--color-primary);
 }
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.button-light {
+  background: #fff;
+  color: var(--color-primary);
+}
+
+.muted {
+  color: var(--color-muted);
+  margin: 0;
+}
+
+.error {
+  color: #c62828;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+/* 残高（ホームの残高カード・チャージ画面） */
+.balance-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.balance-card .error {
+  color: #fff;
+}
+
+.balance-label {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+.balance-amount {
+  margin: 0 0 8px;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.charge-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.presets {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.preset {
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.field input {
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 1.1rem;
+}
+
+.charge-done {
+  font-size: 1.2rem;
+  font-weight: 600;
+}

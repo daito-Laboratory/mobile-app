@@ -13,9 +13,11 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+  web:
+    error:
+      # エラー時のレスポンス JSON に message を含める（フロントで表示するため）
+      # ※ Spring Boot 4 では server.error.* ではなく spring.web.error.* で指定する
+      include-message: always
 
 server:
   port: 8080
-  error:
-    # エラー時のレスポンス JSON に message を含める（フロントで表示するため）
-    include-message: always
