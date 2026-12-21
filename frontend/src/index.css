@@ -87,6 +87,77 @@ h1 {
   color: var(--color-muted);
 }
 
+.history-message {
+  padding: 24px;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.history-back {
+  align-self: flex-start;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.history-back:hover {
+  text-decoration: underline;
+}
+
+.history-error {
+  color: #b42318;
+}
+
+.transaction-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.transaction-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.transaction-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.transaction-direction {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.transaction-direction.sent,
+.transaction-amount.sent {
+  color: #b42318;
+}
+
+.transaction-direction.received,
+.transaction-amount.received {
+  color: var(--color-primary);
+}
+
+.transaction-partner {
+  font-weight: 600;
+}
+
+.transaction-date {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.transaction-amount {
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
 .button {
   display: block;
   padding: 14px;
