@@ -1,7 +1,9 @@
+// 担当: 山崎（残高機能） 仕様: docs/balance.md
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { chargeBalance, fetchBalance, MAX_CHARGE_AMOUNT } from '../api/balance.js'
-import { formatYen } from '../utils/format.js'
+import { chargeBalance, fetchBalance, MAX_CHARGE_AMOUNT } from './balanceApi.js'
+import { formatYen } from '../../utils/format.js'
+import './balance.css'
 
 const PRESETS = [1000, 3000, 5000, 10000]
 

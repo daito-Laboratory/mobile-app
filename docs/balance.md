@@ -2,6 +2,13 @@
 
 担当：山崎
 
+| 置き場所 | パス |
+| --- | --- |
+| フロントエンド | `frontend/src/features/balance/` |
+| バックエンド | `backend/src/main/java/com/mobileapp/backend/balance/` |
+| テスト | `backend/src/test/java/com/mobileapp/backend/balance/` |
+| 共通部分（他機能も使う） | `backend/.../common/CurrentUser.java`, `common/ValidationErrorHandler.java`, `frontend/src/utils/format.js` |
+
 残高の表示とチャージ（仮想残高の追加）を扱う。実際の決済サービスとの連携はしない。
 
 ## 1. 機能要件
@@ -32,10 +39,10 @@
 
 | URL | 画面 | ファイル |
 | --- | --- | --- |
-| `/` | ホームの残高カード（残高 + チャージボタン） | `frontend/src/components/BalanceCard.jsx`（`HomePage` に配置） |
-| `/charge` | チャージ（入力 → 完了表示） | `frontend/src/pages/ChargePage.jsx` |
+| `/` | ホームの残高カード（残高 + チャージボタン） | `frontend/src/features/balance/BalanceCard.jsx`（`HomePage` に配置） |
+| `/charge` | チャージ（入力 → 完了表示） | `frontend/src/features/balance/ChargePage.jsx` |
 
-API 呼び出しは `frontend/src/api/balance.js`、金額表示は `frontend/src/utils/format.js` の `formatYen`。
+API 呼び出しは `frontend/src/features/balance/balanceApi.js`、スタイルは同フォルダの `balance.css`、金額表示は `frontend/src/utils/format.js` の `formatYen`。
 
 ## 4. API
 
@@ -69,8 +76,8 @@ API 呼び出しは `frontend/src/api/balance.js`、金額表示は `frontend/sr
 ## 5. アーキテクチャ
 
 ```
-[React] BalanceCard / ChargePage
-   │  api/balance.js → api/client.js（X-User-Id を付与）
+[React] frontend/src/features/balance/（BalanceCard / ChargePage）
+   │  features/balance/balanceApi.js → api/client.js（X-User-Id を付与）
    ▼  /api/...（Vite の proxy で :8080 へ）
 [Spring Boot] backend/src/main/java/com/mobileapp/backend/
    ├─ balance/BalanceController   … URL と入力チェック（ChargeRequest）

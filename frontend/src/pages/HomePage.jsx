@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client.js'
-import BalanceCard from '../components/BalanceCard.jsx'
+import BalanceCard from '../features/balance/BalanceCard.jsx'
 
 // ホーム（残高）画面
 export default function HomePage() {

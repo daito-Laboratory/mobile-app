@@ -1,4 +1,5 @@
-import { api } from './client.js'
+// 担当: 山崎（残高機能） 仕様: docs/balance.md
+import { api } from '../../api/client.js'
 
 // 残高 API（仕様: docs/balance.md）
 

@@ -1,7 +1,9 @@
+// 担当: 山崎（残高機能） 仕様: docs/balance.md
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchBalance } from '../api/balance.js'
-import { formatYen } from '../utils/format.js'
+import { fetchBalance } from './balanceApi.js'
+import { formatYen } from '../../utils/format.js'
+import './balance.css'
 
 // 残高表示カード（ホーム画面に置く）
 export default function BalanceCard() {

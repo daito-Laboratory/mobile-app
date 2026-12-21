@@ -19,10 +19,10 @@ src/
 ├── App.jsx          # 画面と URL の対応表（ルーティング）
 ├── index.css        # 共通スタイル
 ├── api/client.js    # バックエンド API 呼び出し（api.get / api.post など）
-├── api/balance.js   # 残高 API
 ├── utils/format.js  # 金額表示（formatYen）
 ├── components/      # 複数画面で使う部品（Layout = 下部タブ）
-└── pages/           # 1画面 = 1ファイル
+├── pages/           # 1画面 = 1ファイル
+└── features/balance/ # 残高機能（担当: 山崎）残高カード・チャージ画面・API・CSS
 ```
 
 | URL | ファイル |
@@ -30,7 +30,7 @@ src/
 | `/login` | `pages/LoginPage.jsx` |
 | `/signup` | `pages/SignupPage.jsx` |
 | `/` | `pages/HomePage.jsx` |
-| `/charge` | `pages/ChargePage.jsx` |
+| `/charge` | `features/balance/ChargePage.jsx` |
 | `/transfer` | `pages/TransferPage.jsx` |
 | `/transfer/confirm` | `pages/TransferConfirmPage.jsx` |
 | `/transfer/complete` | `pages/TransferCompletePage.jsx` |

@@ -45,6 +45,12 @@
 | 植木 | 送金 |
 | 小林 | 履歴 |
 
+各担当のコードの置き場所（担当が決まったものから追記）
+
+| 機能 | 担当 | フロントエンド | バックエンド | 仕様 |
+| --- | --- | --- | --- | --- |
+| 残高 | 山崎 | `frontend/src/features/balance/` | `backend/src/main/java/com/mobileapp/backend/balance/` | `docs/balance.md` |
+
 ## 画面
 
 全8画面：ログイン / 新規登録 / ホーム（残高） / 送金 / 送金確認 / 送金完了 / 履歴 / 設定
