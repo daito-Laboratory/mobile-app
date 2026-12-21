@@ -79,6 +79,7 @@ export default function HomePage() {
 
       {/* 残高表示は残高機能（山崎）の部品 */}
       <BalanceCard />
+      <Link className="button" to="/history">取引履歴を見る</Link>
 
       <div className="quick-send" role="group" aria-labelledby="quick-send-title">
         <h2 id="quick-send-title" className="quick-send__title">
