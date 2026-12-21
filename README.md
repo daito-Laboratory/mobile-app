@@ -2,6 +2,8 @@
 
 個人間で手軽に送金できるモバイルアプリ。
 
+**進捗確認**：[PR 一覧](https://github.com/daito-Laboratory/mobile-app/pulls)（誰が何を出し、レビュー・マージがどこまで進んだか）
+
 ## 目次
 
 1. [概要](#概要)
