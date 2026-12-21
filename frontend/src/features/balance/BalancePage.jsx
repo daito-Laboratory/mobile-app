@@ -50,22 +50,22 @@ export default function BalancePage() {
     <section className="page">
       <h1>残高</h1>
 
-      <div className="balance-card">
-        <p className="balance-label">利用可能な残高</p>
+      <div className="bal-summary">
+        <p className="bal-label">利用可能な残高</p>
         {error ? (
           <p className="error">{error}</p>
         ) : (
-          <p className="balance-amount">{data ? formatYen(data.balance) : '…'}</p>
+          <p className="bal-amount">{data ? formatYen(data.balance) : '…'}</p>
         )}
-        <div className="balance-meta">
+        <div className="bal-meta">
           <span>{data ? `最終更新 ${formatDateTime(data.updatedAt)}` : ''}</span>
-          <button type="button" className="link-button" onClick={handleRefresh} disabled={loading}>
+          <button type="button" className="bal-link-button" onClick={handleRefresh} disabled={loading}>
             {loading ? '更新中…' : '更新'}
           </button>
         </div>
       </div>
 
-      <div className="balance-actions">
+      <div className="bal-actions">
         <Link className="button" to="/charge">
           チャージする
         </Link>
@@ -74,7 +74,7 @@ export default function BalancePage() {
         </Link>
       </div>
 
-      <dl className="balance-info">
+      <dl className="bal-info">
         <div>
           <dt>あとチャージできる金額</dt>
           <dd>{chargeable === null ? '…' : formatYen(chargeable)}</dd>
@@ -89,7 +89,7 @@ export default function BalancePage() {
         </div>
       </dl>
 
-      <p className="muted balance-note">※ この残高はアプリ内の仮想残高です。実際のお金は動きません。</p>
+      <p className="muted bal-note">※ この残高はアプリ内の仮想残高です。実際のお金は動きません。</p>
     </section>
   )
 }

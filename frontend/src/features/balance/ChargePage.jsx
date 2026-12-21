@@ -52,7 +52,7 @@ export default function ChargePage() {
     return (
       <section className="page">
         <h1>チャージ完了</h1>
-        <p className="charge-done">{formatYen(charged)} をチャージしました</p>
+        <p className="bal-charge-done">{formatYen(charged)} をチャージしました</p>
         <p>現在の残高：{formatYen(balance)}</p>
         <Link className="button" to="/">
           ホームへ戻る
@@ -66,16 +66,16 @@ export default function ChargePage() {
       <h1>チャージ</h1>
       <p className="muted">現在の残高：{balance === null ? '…' : formatYen(balance)}</p>
 
-      <form className="charge-form" onSubmit={handleSubmit}>
-        <div className="presets">
+      <form className="bal-charge-form" onSubmit={handleSubmit}>
+        <div className="bal-presets">
           {PRESETS.map((p) => (
-            <button key={p} type="button" className="preset" onClick={() => setAmount(String(p))}>
+            <button key={p} type="button" className="bal-preset" onClick={() => setAmount(String(p))}>
               {formatYen(p)}
             </button>
           ))}
         </div>
 
-        <label className="field">
+        <label className="bal-field">
           金額（円）
           <input
             type="number"

@@ -17,17 +17,17 @@ export default function BalanceCard() {
   }, [])
 
   return (
-    <div className="balance-card">
-      <div className="balance-meta">
-        <span className="balance-label">残高</span>
-        <Link className="balance-detail" to="/balance">
+    <div className="bal-summary">
+      <div className="bal-meta">
+        <span className="bal-label">残高</span>
+        <Link className="bal-detail" to="/balance">
           詳細 ›
         </Link>
       </div>
       {error ? (
         <p className="error">{error}</p>
       ) : (
-        <p className="balance-amount">{balance === null ? '…' : formatYen(balance)}</p>
+        <p className="bal-amount">{balance === null ? '…' : formatYen(balance)}</p>
       )}
       <Link className="button button-light" to="/charge">
         チャージ
