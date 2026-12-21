@@ -1,0 +1,18 @@
+// 担当: 植木（送金機能） 仕様: docs/transfer.md
+import { api } from '../../api/client.js'
+
+// 送金 API（仕様: docs/transfer.md）
+
+// 送金相手の確認 → { userCode, displayName }（いなければ「ユーザーIDが見つかりません」のエラー）
+export function fetchRecipient(userCode) {
+  return api.get(`/transfers/recipient?userCode=${encodeURIComponent(userCode.trim())}`)
+}
+
+// 送金 → { id, receiver: { userCode, displayName }, amount, balance（送金後の自分の残高）, createdAt }
+// requestId は確認画面ごとに1つ作る。同じ requestId で送り直しても送金は1回だけ
+export function sendTransfer({ receiverUserCode, amount, requestId }) {
+  return api.post('/transfers', { receiverUserCode, amount, requestId })
+}
+
+// 画面側の入力チェックに使う上限（バックエンドの TransferService と同じ値）
+export const MAX_TRANSFER_AMOUNT = 100000

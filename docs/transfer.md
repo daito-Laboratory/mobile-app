@@ -1,0 +1,126 @@
+# 送金機能 設計メモ
+
+担当：植木
+
+| 置き場所 | パス |
+| --- | --- |
+| フロントエンド | `frontend/src/features/transfer/` |
+| バックエンド | `backend/src/main/java/com/mobileapp/backend/transfer/` |
+| テスト | `backend/src/test/java/com/mobileapp/backend/transfer/` |
+| DB | `db/init/01_schema.sql` の `transfers`（`request_id` 列を追加） |
+
+相手のユーザーIDと金額を入力し、確認してから送金する。残高の増減は残高機能（`docs/balance.md`）の `BalanceService` を使う。
+
+## 1. 機能要件
+
+| ID | 要件 | 備考 |
+| --- | --- | --- |
+| T-1 | 相手のユーザーID（`users.user_code`）と金額を入力して送金できる | 入力 → 確認 → 完了 の3画面 |
+| T-2 | 確認画面で相手の表示名・ユーザーID・金額を確認してから送金する | 「戻って修正する」で入力値を保ったまま戻れる |
+| T-3 | 存在しないユーザーIDには送金できない | 「次へ」の時点でサーバーに問い合わせてエラー表示 |
+| T-4 | 自分自身には送金できない | 同上 |
+| T-5 | 残高を超える金額は送金できない | 画面でもチェックし、サーバーでも最終チェック |
+| T-6 | 1回の送金は 1円以上 100,000円以下の整数 | 画面とサーバーの両方でチェック |
+| T-7 | 二重送金しない（ボタン連打・通信の再送・ブラウザの「戻る」） | 下記「二重送金の防ぎ方」 |
+| T-8 | 完了画面で相手・金額・日時・送金後の残高を表示する | |
+
+## 2. 非機能要件
+
+| 区分 | 要件 | 実現方法 |
+| --- | --- | --- |
+| 一貫性 | 「引いたのに足されない」「お金が増える・消える」が起きない | 出金・入金・記録を1つのトランザクションで実行。どこかで失敗すれば全部取り消し |
+| 同時実行 | 同時に送金しても残高がマイナスにならない | 残高の増減は条件付き UPDATE 1回（`BalanceService`）。残高ぎりぎりの同時送金で、超えた分だけ 422 になることを確認済み |
+| デッドロック回避 | AさんとBさんが同時にお互いへ送金しても止まらない | 口座は常に `users.id` の小さい順に更新する |
+| 二重送金防止 | 同じ送金が2回実行されない | 確認画面ごとに発行する `requestId` を `transfers.request_id`（UNIQUE）に保存 |
+| 金額の扱い | 端数・誤差が出ない | 円の整数（`BIGINT` / `long`） |
+| セキュリティ | 内部の `users.id` を画面に出さない | API は `userCode`・`displayName` だけを返す |
+
+### 二重送金の防ぎ方
+
+1. 確認画面を開いたときに、フロントで `requestId`（UUID）を1つ作る。
+2. 「送金する」を押すと、`requestId` と一緒に送金 API を呼ぶ。送信中はボタンを無効化する。
+3. サーバーは `requestId` がすでに `transfers` にあれば、**送金せずに1回目の結果を返す**。
+4. 同じ `requestId` が同時に届いた場合は、`request_id` の UNIQUE 制約で後のほうが取り消され、1回目の結果を返す。
+5. 完了画面へは `replace` で移動するので、ブラウザの「戻る」で確認画面に戻って再送することもできない。
+
+10件同時に同じ `requestId` を送り、送金が1回だけ行われることを確認済み。
+
+## 3. 画面
+
+| URL | 画面 | ファイル |
+| --- | --- | --- |
+| `/transfer` | 送金（ユーザーID・金額の入力。現在の残高も表示） | `frontend/src/features/transfer/TransferPage.jsx` |
+| `/transfer/confirm` | 送金確認 | `frontend/src/features/transfer/TransferConfirmPage.jsx` |
+| `/transfer/complete` | 送金完了 | `frontend/src/features/transfer/TransferCompletePage.jsx` |
+
+画面間のデータは React Router の `state` で渡す。確認・完了画面を URL で直接開いた場合は、それぞれ送金画面・ホームに戻す。
+API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイルは同フォルダの `transfer.css`、金額表示は `frontend/src/utils/format.js` の `formatYen`。
+
+## 4. API
+
+ユーザーは `X-User-Id` ヘッダーで識別する（仮。残高機能と同じ `common/CurrentUser`）。
+
+### GET /api/transfers/recipient?userCode=bob — 送金相手の確認
+
+```json
+200 OK
+{ "userCode": "bob", "displayName": "Bob" }
+```
+
+### POST /api/transfers — 送金
+
+```json
+リクエスト: { "receiverUserCode": "bob", "amount": 3000, "requestId": "6f1c2b9e-...（UUID）" }
+200 OK:
+{
+  "id": 1,
+  "receiver": { "userCode": "bob", "displayName": "Bob" },
+  "amount": 3000,
+  "balance": 7000,
+  "createdAt": "2026-12-21T15:00:00+09:00"
+}
+```
+
+`balance` は送金後の自分の残高。同じ `requestId` で再送した場合も、200 で1回目と同じ内容を返す。
+
+### エラー
+
+| ステータス | 場面 | message |
+| --- | --- | --- |
+| 400 | 入力なし・金額が範囲外 | `送金先のユーザーIDを入力してください` / `1回の送金は100,000円までです` など |
+| 400 | 自分宛て | `自分には送金できません` |
+| 401 | `X-User-Id` がない | `ログインしてください` |
+| 404 | 相手がいない | `ユーザーIDが見つかりません` |
+| 409 | 他人の `requestId` を使った | `この送金リクエストは使用できません` |
+| 422 | 残高不足 | `残高が不足しています` |
+
+## 5. アーキテクチャ
+
+```
+[React] frontend/src/features/transfer/（TransferPage → TransferConfirmPage → TransferCompletePage）
+   │  features/transfer/transferApi.js → api/client.js（X-User-Id を付与）
+   ▼  /api/transfers...
+[Spring Boot] backend/src/main/java/com/mobileapp/backend/transfer/
+   ├─ TransferController   … URL と入力チェック（TransferRequest）、同時再送時の結果返却
+   ├─ TransferService      … 業務ルール（相手・自分宛て・上限・二重送金）、トランザクション
+   │     └─ balance/BalanceService.withdraw / deposit（残高機能）
+   ├─ TransferRepository   … transfers テーブル（JPA）
+   ├─ Transfer             … transfers テーブルの Entity
+   └─ UserLookup           … users テーブルから相手を探す（SQL で読み取りのみ）
+   ▼
+[PostgreSQL] transfers / accounts / users
+```
+
+### 他の機能との連携
+
+- **履歴（小林）**：送金1回につき `transfers` に1行入る（`status` は常に `COMPLETED`。失敗した送金は取り消されるので行は残らない）。`Transfer` / `TransferRepository` はそのまま使ってよい。相手の名前は `UserLookup.findById` で取れる。
+- **ユーザー設定（岩城）**：`users` の Entity と Repository ができたら、`UserLookup` をそれに置き換えてよい（`TransferService` 以外は変更不要）。
+- **残高（山崎）**：`BalanceService.withdraw` / `deposit` / `getAccount` を使っている。
+- **ホーム（加茂）**：ホームに「送金」ボタンを置く場合は `/transfer` へのリンクにする。
+
+## 6. 前提・未決事項
+
+- **DB の変更**：`transfers` に `request_id UUID NOT NULL UNIQUE` を追加した。既に DB を起動している人は `docker compose down -v && docker compose up -d` で作り直す（データは消える）。
+- 1回の送金上限 100,000円は仮の値（`TransferService.MAX_TRANSFER_AMOUNT` と `features/transfer/transferApi.js` の `MAX_TRANSFER_AMOUNT`）。
+- 受け取り側には残高上限をかけていない（`docs/balance.md` と同じ方針）。
+- 送金メッセージ（一言メモ）は付けない（DB 設計時に見送り）。

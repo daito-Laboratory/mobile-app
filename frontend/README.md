@@ -22,7 +22,8 @@ src/
 ├── utils/format.js  # 金額表示（formatYen）
 ├── components/      # 複数画面で使う部品（Layout = 下部タブ）
 ├── pages/           # 1画面 = 1ファイル
-└── features/balance/ # 残高機能（担当: 山崎）残高カード・残高画面・チャージ画面・API・CSS
+├── features/balance/ # 残高機能（担当: 山崎）残高カード・残高画面・チャージ画面・API・CSS
+└── features/transfer/ # 送金機能（担当: 植木）送金・確認・完了画面・API・CSS
 ```
 
 | URL | ファイル |
@@ -32,8 +33,8 @@ src/
 | `/` | `pages/HomePage.jsx` |
 | `/balance` | `features/balance/BalancePage.jsx` |
 | `/charge` | `features/balance/ChargePage.jsx` |
-| `/transfer` | `pages/TransferPage.jsx` |
-| `/transfer/confirm` | `pages/TransferConfirmPage.jsx` |
-| `/transfer/complete` | `pages/TransferCompletePage.jsx` |
+| `/transfer` | `features/transfer/TransferPage.jsx` |
+| `/transfer/confirm` | `features/transfer/TransferConfirmPage.jsx` |
+| `/transfer/complete` | `features/transfer/TransferCompletePage.jsx` |
 | `/history` | `pages/HistoryPage.jsx` |
 | `/settings` | `pages/SettingsPage.jsx` |

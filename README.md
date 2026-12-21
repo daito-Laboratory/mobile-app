@@ -50,6 +50,7 @@
 | 機能 | 担当 | フロントエンド | バックエンド | 仕様 |
 | --- | --- | --- | --- | --- |
 | 残高 | 山崎 | `frontend/src/features/balance/` | `backend/src/main/java/com/mobileapp/backend/balance/` | `docs/balance.md` |
+| 送金 | 植木 | `frontend/src/features/transfer/` | `backend/src/main/java/com/mobileapp/backend/transfer/` | `docs/transfer.md` |
 
 ## 画面
 
@@ -80,7 +81,7 @@ mobile-app/
 │       ├── common/      #   共通処理（動作確認用 /api/health など）
 │       ├── user/        #   ユーザー設定（作成予定）
 │       ├── account/     #   残高（作成予定）
-│       └── transfer/    #   送金・履歴（作成予定）
+│       └── transfer/    #   送金
 ├── db/init/             # テーブル定義・デモデータ（DB 初回起動時に自動実行）
 ├── .vscode/             # VS Code 推奨拡張・共通設定
 ├── docker-compose.yml   # PostgreSQL / pgAdmin
