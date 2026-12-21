@@ -54,6 +54,15 @@
 | `/transfer/complete` | 送金完了 | `frontend/src/features/transfer/TransferCompletePage.jsx` |
 
 画面間のデータは React Router の `state` で渡す。確認・完了画面を URL で直接開いた場合は、それぞれ送金画面・ホームに戻す。
+
+送金確認画面へは次の2か所から入れる（どちらの形でも受け付ける）。
+
+| 入口 | 渡すデータ |
+| --- | --- |
+| 送金画面（`/transfer`） | `{ recipient: { userCode, displayName }, amount }` |
+| ホームのかんたん送金（`pages/HomePage.jsx`） | `{ receiverUserCode, receiverDisplayName, amount }` |
+
+ホームから来た場合も、相手の存在・自分宛て・残高不足は送金 API が最終チェックする。
 API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイルは同フォルダの `transfer.css`、金額表示は `frontend/src/utils/format.js` の `formatYen`。
 
 ## 4. API
@@ -116,7 +125,7 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 - **履歴（小林）**：送金1回につき `transfers` に1行入る（`status` は常に `COMPLETED`。失敗した送金は取り消されるので行は残らない）。`Transfer` / `TransferRepository` はそのまま使ってよい。相手の名前は `UserLookup.findById` で取れる。
 - **ユーザー設定（岩城）**：`users` の Entity と Repository ができたら、`UserLookup` をそれに置き換えてよい（`TransferService` 以外は変更不要）。
 - **残高（山崎）**：`BalanceService.withdraw` / `deposit` / `getAccount` を使っている。
-- **ホーム（加茂）**：ホームに「送金」ボタンを置く場合は `/transfer` へのリンクにする。
+- **ホーム（加茂）**：かんたん送金は `/transfer/confirm` に `{ receiverUserCode, receiverDisplayName, amount }` を渡せば、そのまま送金確認画面になる。
 
 ## 6. 前提・未決事項
 
