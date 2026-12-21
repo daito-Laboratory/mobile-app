@@ -1,0 +1,173 @@
+/* ユーザー設定（ログイン・新規登録・設定画面）のスタイル */
+
+/* ログイン・新規登録：画面の上下中央に寄せる */
+.auth-page {
+  justify-content: center;
+  min-height: 100dvh;
+}
+
+.auth-title {
+  margin: 0 0 4px;
+  text-align: center;
+  font-size: 1.6rem;
+  color: var(--color-primary);
+}
+
+.auth-lead {
+  margin: 0 0 12px;
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.auth-switch {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+/* 入力フォーム */
+.user-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.user-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.user-field input {
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.user-field input:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -1px;
+}
+
+.user-field input[aria-invalid='true'] {
+  border-color: #c62828;
+}
+
+.user-hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.user-error {
+  margin: 0;
+  color: #c62828;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.user-notice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #e8f5ef;
+  color: var(--color-primary);
+  font-size: 0.9rem;
+}
+
+/* 設定画面：プロフィール */
+.profile-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.profile-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.profile-name {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  word-break: break-all;
+}
+
+.profile-code {
+  margin: 2px 0 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.section-title {
+  margin: 12px 0 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.profile-list {
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.profile-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.profile-row + .profile-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.profile-row dt {
+  color: var(--color-muted);
+}
+
+.profile-row dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  word-break: break-all;
+}
+
+/* 白地に緑文字のボタン（編集・キャンセルなど） */
+.button-outline {
+  border: 1px solid var(--color-primary);
+  background: #fff;
+  color: var(--color-primary);
+}
+
+/* ログアウトなど取り消せない操作 */
+.button-danger {
+  border: 1px solid #c62828;
+  background: #fff;
+  color: #c62828;
+}
+
+.button-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
