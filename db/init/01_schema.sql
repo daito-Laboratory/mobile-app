@@ -3,9 +3,14 @@
 
 -- ユーザー
 CREATE TABLE users (
-    id           BIGSERIAL    PRIMARY KEY,
-    user_code    VARCHAR(30)  NOT NULL UNIQUE,  -- 送金相手を探すための公開ID
-    display_name VARCHAR(50)  NOT NULL          -- 表示名
+    id            BIGSERIAL    PRIMARY KEY,
+    -- 送金相手を探すための公開ID。新規登録のときにバックエンドが自動で発行する（英小文字・数字・_ で3〜30文字）
+    user_code     VARCHAR(30)  NOT NULL UNIQUE
+                  CHECK (user_code ~ '^[a-z0-9_]{3,30}$'),
+    display_name  VARCHAR(50)  NOT NULL,         -- 表示名
+    password_hash VARCHAR(100) NOT NULL,         -- ハッシュ化したパスワード（BCrypt。平文は保存しない）
+    created_at    TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,  -- 登録日時
+    updated_at    TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP   -- 表示名などを変更した日時
 );
 
 -- 口座（残高）: 1ユーザーにつき1口座
