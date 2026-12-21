@@ -6,15 +6,17 @@
 
 ### 各メンバーの作業場所
 
-自分のブランチや PR ができたら、自分の行のリンクを書き換えてください。
+ブランチや PR を push すると、この表は自動で更新されます。すぐ反映したいときは [更新ボタン](https://github.com/daito-Laboratory/mobile-app/actions/workflows/update-workplaces.yml) を開き「Run workflow」を押してください。メンバーと GitHub ユーザー名の対応は [`.github/members.json`](.github/members.json) で変更できます。
 
+<!-- WORKPLACES:START -->
 | 担当 | 名前 | ブランチ | PR |
 | --- | --- | --- | --- |
 | ホーム | 加茂 | [feature/home-screen](https://github.com/daito-Laboratory/mobile-app/tree/feature/home-screen) | [#5](https://github.com/daito-Laboratory/mobile-app/pull/5) |
 | ユーザー設定 | 岩城 | [feature/user-settings](https://github.com/daito-Laboratory/mobile-app/tree/feature/user-settings) | [#4](https://github.com/daito-Laboratory/mobile-app/pull/4) |
 | 残高 | 山崎 | [claude/project-thread-91b4ch](https://github.com/daito-Laboratory/mobile-app/tree/claude/project-thread-91b4ch) | [#3](https://github.com/daito-Laboratory/mobile-app/pull/3) |
 | 送金 | 植木 | [feature/transfer](https://github.com/daito-Laboratory/mobile-app/tree/feature/transfer) | [#6](https://github.com/daito-Laboratory/mobile-app/pull/6) |
-| 履歴 | 小林 | （未作成） | （未作成） |
+| 履歴 | 小林 | [feature/transaction-history](https://github.com/daito-Laboratory/mobile-app/tree/feature/transaction-history) | - |
+<!-- WORKPLACES:END -->
 
 [PR 一覧](https://github.com/daito-Laboratory/mobile-app/pulls) / [ブランチ一覧](https://github.com/daito-Laboratory/mobile-app/branches)
 
