@@ -1,0 +1,35 @@
+# frontend
+
+React + Vite のフロントエンド。
+
+```bash
+npm install     # 初回・package.json が変わったとき
+npm run dev     # http://localhost:5173 で起動
+npm run lint    # 静的チェック
+npm run build   # 本番ビルド（dist/）
+```
+
+`/api` で始まるリクエストは `vite.config.js` の proxy によりバックエンド（`http://localhost:8080`）に転送されます。
+
+## ディレクトリ
+
+```
+src/
+├── main.jsx         # エントリーポイント
+├── App.jsx          # 画面と URL の対応表（ルーティング）
+├── index.css        # 共通スタイル
+├── api/client.js    # バックエンド API 呼び出し（api.get / api.post など）
+├── components/      # 複数画面で使う部品（Layout = 下部タブ）
+└── pages/           # 1画面 = 1ファイル
+```
+
+| URL | ファイル |
+| --- | --- |
+| `/login` | `pages/LoginPage.jsx` |
+| `/signup` | `pages/SignupPage.jsx` |
+| `/` | `pages/HomePage.jsx` |
+| `/transfer` | `pages/TransferPage.jsx` |
+| `/transfer/confirm` | `pages/TransferConfirmPage.jsx` |
+| `/transfer/complete` | `pages/TransferCompletePage.jsx` |
+| `/history` | `pages/HistoryPage.jsx` |
+| `/settings` | `pages/SettingsPage.jsx` |

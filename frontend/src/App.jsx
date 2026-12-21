@@ -1,0 +1,33 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import Layout from './components/Layout.jsx'
+import HistoryPage from './pages/HistoryPage.jsx'
+import HomePage from './pages/HomePage.jsx'
+import LoginPage from './pages/LoginPage.jsx'
+import SettingsPage from './pages/SettingsPage.jsx'
+import SignupPage from './pages/SignupPage.jsx'
+import TransferCompletePage from './pages/TransferCompletePage.jsx'
+import TransferConfirmPage from './pages/TransferConfirmPage.jsx'
+import TransferPage from './pages/TransferPage.jsx'
+
+// 画面とURLの対応表（全8画面）
+export default function App() {
+  return (
+    <Routes>
+      {/* 下部タブなしの画面 */}
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
+
+      {/* 下部タブありの画面 */}
+      <Route element={<Layout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/transfer" element={<TransferPage />} />
+        <Route path="/transfer/confirm" element={<TransferConfirmPage />} />
+        <Route path="/transfer/complete" element={<TransferCompletePage />} />
+        <Route path="/history" element={<HistoryPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}

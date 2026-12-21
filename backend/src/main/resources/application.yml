@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: backend
+  # リポジトリ直下の .env（docker compose と同じ値）を読み込む。無ければ下のデフォルト値を使う
+  config:
+    import: optional:file:../.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:mobileapp}
+    username: ${POSTGRES_USER:mobileapp}
+    password: ${POSTGRES_PASSWORD:mobileapp}
+  jpa:
+    # テーブルは db/init/*.sql で作る。JPA はテーブルを作らず、Entity と合っているかだけ確認する
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+server:
+  port: 8080
+  error:
+    # エラー時のレスポンス JSON に message を含める（フロントで表示するため）
+    include-message: always
