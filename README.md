@@ -2,45 +2,15 @@
 
 個人間で手軽に送金できるモバイルアプリ。
 
-## 作業ログ
-
-### 各メンバーの作業場所
-
-ブランチや PR を push すると、この表は自動で更新されます。すぐ反映したいときは [更新ボタン](https://github.com/daito-Laboratory/mobile-app/actions/workflows/update-workplaces.yml) を開き「Run workflow」を押してください。メンバーと GitHub ユーザー名の対応は [`.github/members.json`](.github/members.json) で変更できます。
-
-<!-- WORKPLACES:START -->
-| 担当 | 名前 | ブランチ | PR |
-| --- | --- | --- | --- |
-| ホーム | 加茂 | [feature/home-screen](https://github.com/daito-Laboratory/mobile-app/tree/feature/home-screen) | [#5](https://github.com/daito-Laboratory/mobile-app/pull/5) |
-| ユーザー設定 | 岩城 | （未作成） | （未作成） |
-| 残高 | 山崎 | （未作成） | （未作成） |
-| 送金 | 植木 | [feature/transfer](https://github.com/daito-Laboratory/mobile-app/tree/feature/transfer) | [#6](https://github.com/daito-Laboratory/mobile-app/pull/6) |
-| 履歴 | 小林 | [feature/transaction-history](https://github.com/daito-Laboratory/mobile-app/tree/feature/transaction-history) | [#7](https://github.com/daito-Laboratory/mobile-app/pull/7) |
-<!-- WORKPLACES:END -->
-
-[PR 一覧](https://github.com/daito-Laboratory/mobile-app/pulls) / [ブランチ一覧](https://github.com/daito-Laboratory/mobile-app/branches)
-
-### 作業メモ
-
-作業が終わったら1行追記してください（GitHub 上で README を開き、右上の鉛筆ボタンから編集できます）。新しいものを上に書きます。
-
-| 日付 | 名前 | やったこと | PR |
-| --- | --- | --- | --- |
-| 12/21 | 岩城 | ユーザー設定の画面（ログイン・新規登録・設定）を追加。新規登録のユーザーIDは自動発行 | #4 |
-| 12/21 | 植木 | フロントエンド・バックエンドのひな形を追加 | #2 |
-| 12/21 | 植木 | DB のテーブル定義とデモデータを追加 | #1 |
-| 12/21 | やま | README・開発環境（Docker / VS Code）・担当表を作成 | - |
-
 ## 目次
 
-1. [作業ログ](#作業ログ)
-2. [概要](#概要)
-3. [機能・担当](#機能)
-4. [画面](#画面)
-5. [データベース](#データベース)
-6. [技術スタック・構成](#技術スタック構成)
-7. [開発環境のセットアップ](#開発環境のセットアップ)
-8. [開発の進め方](#開発の進め方)
+1. [概要](#概要)
+2. [機能・担当](#機能)
+3. [画面](#画面)
+4. [データベース](#データベース)
+5. [技術スタック・構成](#技術スタック構成)
+6. [開発環境のセットアップ](#開発環境のセットアップ)
+7. [開発の進め方](#開発の進め方)
 
 ## 概要
 
