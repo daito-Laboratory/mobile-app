@@ -171,3 +171,33 @@
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+
+/* 新規登録の完了：発行されたユーザーID */
+.created-id {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: #e8f5ef;
+}
+
+.created-id-value {
+  margin: 0;
+  color: var(--color-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+  user-select: all;
+}
+
+.created-id-notes {
+  margin: 4px 0;
+  padding-left: 1.2em;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}

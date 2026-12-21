@@ -1,21 +1,11 @@
-// ユーザー設定（新規登録・ログイン・プロフィール編集）の入力チェック
+// ユーザー設定（新規登録・プロフィール編集）の入力チェック
 // 文字数の上限は db/init/01_schema.sql の users テーブルに合わせている
+// ※ ユーザーID（user_code）は自動で発行するので、入力チェックはない（utils/generateUserCode.js）
 
-export const USER_CODE_MAX = 30 // users.user_code VARCHAR(30)
 export const DISPLAY_NAME_MAX = 50 // users.display_name VARCHAR(50)
 export const PASSWORD_MIN = 8
 
-const USER_CODE_PATTERN = new RegExp(`^[a-z0-9_]{3,${USER_CODE_MAX}}$`)
-
 // エラーがあればメッセージ、なければ空文字を返す
-export function validateUserCode(value) {
-  if (value === '') return 'ユーザーIDを入力してください'
-  if (!USER_CODE_PATTERN.test(value)) {
-    return `ユーザーIDは半角英小文字・数字・_（アンダーバー）で3〜${USER_CODE_MAX}文字にしてください`
-  }
-  return ''
-}
-
 export function validateDisplayName(value) {
   const name = value.trim()
   if (name === '') return '表示名を入力してください'

@@ -1,26 +1,27 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import UserField from '../components/UserField.jsx'
+import { generateUserCode } from '../utils/generateUserCode.js'
 import {
   DISPLAY_NAME_MAX,
   PASSWORD_MIN,
-  USER_CODE_MAX,
   validateDisplayName,
   validatePassword,
   validatePasswordConfirm,
-  validateUserCode,
 } from '../utils/userValidation.js'
 import './UserSettings.css'
 
 // 新規登録画面
-// ※ 今は画面遷移だけ。入力チェックが通ればホームへ進む（登録処理は未実装）
+// 表示名とパスワードだけ入力し、ユーザーIDは自動で発行して登録後に知らせる。
+// ※ 今は画面遷移だけ。実際の登録・ID の発行は API ができたらバックエンドに任せる
 export default function SignupPage() {
   const navigate = useNavigate()
-  const [form, setForm] = useState({ userCode: '', displayName: '', password: '', passwordConfirm: '' })
+  const [form, setForm] = useState({ displayName: '', password: '', passwordConfirm: '' })
   const [submitted, setSubmitted] = useState(false)
+  const [userCode, setUserCode] = useState('') // 発行されたユーザーID。空なら登録前
+  const [copied, setCopied] = useState(false)
 
   const errors = {
-    userCode: validateUserCode(form.userCode),
     displayName: validateDisplayName(form.displayName),
     password: validatePassword(form.password),
     passwordConfirm: validatePasswordConfirm(form.password, form.passwordConfirm),
@@ -35,28 +36,51 @@ export default function SignupPage() {
     e.preventDefault()
     setSubmitted(true)
     if (hasError) return
-    navigate('/', { replace: true })
+    setUserCode(generateUserCode())
+  }
+
+  function handleCopy() {
+    navigator.clipboard
+      ?.writeText(userCode)
+      .then(() => setCopied(true))
+      .catch(() => {}) // コピーできなくても、画面に出ているIDを控えられるので何もしない
+  }
+
+  // 登録完了：発行したユーザーIDを知らせる（ログインと送金相手探しで使うため）
+  if (userCode) {
+    return (
+      <section className="page auth-page">
+        <h1 className="auth-title">登録できました</h1>
+        <p className="auth-lead">あなたのユーザーIDはこちらです</p>
+
+        <div className="created-id">
+          <p className="created-id-value" aria-label="あなたのユーザーID">
+            {userCode}
+          </p>
+          <button className="button button-outline" type="button" onClick={handleCopy}>
+            {copied ? 'コピーしました' : 'IDをコピー'}
+          </button>
+        </div>
+
+        <ul className="created-id-notes">
+          <li>ログインするときに使います。メモしておいてください</li>
+          <li>送金してもらうときは、相手にこのIDを伝えてください</li>
+          <li>ユーザーIDは、あとから変更できません</li>
+        </ul>
+
+        <button className="button" type="button" onClick={() => navigate('/', { replace: true })}>
+          はじめる
+        </button>
+      </section>
+    )
   }
 
   return (
     <section className="page auth-page">
       <h1 className="auth-title">新規登録</h1>
-      <p className="auth-lead">ユーザーIDは送金相手を探すときに使います</p>
+      <p className="auth-lead">表示名とパスワードを決めるだけ。ユーザーIDは自動で作られます</p>
 
       <form className="user-form" onSubmit={handleSubmit} noValidate>
-        <UserField
-          label="ユーザーID"
-          type="text"
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          maxLength={USER_CODE_MAX}
-          placeholder="例：alice"
-          hint={`半角英小文字・数字・_ で3〜${USER_CODE_MAX}文字。あとから変更できません`}
-          value={form.userCode}
-          onChange={(e) => update('userCode', e.target.value.trim())}
-          error={submitted ? errors.userCode : ''}
-        />
         <UserField
           label="表示名"
           type="text"
