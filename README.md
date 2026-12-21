@@ -59,6 +59,7 @@
 mobile-app/
 ├── frontend/            # React（作成予定）
 ├── backend/             # Spring Boot（作成予定）
+├── db/init/             # テーブル定義・デモデータ（DB 初回起動時に自動実行）
 ├── .vscode/             # VS Code 推奨拡張・共通設定
 ├── docker-compose.yml   # PostgreSQL / pgAdmin
 ├── .env.example         # 環境変数のひな形（.env にコピーして使う）
@@ -91,6 +92,7 @@ docker compose down      # 停止
 | pgAdmin | http://localhost:5050 | `.env` の `PGADMIN_EMAIL` / `PGADMIN_PASSWORD` でログイン |
 
 - pgAdmin から DB に接続するときのホスト名は `db`
+- 初回起動時（DB が空のとき）に `db/init/` の SQL が自動で実行され、テーブルとデモ用データが作られる
 - DB を初期化したいときは `docker compose down -v`（データが消えます）
 - VS Code でリポジトリを開くと推奨拡張機能の案内が出るので「インストール」を選ぶ
 

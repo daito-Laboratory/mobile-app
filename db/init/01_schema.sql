@@ -1,0 +1,33 @@
+-- テーブル定義
+-- PostgreSQL コンテナの初回起動時（データが空のとき）に自動で実行されます。
+
+-- ユーザー
+CREATE TABLE users (
+    id           BIGSERIAL    PRIMARY KEY,
+    user_code    VARCHAR(30)  NOT NULL UNIQUE,  -- 送金相手を探すための公開ID
+    display_name VARCHAR(50)  NOT NULL          -- 表示名
+);
+
+-- 口座（残高）: 1ユーザーにつき1口座
+CREATE TABLE accounts (
+    id         BIGSERIAL   PRIMARY KEY,
+    user_id    BIGINT      NOT NULL UNIQUE REFERENCES users (id) ON DELETE CASCADE,
+    balance    BIGINT      NOT NULL DEFAULT 0 CHECK (balance >= 0),  -- 円（整数）
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 送金（履歴を兼ねる）
+CREATE TABLE transfers (
+    id          BIGSERIAL   PRIMARY KEY,
+    sender_id   BIGINT      NOT NULL REFERENCES users (id),
+    receiver_id BIGINT      NOT NULL REFERENCES users (id),
+    amount      BIGINT      NOT NULL CHECK (amount > 0),
+    status      VARCHAR(20) NOT NULL DEFAULT 'COMPLETED'
+                CHECK (status IN ('COMPLETED', 'FAILED')),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK (sender_id <> receiver_id)  -- 自分自身への送金は不可
+);
+
+-- 履歴画面用（自分が送った / 受け取った送金を新しい順に取得）
+CREATE INDEX idx_transfers_sender_created   ON transfers (sender_id, created_at DESC);
+CREATE INDEX idx_transfers_receiver_created ON transfers (receiver_id, created_at DESC);
