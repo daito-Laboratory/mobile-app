@@ -1,0 +1,95 @@
+// 担当: 植木（送金機能） 仕様: docs/transfer.md
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { fetchBalance } from '../balance/balanceApi.js'
+import { fetchRecipient, MAX_TRANSFER_AMOUNT } from './transferApi.js'
+import { formatYen } from '../../utils/format.js'
+import './transfer.css'
+
+// 送金画面（相手のユーザーIDと金額を入力 → 確認画面へ）
+export default function TransferPage() {
+  const navigate = useNavigate()
+  // 確認画面から「戻る」で来たときは、入力していた値を復元する
+  const back = useLocation().state
+
+  const [userCode, setUserCode] = useState(back?.recipient?.userCode ?? '')
+  const [amount, setAmount] = useState(back?.amount ? String(back.amount) : '')
+  const [balance, setBalance] = useState(null)
+  const [error, setError] = useState('')
+  const [checking, setChecking] = useState(false)
+
+  useEffect(() => {
+    fetchBalance()
+      .then((data) => setBalance(data.balance))
+      .catch((e) => setError(e.message))
+  }, [])
+
+  const value = Number(amount)
+  const amountError =
+    amount === ''
+      ? ''
+      : !Number.isInteger(value) || value < 1
+        ? '1円以上の整数で入力してください'
+        : value > MAX_TRANSFER_AMOUNT
+          ? `1回の送金は${formatYen(MAX_TRANSFER_AMOUNT)}までです`
+          : balance !== null && value > balance
+            ? '残高が不足しています'
+            : ''
+  const canSubmit = userCode.trim() !== '' && amount !== '' && !amountError && !checking
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    if (!canSubmit) return
+    setChecking(true)
+    setError('')
+    try {
+      // 相手が存在するか・自分でないかをサーバーで確認してから確認画面へ
+      const recipient = await fetchRecipient(userCode)
+      navigate('/transfer/confirm', { state: { recipient, amount: value } })
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  return (
+    <section className="page">
+      <h1>送金</h1>
+      <p className="muted">現在の残高：{balance === null ? '…' : formatYen(balance)}</p>
+
+      <form className="transfer-form" onSubmit={handleSubmit}>
+        <label className="transfer-field">
+          送金先のユーザーID
+          <input
+            type="text"
+            autoCapitalize="none"
+            autoComplete="off"
+            placeholder="例：bob"
+            value={userCode}
+            onChange={(e) => setUserCode(e.target.value)}
+          />
+        </label>
+
+        <label className="transfer-field">
+          金額（円）
+          <input
+            type="number"
+            inputMode="numeric"
+            min="1"
+            max={MAX_TRANSFER_AMOUNT}
+            placeholder="例：1000"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+        </label>
+        {amountError && <p className="error">{amountError}</p>}
+        {error && <p className="error">{error}</p>}
+
+        <button className="button" type="submit" disabled={!canSubmit}>
+          {checking ? '確認中…' : '確認へ'}
+        </button>
+      </form>
+    </section>
+  )
+}

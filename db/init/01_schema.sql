@@ -22,6 +22,7 @@ CREATE TABLE transfers (
     sender_id   BIGINT      NOT NULL REFERENCES users (id),
     receiver_id BIGINT      NOT NULL REFERENCES users (id),
     amount      BIGINT      NOT NULL CHECK (amount > 0),
+    request_id  UUID        NOT NULL UNIQUE,  -- 二重送金防止（確認画面ごとに1つ発行。同じ値は1回しか登録できない）
     status      VARCHAR(20) NOT NULL DEFAULT 'COMPLETED'
                 CHECK (status IN ('COMPLETED', 'FAILED')),
     created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,

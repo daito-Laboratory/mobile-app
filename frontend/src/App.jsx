@@ -1,15 +1,17 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
+import BalancePage from './features/balance/BalancePage.jsx'
+import ChargePage from './features/balance/ChargePage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
 import SignupPage from './pages/SignupPage.jsx'
-import TransferCompletePage from './pages/TransferCompletePage.jsx'
-import TransferConfirmPage from './pages/TransferConfirmPage.jsx'
-import TransferPage from './pages/TransferPage.jsx'
+import TransferCompletePage from './features/transfer/TransferCompletePage.jsx'
+import TransferConfirmPage from './features/transfer/TransferConfirmPage.jsx'
+import TransferPage from './features/transfer/TransferPage.jsx'
 
-// 画面とURLの対応表（全8画面）
+// 画面とURLの対応表（全8画面 + 残高・チャージ）
 export default function App() {
   return (
     <Routes>
@@ -20,6 +22,8 @@ export default function App() {
       {/* 下部タブありの画面 */}
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
+        <Route path="/balance" element={<BalancePage />} />
+        <Route path="/charge" element={<ChargePage />} />
         <Route path="/transfer" element={<TransferPage />} />
         <Route path="/transfer/confirm" element={<TransferConfirmPage />} />
         <Route path="/transfer/complete" element={<TransferCompletePage />} />

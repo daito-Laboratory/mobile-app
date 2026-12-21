@@ -2,44 +2,25 @@
 
 個人間で手軽に送金できるモバイルアプリ。
 
-## 作業ログ
-
-### 各メンバーの作業場所
-
-自分のブランチや PR ができたら、自分の行のリンクを書き換えてください。
-
-| 担当 | 名前 | ブランチ | PR |
-| --- | --- | --- | --- |
-| ホーム | 加茂 | [feature/home-screen](https://github.com/daito-Laboratory/mobile-app/tree/feature/home-screen) | [#5](https://github.com/daito-Laboratory/mobile-app/pull/5) |
-| ユーザー設定 | 岩城 | [feature/user-settings](https://github.com/daito-Laboratory/mobile-app/tree/feature/user-settings) | [#4](https://github.com/daito-Laboratory/mobile-app/pull/4) |
-| 残高 | 山崎 | [claude/project-thread-91b4ch](https://github.com/daito-Laboratory/mobile-app/tree/claude/project-thread-91b4ch) | [#3](https://github.com/daito-Laboratory/mobile-app/pull/3) |
-| 送金 | 植木 | [feature/transfer](https://github.com/daito-Laboratory/mobile-app/tree/feature/transfer) | [#6](https://github.com/daito-Laboratory/mobile-app/pull/6) |
-| 履歴 | 小林 | （未作成） | （未作成） |
-
-[PR 一覧](https://github.com/daito-Laboratory/mobile-app/pulls) / [ブランチ一覧](https://github.com/daito-Laboratory/mobile-app/branches)
-
-### 作業メモ
-
-作業が終わったら1行追記してください（GitHub 上で README を開き、右上の鉛筆ボタンから編集できます）。新しいものを上に書きます。
-
-| 日付 | 名前 | やったこと | PR |
-| --- | --- | --- | --- |
-| 12/21 | 植木 | フロントエンド・バックエンドのひな形を追加 | #2 |
-| 12/21 | 植木 | DB のテーブル定義とデモデータを追加 | #1 |
-| 12/21 | やま | README・開発環境（Docker / VS Code）・担当表を作成 | - |
+**進捗確認**：[PR 一覧](https://github.com/daito-Laboratory/mobile-app/pulls)（誰が何を出し、レビュー・マージがどこまで進んだか）
 
 ## 目次
 
-1. [作業ログ](#作業ログ)
-2. [概要](#概要)
-3. [機能・担当](#機能)
-4. [画面](#画面)
-5. [データベース](#データベース)
-6. [技術スタック・構成](#技術スタック構成)
-7. [開発環境のセットアップ](#開発環境のセットアップ)
-8. [開発の進め方](#開発の進め方)
+1. [概要](#概要)
+2. [機能・担当](#機能)
+3. [画面](#画面)
+4. [データベース](#データベース)
+5. [技術スタック・構成](#技術スタック構成)
+6. [開発環境のセットアップ](#開発環境のセットアップ)
+7. [開発の進め方](#開発の進め方)
 
 ## 概要
+
+## メモ
+
+送金；下にユーザのホバーが出てくるようにする
+
+
 
 ### 解決したい課題
 
@@ -55,7 +36,7 @@
 
 | 機能 | 内容 |
 | --- | --- |
-| ユーザー設定 | 新規登録（ユーザーID・表示名・パスワード）、ログイン / ログアウト、プロフィール確認・編集 |
+| ユーザー設定 | 新規登録（表示名・パスワード。ユーザーIDは自動で発行）、ログイン / ログアウト、プロフィール確認・編集 |
 | 残高 | 残高表示（ホーム画面）、チャージ（仮想残高を追加） |
 | 送金 | 相手のユーザーIDと金額を入力 → 確認 → 完了 |
 | 履歴 | 送った・受け取った取引の一覧（相手・金額・日時） |
@@ -71,6 +52,13 @@
 | 山崎 | 残高 |
 | 植木 | 送金 |
 | 小林 | 履歴 |
+
+各担当のコードの置き場所（担当が決まったものから追記）
+
+| 機能 | 担当 | フロントエンド | バックエンド | 仕様 |
+| --- | --- | --- | --- | --- |
+| 残高 | 山崎 | `frontend/src/features/balance/` | `backend/src/main/java/com/mobileapp/backend/balance/` | `docs/balance.md` |
+| 送金 | 植木 | `frontend/src/features/transfer/` | `backend/src/main/java/com/mobileapp/backend/transfer/` | `docs/transfer.md` |
 
 ## 画面
 
@@ -101,7 +89,7 @@ mobile-app/
 │       ├── common/      #   共通処理（動作確認用 /api/health など）
 │       ├── user/        #   ユーザー設定（作成予定）
 │       ├── account/     #   残高（作成予定）
-│       └── transfer/    #   送金・履歴（作成予定）
+│       └── transfer/    #   送金
 ├── db/init/             # テーブル定義・デモデータ（DB 初回起動時に自動実行）
 ├── .vscode/             # VS Code 推奨拡張・共通設定
 ├── docker-compose.yml   # PostgreSQL / pgAdmin
