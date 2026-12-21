@@ -4,6 +4,22 @@
 
 ## 作業ログ
 
+### 各メンバーの作業場所
+
+自分のブランチや PR ができたら、自分の行のリンクを書き換えてください。
+
+| 担当 | 名前 | ブランチ | PR |
+| --- | --- | --- | --- |
+| ホーム | 加茂 | [feature/home-screen](https://github.com/daito-Laboratory/mobile-app/tree/feature/home-screen) | [#5](https://github.com/daito-Laboratory/mobile-app/pull/5) |
+| ユーザー設定 | 岩城 | [feature/user-settings](https://github.com/daito-Laboratory/mobile-app/tree/feature/user-settings) | [#4](https://github.com/daito-Laboratory/mobile-app/pull/4) |
+| 残高 | 山崎 | [claude/project-thread-91b4ch](https://github.com/daito-Laboratory/mobile-app/tree/claude/project-thread-91b4ch) | [#3](https://github.com/daito-Laboratory/mobile-app/pull/3) |
+| 送金 | 植木 | [feature/transfer](https://github.com/daito-Laboratory/mobile-app/tree/feature/transfer) | [#6](https://github.com/daito-Laboratory/mobile-app/pull/6) |
+| 履歴 | 小林 | （未作成） | （未作成） |
+
+[PR 一覧](https://github.com/daito-Laboratory/mobile-app/pulls) / [ブランチ一覧](https://github.com/daito-Laboratory/mobile-app/branches)
+
+### 作業メモ
+
 作業が終わったら1行追記してください（GitHub 上で README を開き、右上の鉛筆ボタンから編集できます）。新しいものを上に書きます。
 
 | 日付 | 名前 | やったこと | PR |
