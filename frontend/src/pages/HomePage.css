@@ -39,36 +39,6 @@
   background: var(--color-bg);
 }
 
-/* 残高 */
-.balance-card {
-  padding: 20px;
-  border-radius: 14px;
-  background: var(--color-primary);
-  color: #fff;
-}
-
-.balance-card p {
-  margin: 0;
-}
-
-.balance-card__label,
-.balance-card__id {
-  font-size: 0.85rem;
-  opacity: 0.85;
-}
-
-.balance-card__amount {
-  margin: 4px 0 !important;
-  font-size: 2.2rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.balance-card__yen {
-  margin-right: 4px;
-  font-size: 1.5rem;
-}
-
 /* かんたん送金（左: 金額と送金ボタン / 右: よく取引する相手） */
 .quick-send {
   padding: 16px;

@@ -1,10 +1,20 @@
 // バックエンドAPIを呼び出す共通関数
 // 開発中は vite.config.js の proxy により /api → http://localhost:8080 に転送される
 
+// 【仮】ログイン機能ができるまで、ログイン中ユーザーの ID（users.id）を X-User-Id ヘッダーで送る。
+// 別ユーザーで試すときはブラウザのコンソールで localStorage.setItem('userId', '2') など。
+// ログイン機能ができたら、ここをセッション/トークンの送信に置き換える。
+function currentUserId() {
+  return localStorage.getItem('userId') ?? '1'
+}
+
 async function request(method, path, body) {
+  const headers = { 'X-User-Id': currentUserId() }
+  if (body) headers['Content-Type'] = 'application/json'
+
   const res = await fetch(`/api${path}`, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    headers,
     body: body ? JSON.stringify(body) : undefined,
   })
 

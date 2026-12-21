@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { fetchHome } from '../api/homeApi.js'
+import BalanceCard from '../features/balance/BalanceCard.jsx'
+import { fetchBalance } from '../features/balance/balanceApi.js'
 import { formatYen } from '../utils/format.js'
 import './HomePage.css'
 
@@ -12,6 +14,9 @@ export default function HomePage() {
   const navigate = useNavigate()
   const [home, setHome] = useState(null)
   const [error, setError] = useState('')
+  // 送金できる金額のチェック用の残高（accounts.balance）。表示は BalanceCard（残高機能）が行う
+  const [balance, setBalance] = useState(null)
+  const [balanceError, setBalanceError] = useState(false)
   const [amount, setAmount] = useState(QUICK_AMOUNTS[0])
   const [partnerCode, setPartnerCode] = useState('') // 選んだ相手の users.user_code
 
@@ -24,6 +29,13 @@ export default function HomePage() {
       .catch((e) => {
         if (!ignore) setError(e.message)
       })
+    fetchBalance()
+      .then((data) => {
+        if (!ignore) setBalance(data.balance)
+      })
+      .catch(() => {
+        if (!ignore) setBalanceError(true)
+      })
     return () => {
       ignore = true
     }
@@ -33,10 +45,12 @@ export default function HomePage() {
   if (!home) return <p className="page home-message">読み込み中…</p>
 
   const partner = home.frequentPartners.find((p) => p.userCode === partnerCode)
-  const notEnough = amount > home.balance
+  const balanceKnown = balance !== null
+  const notEnough = balanceKnown && amount > balance
+  const canSend = Boolean(partner) && balanceKnown && !notEnough
 
   const handleSend = () => {
-    if (!partner || notEnough) return
+    if (!canSend) return
     // 実際の送金（transfers への登録・残高の更新）は送金確認画面で行う
     navigate('/transfer/confirm', {
       state: {
@@ -47,6 +61,13 @@ export default function HomePage() {
     })
   }
 
+  let hint
+  if (balanceError) hint = '残高を確認できないため送金できません'
+  else if (!balanceKnown) hint = '残高を確認中…'
+  else if (notEnough) hint = '残高が足りません'
+  else if (partner) hint = `${partner.displayName} さんへ ${formatYen(amount)}`
+  else hint = '相手を選んでください'
+
   return (
     <section className="page home">
       <header className="home-header">
@@ -56,16 +77,8 @@ export default function HomePage() {
         </Link>
       </header>
 
-      <div className="balance-card" role="group" aria-labelledby="balance-label">
-        <p id="balance-label" className="balance-card__label">
-          残高
-        </p>
-        <p className="balance-card__amount">
-          <span className="balance-card__yen">¥</span>
-          {formatYen(home.balance)}
-        </p>
-        <p className="balance-card__id">ID: {home.user.userCode}</p>
-      </div>
+      {/* 残高表示は残高機能（山崎）の部品 */}
+      <BalanceCard />
 
       <div className="quick-send" role="group" aria-labelledby="quick-send-title">
         <h2 id="quick-send-title" className="quick-send__title">
@@ -84,8 +97,8 @@ export default function HomePage() {
               onChange={(e) => setAmount(Number(e.target.value))}
             >
               {QUICK_AMOUNTS.map((a) => (
-                <option key={a} value={a} disabled={a > home.balance}>
-                  ¥{formatYen(a)}
+                <option key={a} value={a} disabled={balanceKnown && a > balance}>
+                  {formatYen(a)}
                 </option>
               ))}
             </select>
@@ -94,17 +107,13 @@ export default function HomePage() {
               type="button"
               className="button send-button"
               onClick={handleSend}
-              disabled={!partner || notEnough}
+              disabled={!canSend}
             >
               送金する
             </button>
 
             <p className="quick-send__hint" aria-live="polite">
-              {notEnough
-                ? '残高が足りません'
-                : partner
-                  ? `${partner.displayName} さんへ ¥${formatYen(amount)}`
-                  : '相手を選んでください'}
+              {hint}
             </p>
           </div>
 

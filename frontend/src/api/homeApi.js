@@ -1,12 +1,16 @@
-// ホーム画面のデータ取得。
-// 今は mockDb.js から組み立てている。バックエンドに API ができたら、
-// fetchHome の中身を `return api.get('/home')`（api/client.js）に置き換えるだけでよいよう、
-// 返す形（下の HomeData）は API のレスポンスとして想定している形にしている。
+// ホーム画面のデータ取得（残高以外）。
+// 残高は残高機能の API（features/balance/balanceApi.js の fetchBalance）を使う。
+// ユーザー情報・よく取引する相手は、まだ API がないので mockDb.js から組み立てている。
+// バックエンドに API ができたら、fetchHome の中身を `return api.get('/home')`（api/client.js）に
+// 置き換えるだけでよいよう、返す形（下の HomeData）は API のレスポンスとして想定している形にしている。
 
-import { accounts, transfers, users } from './mockDb.js'
+import { transfers, users } from './mockDb.js'
 
-// TODO: ログイン機能（ユーザー設定担当）ができたら、ログイン中のユーザーIDに置き換える
-const CURRENT_USER_ID = 1
+// ログイン中のユーザー（users.id）。api/client.js が X-User-Id で送る値と同じ決め方にしている。
+// TODO: ログイン機能ができたら、ログイン中のユーザー情報を API から取る
+function currentUserId() {
+  return Number(localStorage.getItem('userId') ?? '1')
+}
 
 const FREQUENT_PARTNER_LIMIT = 5
 
@@ -19,22 +23,20 @@ const FREQUENT_PARTNER_LIMIT = 5
  *
  * @typedef {Object} HomeData
  * @property {{ id: number, userCode: string, displayName: string }} user  ログイン中のユーザー
- * @property {number} balance            accounts.balance（円・整数）
  * @property {FrequentPartner[]} frequentPartners  よく取引する相手（多い順）
  */
 
 /** @returns {Promise<HomeData>} */
 export async function fetchHome() {
-  const me = users.find((u) => u.id === CURRENT_USER_ID)
-  const account = accounts.find((a) => a.user_id === CURRENT_USER_ID)
-  if (!me || !account) {
+  const myId = currentUserId()
+  const me = users.find((u) => u.id === myId)
+  if (!me) {
     throw new Error('ユーザー情報を取得できませんでした')
   }
 
   return {
     user: { id: me.id, userCode: me.user_code, displayName: me.display_name },
-    balance: account.balance,
-    frequentPartners: findFrequentPartners(CURRENT_USER_ID),
+    frequentPartners: findFrequentPartners(myId),
   }
 }
 

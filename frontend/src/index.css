@@ -103,3 +103,24 @@ h1 {
 a {
   color: var(--color-primary);
 }
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.button-light {
+  background: #fff;
+  color: var(--color-primary);
+}
+
+.muted {
+  color: var(--color-muted);
+  margin: 0;
+}
+
+.error {
+  color: #c62828;
+  font-size: 0.9rem;
+  margin: 0;
+}
