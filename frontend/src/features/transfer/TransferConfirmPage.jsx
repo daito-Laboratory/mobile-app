@@ -5,10 +5,28 @@ import { sendTransfer } from './transferApi.js'
 import { formatYen } from '../../utils/format.js'
 import './transfer.css'
 
+// 画面遷移で渡されたデータを { recipient: { userCode, displayName }, amount } の形にそろえる。
+// 次の2か所から来る：
+//   - 送金画面（TransferPage）          … { recipient: { userCode, displayName }, amount }
+//   - ホームのかんたん送金（HomePage）  … { receiverUserCode, receiverDisplayName, amount }
+function toTransferInput(state) {
+  if (state?.recipient) return state
+  if (state?.receiverUserCode) {
+    return {
+      recipient: {
+        userCode: state.receiverUserCode,
+        displayName: state.receiverDisplayName ?? state.receiverUserCode,
+      },
+      amount: state.amount,
+    }
+  }
+  return null
+}
+
 // 送金確認画面（内容を確認して送金する）
 export default function TransferConfirmPage() {
   const navigate = useNavigate()
-  const input = useLocation().state // 送金画面から渡された { recipient, amount }
+  const input = toTransferInput(useLocation().state)
 
   // 二重送金防止：この画面を開くたびに1つだけ作る ID。
   // ボタン連打や通信の再送で同じ ID が2回届いても、サーバーは1回しか送金しない
