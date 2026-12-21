@@ -15,3 +15,4 @@ export function chargeBalance(amount) {
 
 // 画面側の入力チェックに使う上限（バックエンドの BalanceService と同じ値）
 export const MAX_CHARGE_AMOUNT = 100000
+export const MAX_BALANCE = 1000000

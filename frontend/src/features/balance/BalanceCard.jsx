@@ -18,7 +18,12 @@ export default function BalanceCard() {
 
   return (
     <div className="balance-card">
-      <p className="balance-label">残高</p>
+      <div className="balance-meta">
+        <span className="balance-label">残高</span>
+        <Link className="balance-detail" to="/balance">
+          詳細 ›
+        </Link>
+      </div>
       {error ? (
         <p className="error">{error}</p>
       ) : (
