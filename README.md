@@ -12,7 +12,7 @@
 | 担当 | 名前 | ブランチ | PR |
 | --- | --- | --- | --- |
 | ホーム | 加茂 | [feature/home-screen](https://github.com/daito-Laboratory/mobile-app/tree/feature/home-screen) | [#5](https://github.com/daito-Laboratory/mobile-app/pull/5) |
-| ユーザー設定 | 岩城 | [feature/user-settings](https://github.com/daito-Laboratory/mobile-app/tree/feature/user-settings) | [#4](https://github.com/daito-Laboratory/mobile-app/pull/4) |
+| ユーザー設定 | 岩城 | （未作成） | （未作成） |
 | 残高 | 山崎 | （未作成） | （未作成） |
 | 送金 | 植木 | [feature/transfer](https://github.com/daito-Laboratory/mobile-app/tree/feature/transfer) | [#6](https://github.com/daito-Laboratory/mobile-app/pull/6) |
 | 履歴 | 小林 | [feature/transaction-history](https://github.com/daito-Laboratory/mobile-app/tree/feature/transaction-history) | [#7](https://github.com/daito-Laboratory/mobile-app/pull/7) |
