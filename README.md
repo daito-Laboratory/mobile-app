@@ -67,8 +67,14 @@
 
 ```
 mobile-app/
-├── frontend/            # React（作成予定）
-├── backend/             # Spring Boot（作成予定）
+├── frontend/            # React + Vite（詳細は frontend/README.md）
+│   └── src/pages/       #   1画面 = 1ファイル
+├── backend/             # Spring Boot 4 / Java 21
+│   └── src/main/java/com/mobileapp/backend/
+│       ├── common/      #   共通処理（動作確認用 /api/health など）
+│       ├── user/        #   ユーザー設定（作成予定）
+│       ├── account/     #   残高（作成予定）
+│       └── transfer/    #   送金・履歴（作成予定）
 ├── db/init/             # テーブル定義・デモデータ（DB 初回起動時に自動実行）
 ├── .vscode/             # VS Code 推奨拡張・共通設定
 ├── docker-compose.yml   # PostgreSQL / pgAdmin
@@ -105,6 +111,29 @@ docker compose down      # 停止
 - 初回起動時（DB が空のとき）に `db/init/` の SQL が自動で実行され、テーブルとデモ用データが作られる
 - DB を初期化したいときは `docker compose down -v`（データが消えます）
 - VS Code でリポジトリを開くと推奨拡張機能の案内が出るので「インストール」を選ぶ
+
+### アプリの起動
+
+ターミナルを2つ開き、DB を起動した状態で実行します。
+
+```bash
+# バックエンド（http://localhost:8080）※JDK 21 が必要。Maven のインストールは不要
+cd backend
+./mvnw spring-boot:run        # Windows は mvnw.cmd spring-boot:run
+./mvnw test                   # テスト
+
+# フロントエンド（http://localhost:5173）
+cd frontend
+npm install                   # 初回・package.json が変わったとき
+npm run dev
+```
+
+ブラウザで http://localhost:5173 を開き、ホーム画面に「API: OK（DB: ok）」と出ればつながっています。
+スマホ表示で確認するときは、Chrome のデベロッパーツールでデバイスツールバーを ON にします。
+
+- フロントの `/api/...` へのリクエストは、Vite がバックエンドに転送する（CORS 設定は不要）
+- バックエンドはリポジトリ直下の `.env` を読み込むので、DB の接続情報を別に設定する必要はない
+- テーブルは `db/init/*.sql` で作る。JPA の Entity とテーブルが合わないとバックエンドの起動時にエラーになる（`ddl-auto: validate`）
 
 ## 開発の進め方
 
