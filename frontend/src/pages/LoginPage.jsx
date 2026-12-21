@@ -31,7 +31,8 @@ export default function LoginPage() {
       navigate('/', { replace: true })
     } catch (err) {
       setError(err.message) // 例：ユーザーIDまたはパスワードが違います
-      setPassword('')
+      setPassword('') // やり直しやすいようにパスワードだけ消す。入力欄のエラーは出さない（サーバーのエラーだけを見せる）
+      setSubmitted(false)
     } finally {
       setSending(false)
     }
