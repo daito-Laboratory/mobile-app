@@ -9,8 +9,9 @@ INSERT INTO accounts (user_id, balance)
 SELECT id, 10000 FROM users;
 
 -- 履歴画面で送受信の両方を確認できるデモ取引
-INSERT INTO transfers (sender_id, receiver_id, amount, created_at)
-SELECT sender.id, receiver.id, sample.amount, CURRENT_TIMESTAMP - sample.sent_ago
+-- request_id（二重送金防止用、必須・重複不可）は取引ごとにランダムな UUID を入れる
+INSERT INTO transfers (sender_id, receiver_id, amount, request_id, created_at)
+SELECT sender.id, receiver.id, sample.amount, gen_random_uuid(), CURRENT_TIMESTAMP - sample.sent_ago
 FROM (VALUES
     ('alice', 'bob',   1200, INTERVAL '2 days'),
     ('carol', 'alice',  500, INTERVAL '1 day'),
