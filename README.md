@@ -15,7 +15,7 @@
 | ユーザー設定 | 岩城 | [feature/user-settings](https://github.com/daito-Laboratory/mobile-app/tree/feature/user-settings) | [#4](https://github.com/daito-Laboratory/mobile-app/pull/4) |
 | 残高 | 山崎 | [claude/project-thread-91b4ch](https://github.com/daito-Laboratory/mobile-app/tree/claude/project-thread-91b4ch) | [#3](https://github.com/daito-Laboratory/mobile-app/pull/3) |
 | 送金 | 植木 | [feature/transfer](https://github.com/daito-Laboratory/mobile-app/tree/feature/transfer) | [#6](https://github.com/daito-Laboratory/mobile-app/pull/6) |
-| 履歴 | 小林 | [feature/transaction-history](https://github.com/daito-Laboratory/mobile-app/tree/feature/transaction-history) | - |
+| 履歴 | 小林 | [feature/transaction-history](https://github.com/daito-Laboratory/mobile-app/tree/feature/transaction-history) | [#7](https://github.com/daito-Laboratory/mobile-app/pull/7) |
 <!-- WORKPLACES:END -->
 
 [PR 一覧](https://github.com/daito-Laboratory/mobile-app/pulls) / [ブランチ一覧](https://github.com/daito-Laboratory/mobile-app/branches)
