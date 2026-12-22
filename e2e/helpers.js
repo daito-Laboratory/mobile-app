@@ -17,6 +17,19 @@ const SHOT_DIR = path.join(import.meta.dirname, 'screenshots')
  */
 export async function shot(page, name, caption, { mask = [], style = '' } = {}) {
   fs.mkdirSync(SHOT_DIR, { recursive: true })
+
+  // 入力欄の中の文字が、1〜2ピクセル縦にずれて撮れることがある（入力のあと、入力欄の中の表示がわずかに
+  // スクロールすることがあり、実行のタイミングで変わる）。変更がなくても「変更あり」になるので、
+  // フォーカスを外して、入力欄の中のスクロールを戻し、描画が落ち着く（2フレーム）のを待ってから撮る。
+  await page.evaluate(async () => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    for (const input of document.querySelectorAll('input, textarea')) {
+      input.scrollTop = 0
+      input.scrollLeft = 0
+    }
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  })
+
   await page.screenshot({
     path: path.join(SHOT_DIR, `${name}.png`),
     mask,
