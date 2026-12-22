@@ -18,6 +18,11 @@ export function fetchBudget() {
   return api.get('/budget')
 }
 
+/** amount 円を送金したあとの使用金額と状態（送金はしない） @returns {Promise<Budget>} */
+export function previewBudget(amount) {
+  return api.get(`/budget/preview?amount=${encodeURIComponent(amount)}`)
+}
+
 /** 月の上限を設定・変更 → 変更後の Budget @returns {Promise<Budget>} */
 export function updateBudgetLimit(monthlyLimit) {
   return api.put('/budget', { monthlyLimit })
