@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client.js'
 
-// ログイン機能が未実装のため、初期データのデモユーザーを表示する
-const DEMO_USER_CODE = 'alice'
 const dateTimeFormatter = new Intl.DateTimeFormat('ja-JP', {
   year: 'numeric',
   month: '2-digit',
@@ -13,6 +11,7 @@ const dateTimeFormatter = new Intl.DateTimeFormat('ja-JP', {
   timeZone: 'Asia/Tokyo',
 })
 
+// 履歴画面。ログイン中の本人の送受信だけが返ってくる（GET /api/transfers）
 export default function HistoryPage() {
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -20,7 +19,7 @@ export default function HistoryPage() {
 
   useEffect(() => {
     api
-      .get(`/transfers?userCode=${encodeURIComponent(DEMO_USER_CODE)}`)
+      .get('/transfers')
       .then(setTransactions)
       .catch((requestError) => setError(requestError.message))
       .finally(() => setLoading(false))
