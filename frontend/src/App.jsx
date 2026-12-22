@@ -5,8 +5,10 @@ import BalancePage from './features/balance/BalancePage.jsx'
 import ChargePage from './features/balance/ChargePage.jsx'
 import BudgetPage from './features/budget/BudgetPage.jsx'
 import PaymentPage from './features/payment/PaymentPage.jsx'
+import PaymentMenu from './features/payment/PaymentMenu.jsx'
 import PaymentLinkPage from './features/payment-link/PaymentLinkPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
+import GroupsPage from './features/groups/GroupsPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
@@ -35,10 +37,13 @@ export default function App() {
           <Route path="/transfer" element={<TransferPage />} />
           <Route path="/transfer/confirm" element={<TransferConfirmPage />} />
           <Route path="/transfer/complete" element={<TransferCompletePage />} />
-          <Route path="/payment" element={<PaymentPage />} />
+          <Route path="/payment" element={<PaymentMenu />} />
+          <Route path="/payment/individual" element={<PaymentPage />} />
+          <Route path="/payment/groups" element={<GroupsPage />} />
           {/* 請求リンクを開いた画面。ログインしていなければ、新規登録のあとにここへ戻る */}
           <Route path="/pay/:id" element={<PaymentLinkPage />} />
           <Route path="/history" element={<HistoryPage />} />
+          <Route path="/groups" element={<Navigate to="/payment/groups" replace />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
         </Route>
