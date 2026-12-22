@@ -32,3 +32,7 @@ bin/
 *.jar
 !.mvn/wrapper/maven-wrapper.jar
 *.log
+
+# Python（.github/scripts の実行で出る）
+__pycache__/
+*.pyc
