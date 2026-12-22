@@ -1,0 +1,115 @@
+/* 相手を選ぶ共通の部品（ContactPicker.jsx）のスタイル */
+.contact-picker {
+  display: grid;
+  gap: 8px;
+}
+
+.contact-picker .contact-picker__label {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.contact-picker .contact-picker__list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 置く画面の li のスタイル（グループのメンバー一覧など）を受けないようにする */
+.contact-picker .contact-picker__list li {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+.contact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  width: 100%;
+  padding: 8px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: #fff;
+  color: var(--color-text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.contact:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+.contact:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.contact:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.contact[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.contact .contact__avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.contact[aria-pressed='true'] .contact__avatar {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+/* 名前とIDは長さがまちまちなので、枠に入らない分は「…」で切る */
+.contact .contact__name,
+.contact .contact__code {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contact .contact__name {
+  font-weight: 600;
+}
+
+.contact .contact__code {
+  color: var(--color-muted);
+  font-size: 0.7rem;
+}
+
+.contact-picker__more {
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.contact-picker .contact-picker__hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}

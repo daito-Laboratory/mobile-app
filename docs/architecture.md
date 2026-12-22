@@ -61,6 +61,7 @@ flowchart LR
 | `transfer/` | 送金と履歴。残高は直接変えず、`balance/` の `BalanceService` を呼ぶ |
 | `user/` | 新規登録、ログイン、プロフィール。登録時に残高0円の口座も作る。ほかの機能が利用者を探すときは `UserService` を呼ぶ |
 | `notification/` | お知らせ（送金の受け取り）。送金のときに `transfer/` の `TransferService` から作られる |
+| `contact/` | 送金・請求・グループで相手を選ぶ一覧（取引した相手と同じグループの人）。読み取りだけ。仕様は [contacts.md](contacts.md) |
 | `home/` | ホーム画面に出す情報（自分の名前、よく取引する相手）。残高は `balance/` の API を使う |
 | `common/` | 全機能で使うもの（ログイン中のユーザー、入力エラーの返し方、動作確認用 API） |
 
