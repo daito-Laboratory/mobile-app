@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 20px;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--color-primary);
   color: #fff;
 }
@@ -40,7 +40,7 @@
 .preset {
   padding: 12px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: #fff;
   font-size: 1rem;
   cursor: pointer;
@@ -53,10 +53,8 @@
   font-size: 0.9rem;
 }
 
+/* 枠線・角丸・フォーカスは index.css の入力欄と共通 */
 .field input {
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
   font-size: 1.1rem;
 }
 
@@ -94,16 +92,12 @@
   gap: 10px;
 }
 
-.button-outline {
-  background: #fff;
-  color: var(--color-primary);
-  border: 1px solid var(--color-primary);
-}
+/* ボタンの種類（button-outline など）は index.css */
 
 .balance-info {
   margin: 8px 0 0;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
 }
 
 .balance-info > div {
