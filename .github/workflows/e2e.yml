@@ -56,26 +56,26 @@ jobs:
       POSTGRES_USER: mobileapp
       POSTGRES_PASSWORD: mobileapp
     steps:
-      # 変更後：PR を main に取り込んだ状態（既定）。変更前：PR の土台になっている main
+      # PR を main に取り込んだ状態（github.sha）を取得する。変更後はこれ。
+      # 親を1つ前まで取得しておく（変更前で使う）
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.variant == 'before' && github.event.pull_request.base.sha || github.sha }}
-
-      # 変更前も「テストは PR のもの」を使う（同じテストで、アプリだけを main のものにして比べるため）。
-      # main に e2e/ がまだない PR でも、PR のテストを main のアプリに対して動かせる
-      - name: 変更前：テストだけ PR のものに入れ替える
-        if: matrix.variant == 'before'
-        uses: actions/checkout@v4
-        with:
           ref: ${{ github.sha }}
-          path: pr-tests
-          sparse-checkout: e2e
-      - name: 変更前：e2e/ を入れ替える
+          fetch-depth: 2
+
+      # 変更前：同じコミットの「取り込み先の main」（1つ目の親）に切り替える。
+      # ※ PR の情報にある base.sha は使わない。PR を作ったときの main で、あとで main が進んでも更新されないため、
+      #    変更後（最新の main を取り込んだもの）と比べると、PR と関係のない違いまで出てしまう。
+      # テストだけは PR のものを使う（同じテストで、アプリだけを main のものにして比べるため）。
+      # main に e2e/ がまだない PR でも、PR のテストを main のアプリに対して動かせる
+      - name: 変更前：main の状態に切り替え、テストだけ PR のものにする
         if: matrix.variant == 'before'
         run: |
+          cp -r e2e "$RUNNER_TEMP/pr-e2e"
+          git checkout -q --detach HEAD^1
           rm -rf e2e
-          cp -r pr-tests/e2e e2e
-          rm -rf pr-tests
+          cp -r "$RUNNER_TEMP/pr-e2e" e2e
+          git log -1 --format='変更前（main）: %h %s'
 
       - uses: actions/setup-java@v4
         with:
