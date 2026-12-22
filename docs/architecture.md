@@ -2,7 +2,7 @@
 
 アプリ全体の構成と、その理由をまとめる。人とAI（Claude、ChatGPT など）の両方が読む前提で書く。
 
-- 機能ごとの詳しい仕様は [balance.md](balance.md)・[transfer.md](transfer.md)・[user-settings.md](user-settings.md)・[home.md](home.md)・[notification.md](notification.md)
+- 機能ごとの詳しい仕様は [balance.md](balance.md)・[transfer.md](transfer.md)・[user-settings.md](user-settings.md)・[home.md](home.md)・[notification.md](notification.md)・[payment-link.md](payment-link.md)
 - 起動方法、担当、ブランチの使い方は [README](../README.md)
 - 関数ごとの説明や進捗は書かない
 - **【チームで記入】** は、まだ決まっていないか、理由を確認できていないところ。決まったら書き換える
@@ -90,6 +90,7 @@ erDiagram
 | `transfers` | 送金の記録。履歴画面にも使う |
 | `notifications` | お知らせ（送金を受け取った人宛て）。`read_at` が NULL なら未読 |
 | `payment_requests` | 1対1の請求。transfer_id が空なら承認待ち、記録済みなら支払い済み |
+| `payment_links` | 請求リンク。`token` は URL に入れる文字列。transfer_id が空なら未払い |
 
 ふだんは各自の PC の DB（Docker）を使う。メンバー同士のやり取りを試すときは、共通のクラウド DB（Neon）に `.env.neon` でつなぐ（手順は README の「共通の DB につなぐ」）。
 

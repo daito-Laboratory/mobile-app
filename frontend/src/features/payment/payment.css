@@ -23,3 +23,10 @@
 .payment strong {
   font-size: 1.5rem;
 }
+
+.payment-link-url {
+  padding: 12px;
+  border-radius: var(--radius-control);
+  background: var(--color-bg);
+  user-select: all;
+}

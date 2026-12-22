@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { signup } from '../api/authApi.js'
 import UserField from '../components/UserField.jsx'
+import { returnPath } from '../utils/returnTo.js'
 import {
   DISPLAY_NAME_MAX,
   PASSWORD_MIN,
@@ -15,6 +16,7 @@ import './UserSettings.css'
 // 表示名とパスワードだけ入力し、ユーザーIDはバックエンドが自動で発行する。登録後に画面で知らせる（そのままログイン済みになる）。
 export default function SignupPage() {
   const navigate = useNavigate()
+  const { state } = useLocation() // 請求リンクから来たときは returnTo が入っている
   const [form, setForm] = useState({ displayName: '', password: '', passwordConfirm: '' })
   const [submitted, setSubmitted] = useState(false)
   const [sending, setSending] = useState(false) // 二重送信防止
@@ -78,8 +80,8 @@ export default function SignupPage() {
           <li>ユーザーIDは、あとから変更できません</li>
         </ul>
 
-        <button className="button" type="button" onClick={() => navigate('/', { replace: true })}>
-          はじめる
+        <button className="button" type="button" onClick={() => navigate(returnPath(state), { replace: true })}>
+          {state?.returnTo ? '請求を確認する' : 'はじめる'}
         </button>
       </section>
     )
@@ -130,7 +132,7 @@ export default function SignupPage() {
       </form>
 
       <p className="auth-switch">
-        アカウントをお持ちの方は <Link to="/login">ログイン</Link>
+        アカウントをお持ちの方は <Link to="/login" state={state}>ログイン</Link>
       </p>
     </section>
   )

@@ -42,6 +42,7 @@
 | 他人の情報 | 履歴 API はログイン中の本人の分だけを返す（`?userCode=` で他人の履歴は取れない） |
 
 ## 他の機能への影響
+- **請求リンク**（[payment-link.md](payment-link.md)）から来た人は、ログイン・新規登録のあと、ホームではなくその請求に戻る。
 - **`X-User-Id` ヘッダーは廃止**した。ログインしていなければ 401 になる。
 - **履歴 API**（`GET /api/transfers`）：`userCode` パラメータをやめ、ログイン中の本人の履歴を返す形にした。
 - **テスト**：「ログイン済み」の作り方は `.sessionAttr(CurrentUser.SESSION_KEY, 1L)`。

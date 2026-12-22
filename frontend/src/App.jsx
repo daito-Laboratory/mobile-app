@@ -4,6 +4,8 @@ import RequireAuth from './components/RequireAuth.jsx'
 import BalancePage from './features/balance/BalancePage.jsx'
 import ChargePage from './features/balance/ChargePage.jsx'
 import BudgetPage from './features/budget/BudgetPage.jsx'
+import PaymentLinkCreatePage from './features/payment/PaymentLinkCreatePage.jsx'
+import PaymentLinkPage from './features/payment/PaymentLinkPage.jsx'
 import PaymentPage from './features/payment/PaymentPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
 import HomePage from './pages/HomePage.jsx'
@@ -35,6 +37,8 @@ export default function App() {
           <Route path="/transfer/confirm" element={<TransferConfirmPage />} />
           <Route path="/transfer/complete" element={<TransferCompletePage />} />
           <Route path="/payment" element={<PaymentPage />} />
+          <Route path="/payment/link" element={<PaymentLinkCreatePage />} />
+          <Route path="/pay/:token" element={<PaymentLinkPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />

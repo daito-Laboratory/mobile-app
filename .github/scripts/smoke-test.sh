@@ -76,6 +76,7 @@ check "使いすぎ：上限を変えられる"          '"monthlyLimit":50000,.
 check "履歴を取れる"                        '^\[.*\] \[200\]$'           "$(req GET /api/transfers)"
 check "お知らせを取れる"                    '"type":"TRANSFER_RECEIVED".*\[200\]$' "$(req GET /api/notifications)"
 check "お知らせの未読の件数を取れる"        '"count":[0-9]+.*\[200\]$'   "$(req GET /api/notifications/unread-count)"
+check "請求リンクを作れる"                  '"token":"[A-Za-z0-9_-]{22}".*\[201\]$' "$(req POST /api/payment-links '{"amount":1500,"requestId":"0d9b3c52-6f0e-4a53-9a52-3f1d2c7b8e10"}')"
 check "ログアウトできる"                    '\[204\]$'                   "$(req POST /api/auth/logout)"
 check "ログアウト後は入れない（401）"        '\[401\]$'                   "$(req GET /api/users/me)"
 check "新規登録でユーザーIDが発行される"     '"userCode":"[a-z0-9]{8}".*\[201\]$' "$(req POST /api/auth/signup '{"displayName":"テスト","password":"password123"}')"

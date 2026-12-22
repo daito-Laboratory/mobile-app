@@ -58,6 +58,7 @@ export default function PaymentPage() {
           </label>
           <p className="muted">1円〜{formatYen(MAX_TRANSFER_AMOUNT)}</p>
           <button className="button">次へ</button>
+          <Link className="button button-outline" to="/payment/link">IDが分からない人にリンクで請求</Link>
         </form>
       ) : (
         <article>
