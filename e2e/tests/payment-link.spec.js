@@ -30,24 +30,24 @@ test('請求リンクを、アカウントのない人が登録してから払�
 
   // 登録のあとは、請求の画面に戻ってくる。だれに・いくらかは DB から読む
   await expect(guest).toHaveURL(url)
-  await expect(guest.getByText(`E2E幹事（${requester.userCode}）さんから`)).toBeVisible()
+  await expect(guest.getByText(`E2E幹事（@${requester.userCode}）さんから`)).toBeVisible()
   await expect(guest.getByText('¥700', { exact: true })).toBeVisible()
 
   // 登録したばかりで残高が0円なので払えず、チャージを案内する
-  await guest.getByRole('button', { name: '承認して送金' }).click()
+  await guest.getByRole('button', { name: '承認して送金する' }).click()
   await expect(guest.getByRole('alert')).toHaveText('残高が不足しています')
   await expect(guest.getByRole('link', { name: 'チャージ' })).toBeVisible()
 
   // チャージしてから払う（同じブラウザのログイン状態で API を呼ぶ）
   const charge = await guest.request.post('/api/balance/charge', { data: { amount: 1000 } })
   expect(charge.ok(), 'チャージ').toBeTruthy()
-  await guest.getByRole('button', { name: '承認して送金' }).click()
+  await guest.getByRole('button', { name: '承認して送金する' }).click()
   await expect(guest.getByRole('status')).toHaveText('送金しました')
 
-  // もう一度開くと支払い済みで、2回は払えない
+  // もう一度開くと送金済みで、2回は払えない
   await guest.reload()
-  await expect(guest.getByText('この請求は支払い済みです')).toBeVisible()
-  await expect(guest.getByRole('button', { name: '承認して送金' })).toHaveCount(0)
+  await expect(guest.getByText('この請求は送金済みです')).toBeVisible()
+  await expect(guest.getByRole('button', { name: '承認して送金する' })).toHaveCount(0)
   await guestContext.close()
 
   // 請求した人の残高が増えている
@@ -77,8 +77,8 @@ test('請求リンクを、アカウントを持っている人がログイン�
   await payerPage.getByRole('button', { name: 'ログイン' }).click()
 
   await expect(payerPage).toHaveURL(new RegExp(`/pay/${id}$`))
-  await expect(payerPage.getByText(`E2E幹事（${requester.userCode}）さんから`)).toBeVisible()
-  await payerPage.getByRole('button', { name: '承認して送金' }).click()
+  await expect(payerPage.getByText(`E2E幹事（@${requester.userCode}）さんから`)).toBeVisible()
+  await payerPage.getByRole('button', { name: '承認して送金する' }).click()
   await expect(payerPage.getByRole('status')).toHaveText('送金しました')
   await payerContext.close()
 })
@@ -90,5 +90,5 @@ test('ない番号の請求リンクは、払えない', async ({ page }) => {
 
   await page.goto('/pay/abc')
   await expect(page.getByRole('alert')).toHaveText('請求リンクが見つかりません')
-  await expect(page.getByRole('button', { name: '承認して送金' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '承認して送金する' })).toHaveCount(0)
 })

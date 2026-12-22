@@ -34,7 +34,7 @@ export default function QuickSend({ partners, balance, balanceError }) {
   let hint
   if (balanceError) hint = '残高を確認できないため送金できません'
   else if (!balanceKnown) hint = '残高を確認中…'
-  else if (notEnough) hint = '残高が足りません'
+  else if (notEnough) hint = '残高が不足しています'
   else if (partner) hint = `${partner.displayName} さんへ ${formatYen(amount)}`
   else hint = '相手を選んでください'
 

@@ -1,6 +1,6 @@
 // 担当: 植木（送金機能） 仕様: docs/transfer.md
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { formatYen } from '../../utils/format.js'
+import { formatDateTime, formatYen } from '../../utils/format.js'
 import './transfer.css'
 
 // 送金完了画面
@@ -15,7 +15,7 @@ export default function TransferCompletePage() {
   return (
     <section className="page">
       <h1>送金完了</h1>
-      <p className="transfer-done">
+      <p className="done-message">
         {result.receiver.displayName} さんに {formatYen(result.amount)} を送金しました
       </p>
 
@@ -33,7 +33,7 @@ export default function TransferCompletePage() {
         </div>
         <div>
           <dt>日時</dt>
-          <dd>{new Date(result.createdAt).toLocaleString('ja-JP')}</dd>
+          <dd>{formatDateTime(result.createdAt)}</dd>
         </div>
         <div>
           <dt>送金後の残高</dt>
@@ -42,9 +42,11 @@ export default function TransferCompletePage() {
       </dl>
 
       <Link className="button" to="/">
-        ホームへ戻る
+        ホームに戻る
       </Link>
-      <Link to="/transfer">続けて送金する</Link>
+      <Link className="button button-outline" to="/transfer">
+        続けて送金する
+      </Link>
     </section>
   )
 }

@@ -32,7 +32,7 @@ export default function PaymentLinkCreator() {
     return (
       <article className="payment-link" aria-label="請求リンク">
         <h2 role="status">請求リンクができました</h2>
-        <p className="muted">1人あたり {formatYen(link.amount)}。このリンクを送った人は、1人1回ずつ払えます</p>
+        <p className="muted">1人あたり {formatYen(link.amount)}。このリンクを送った人は、1人1回ずつ送金できます。</p>
         <CopyLinkButtons url={link.url} />
         <button className="button button-outline" type="button" onClick={() => setLink(null)}>
           別のリンクを作る
@@ -45,7 +45,7 @@ export default function PaymentLinkCreator() {
     <form className="payment-link" onSubmit={handleSubmit} aria-label="リンクで請求">
       <h2>リンクで請求する</h2>
       <p className="muted">
-        相手のIDがわからなくても、リンクを送るだけで請求できます。アプリを使っていない人は、登録してから払えます。割り勘のときは、グループにそのまま送れます
+        相手のIDがわからなくても、リンクを送るだけで請求できます。アプリを使っていない人は、登録してから送金できます。割り勘のときは、グループにそのまま送れます。
       </p>
       <label className="field">1人あたりの金額（円）
         <input name="amount" type="number" inputMode="numeric" required min="1" max={MAX_TRANSFER_AMOUNT} />

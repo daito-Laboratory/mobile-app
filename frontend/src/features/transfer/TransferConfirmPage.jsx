@@ -83,7 +83,7 @@ export default function TransferConfirmPage() {
         {sending ? '送金中…' : '送金する'}
       </button>
       <button
-        className="button button-light button-outline"
+        className="button button-outline"
         type="button"
         disabled={sending}
         onClick={() => navigate('/transfer', { state: input })}

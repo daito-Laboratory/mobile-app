@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { formatYen } from '../../utils/format.js'
+import { formatUser, formatYen } from '../../utils/format.js'
 import { fetchPending, payRequest } from './paymentApi.js'
 import './payment.css'
 
@@ -40,7 +40,7 @@ export default function PaymentRequests({ onPaid }) {
   }, [busy])
 
   async function pay(item) {
-    const summary = `${item.displayName}（${item.userCode}）さんに ${formatYen(item.amount)}`
+    const summary = `${formatUser(item)}に ${formatYen(item.amount)}`
     if (!window.confirm(`${summary} を送金しますか？`)) return
     setBusy(true)
     setError('')
@@ -67,9 +67,9 @@ export default function PaymentRequests({ onPaid }) {
       {items.length > 0 && <h2>届いた請求（{items.length}件）</h2>}
       {items.map((item) => (
         <article key={item.id}>
-          <span>{item.displayName}（{item.userCode}）さんから</span>
+          <span>{formatUser(item)}から</span>
           <strong>{formatYen(item.amount)}</strong>
-          <button className="button" disabled={busy} onClick={() => pay(item)}>承認して送金</button>
+          <button className="button" disabled={busy} onClick={() => pay(item)}>承認して送金する</button>
         </article>
       ))}
     </section>

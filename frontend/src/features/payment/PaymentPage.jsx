@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import BackLink from '../../components/BackLink.jsx'
 import { formatYen } from '../../utils/format.js'
 import { MAX_TRANSFER_AMOUNT } from '../transfer/transferApi.js'
 import { createRequest } from './paymentApi.js'
@@ -45,7 +46,8 @@ export default function PaymentPage() {
 
   return (
     <section className="page payment">
-      <Link className="payment-back" to="/payment">‹ 請求方法の選択に戻る</Link>
+      {/* 確認では「戻って修正する」、完了では「ホームに戻る」を使う */}
+      {step === 'input' && <BackLink to="/payment">請求方法の選択に戻る</BackLink>}
       <h1>個人への請求</h1>
       {step === 'input' ? (
         <form onSubmit={review}>
@@ -58,13 +60,13 @@ export default function PaymentPage() {
             <input name="amount" type="number" inputMode="numeric" required
               min="1" max={MAX_TRANSFER_AMOUNT} defaultValue={request?.amount} />
           </label>
-          <p className="muted">1円〜{formatYen(MAX_TRANSFER_AMOUNT)}</p>
-          <button className="button">次へ</button>
+          <p className="muted">{formatYen(1)}〜{formatYen(MAX_TRANSFER_AMOUNT)}</p>
+          <button className="button">確認へ</button>
         </form>
       ) : (
         <article>
           <h2 role="status">{step === 'sent' ? '相手に請求しました' : '② 相手に請求する'}</h2>
-          <span>請求先：{request.payerUserCode} さん</span>
+          <span>請求先：@{request.payerUserCode} さん</span>
           <strong>{formatYen(request.amount)}</strong>
           {step === 'sent' ? (
             <Link className="button" to="/">ホームに戻る</Link>

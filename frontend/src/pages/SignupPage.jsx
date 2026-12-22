@@ -72,7 +72,7 @@ export default function SignupPage() {
             {userCode}
           </p>
           <button className="button button-outline" type="button" onClick={handleCopy}>
-            {copied ? 'コピーしました' : 'IDをコピー'}
+            {copied ? 'コピーしました' : 'IDをコピーする'}
           </button>
         </div>
 

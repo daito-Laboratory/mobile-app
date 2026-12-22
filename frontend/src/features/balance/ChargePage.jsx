@@ -1,6 +1,7 @@
 // 担当: 山崎（残高機能） 仕様: docs/balance.md
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import BackLink from '../../components/BackLink.jsx'
 import { chargeBalance, fetchBalance, MAX_CHARGE_AMOUNT } from './balanceApi.js'
 import { formatYen } from '../../utils/format.js'
 import './balance.css'
@@ -52,10 +53,10 @@ export default function ChargePage() {
     return (
       <section className="page">
         <h1>チャージ完了</h1>
-        <p className="charge-done">{formatYen(charged)} をチャージしました</p>
-        <p>現在の残高：{formatYen(balance)}</p>
+        <p className="done-message">{formatYen(charged)} をチャージしました</p>
+        <p className="muted">現在の残高：{formatYen(balance)}</p>
         <Link className="button" to="/">
-          ホームへ戻る
+          ホームに戻る
         </Link>
       </section>
     )
@@ -63,6 +64,7 @@ export default function ChargePage() {
 
   return (
     <section className="page">
+      <BackLink />
       <h1>チャージ</h1>
       <p className="muted">現在の残高：{balance === null ? '…' : formatYen(balance)}</p>
 
@@ -94,7 +96,6 @@ export default function ChargePage() {
           {sending ? 'チャージ中…' : 'チャージする'}
         </button>
       </form>
-      <Link to="/">キャンセル</Link>
     </section>
   )
 }

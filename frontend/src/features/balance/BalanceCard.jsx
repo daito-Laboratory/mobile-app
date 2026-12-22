@@ -30,7 +30,7 @@ export default function BalanceCard() {
         <p className="balance-amount">{balance === null ? '…' : formatYen(balance)}</p>
       )}
       <Link className="button button-light" to="/charge">
-        チャージ
+        チャージする
       </Link>
     </div>
   )

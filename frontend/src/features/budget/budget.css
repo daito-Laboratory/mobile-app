@@ -206,11 +206,6 @@
   font-size: 0.8rem;
 }
 
-.budget-heading {
-  margin: 16px 0 0;
-  font-size: 1.05rem;
-}
-
 .budget-form {
   display: flex;
   flex-direction: column;

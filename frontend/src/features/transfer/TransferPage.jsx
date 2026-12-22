@@ -1,6 +1,7 @@
 // 担当: 植木（送金機能） 仕様: docs/transfer.md
 import { useEffect, useId, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import BackLink from '../../components/BackLink.jsx'
 import { fetchBalance } from '../balance/balanceApi.js'
 import { fetchRecipient, fetchRecipientSuggestions, MAX_TRANSFER_AMOUNT } from './transferApi.js'
 import { formatYen } from '../../utils/format.js'
@@ -104,6 +105,7 @@ export default function TransferPage() {
 
   return (
     <section className="page">
+      <BackLink />
       <h1>送金</h1>
       <p className="muted">現在の残高：{balance === null ? '…' : formatYen(balance)}</p>
 

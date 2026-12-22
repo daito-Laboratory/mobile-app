@@ -54,7 +54,7 @@ export default function HomePage() {
       <PaymentRequests onPaid={() => setRevision((value) => value + 1)} />
       {/* 今月の使用金額と、使いすぎで色が変わるアイコンは使いすぎ機能（山崎）の部品 */}
       <BudgetCard key={`budget-${revision}`} displayName={home.user.displayName} />
-      <Link className="button" to="/history">取引履歴を見る</Link>
+      <Link className="button button-outline" to="/history">履歴を見る</Link>
 
       <QuickSend partners={home.frequentPartners} balance={balance} balanceError={balanceError} />
     </section>
