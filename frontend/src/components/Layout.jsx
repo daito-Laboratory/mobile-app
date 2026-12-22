@@ -1,10 +1,11 @@
 import { NavLink, Outlet } from 'react-router-dom'
+import { HistoryIcon, HomeIcon, SendIcon, SettingsIcon } from './TabIcons.jsx'
 
 const tabs = [
-  { to: '/', label: 'ホーム', end: true },
-  { to: '/transfer', label: '送金' },
-  { to: '/history', label: '履歴' },
-  { to: '/settings', label: '設定' },
+  { to: '/', label: 'ホーム', icon: HomeIcon, end: true },
+  { to: '/transfer', label: '送金', icon: SendIcon },
+  { to: '/history', label: '履歴', icon: HistoryIcon },
+  { to: '/settings', label: '設定', icon: SettingsIcon },
 ]
 
 // 画面本体 + 下部タブ
@@ -22,7 +23,10 @@ export default function Layout() {
             end={tab.end}
             className={({ isActive }) => (isActive ? 'tab active' : 'tab')}
           >
-            {tab.label}
+            <span className="tab-icon">
+              <tab.icon />
+            </span>
+            <span>{tab.label}</span>
           </NavLink>
         ))}
       </nav>
