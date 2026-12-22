@@ -2,11 +2,13 @@
 import { useEffect, useId, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { fetchBalance } from '../balance/balanceApi.js'
+import ContactPicker from '../contacts/ContactPicker.jsx'
+import { useContacts } from '../contacts/useContacts.js'
 import { fetchRecipient, fetchRecipientSuggestions, MAX_TRANSFER_AMOUNT } from './transferApi.js'
 import { formatYen } from '../../utils/format.js'
 import './transfer.css'
 
-// 送金画面（相手のユーザーIDと金額を入力 → 確認画面へ）
+// 送金画面（相手を選ぶかユーザーIDを入力し、金額を入力 → 確認画面へ）
 export default function TransferPage() {
   const navigate = useNavigate()
   // 確認画面から「戻る」で来たときは、入力していた値を復元する
@@ -21,8 +23,9 @@ export default function TransferPage() {
   const [suggestionsLoading, setSuggestionsLoading] = useState(false)
   const [suggestionsRequested, setSuggestionsRequested] = useState(false)
   const [suggestionsError, setSuggestionsError] = useState('')
-  const [selectedRecipientCode, setSelectedRecipientCode] = useState('')
+  const [selectedRecipientCode, setSelectedRecipientCode] = useState(back?.recipient?.userCode ?? '')
   const suggestionsId = useId()
+  const contacts = useContacts()
 
   useEffect(() => {
     fetchBalance()
@@ -98,8 +101,14 @@ export default function TransferPage() {
     setUserCode(suggestion.userCode)
     setSelectedRecipientCode(suggestion.userCode)
     setSuggestions([])
+    setSuggestionsLoading(false)
     setSuggestionsRequested(false)
     setSuggestionsError('')
+  }
+
+  // 一覧から相手を選ぶ（選んでいる人をもう一度押すと解除）
+  function selectContact(contact) {
+    selectSuggestion(contact.userCode === userCode ? { userCode: '' } : contact)
   }
 
   return (
@@ -108,6 +117,9 @@ export default function TransferPage() {
       <p className="muted">現在の残高：{balance === null ? '…' : formatYen(balance)}</p>
 
       <form className="transfer-form" onSubmit={handleSubmit}>
+        <ContactPicker label="送金する相手を選ぶ" contacts={contacts}
+          selectedCodes={[userCode]} onSelect={selectContact} />
+
         <div className="transfer-field recipient-field">
           <label htmlFor={`${suggestionsId}-input`}>送金先のユーザーID</label>
           <input

@@ -1,27 +1,55 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import ContactPicker from '../contacts/ContactPicker.jsx'
+import { useContacts } from '../contacts/useContacts.js'
 import { changePermission, createGroup, fetchGroups, inviteMember, leaveGroup } from './groupsApi.js'
 import './groups.css'
 
-function MemberForm({ group, busy, run }) {
+function MemberForm({ group, contacts, busy, run }) {
+  const [picked, setPicked] = useState([]) // 一覧から選んだ人
   const [codes, setCodes] = useState([''])
   const [duplicate, setDuplicate] = useState(false)
+
+  // すでに参加している人は、一覧に出さない
+  const candidates = group
+    ? contacts.filter(({ userCode }) => !group.members.some((member) => member.userCode === userCode))
+    : contacts
+
+  // 一覧の人を選ぶ・外す。参加中のグループに追加できるのは1人ずつなので、選び直しと入力の消去もする
+  function pick(contact) {
+    setDuplicate(false)
+    if (picked.some((p) => p.userCode === contact.userCode)) {
+      setPicked(picked.filter((p) => p.userCode !== contact.userCode))
+    } else if (group) {
+      setPicked([contact])
+      setCodes([''])
+    } else {
+      setPicked([...picked, contact])
+    }
+  }
 
   async function submit(event) {
     event.preventDefault()
     const form = event.currentTarget
-    if (new Set(codes).size !== codes.length) {
+    const invitees = [...picked.map((p) => p.userCode), ...codes.filter(Boolean)]
+    if (new Set(invitees).size !== invitees.length) {
       setDuplicate(true)
       return
     }
     const name = group?.name ?? new FormData(form).get('name').trim()
-    const people = codes.map(code => '@' + code).join('、')
-    if (!window.confirm(`「${name}」に${codes.length}人を追加しますか？\n${people}\n相手の承認なしですぐに参加します。`)) return
+    const people = [
+      ...picked.map((p) => `${p.displayName}（@${p.userCode}）`),
+      ...codes.filter(Boolean).map((code) => '@' + code),
+    ].join('、')
+    if (!window.confirm(`「${name}」に${invitees.length}人を追加しますか？\n${people}\n相手の承認なしですぐに参加します。`)) return
     const success = await run(
-      () => group ? inviteMember(group.id, codes[0]) : createGroup(name, codes),
-      `「${name}」に${codes.length}人を追加しました`,
+      () => group ? inviteMember(group.id, invitees[0]) : createGroup(name, invitees),
+      `「${name}」に${invitees.length}人を追加しました`,
     )
-    if (success) setCodes([''])
+    if (success) {
+      setPicked([])
+      setCodes([''])
+    }
   }
 
   return (
@@ -31,19 +59,22 @@ function MemberForm({ group, busy, run }) {
           <input name="name" maxLength={20} required pattern=".*\S.*" placeholder="例：旅行メンバー" disabled={busy} />
         </label>
       )}
+      <ContactPicker label="招待する人を選ぶ" contacts={candidates} disabled={busy}
+        selectedCodes={picked.map((p) => p.userCode)} onSelect={pick} />
       {codes.map((code, index) => (
         <div className="group-invite-row" key={index}>
-          <label className="field">招待する人のユーザーID{!group && `（${index + 1}人目）`}
-            <input required maxLength={30} pattern="[a-z0-9_]{3,30}" autoCapitalize="none"
+          <label className="field">招待する人のユーザーID{!group && `（${picked.length + index + 1}人目）`}
+            <input required={picked.length === 0} maxLength={30} pattern="[a-z0-9_]{3,30}" autoCapitalize="none"
               autoComplete="off" placeholder="例：bob" disabled={busy} value={code}
               onChange={(event) => {
                 setDuplicate(false)
+                if (group) setPicked([])
                 setCodes(codes.map((value, i) => i === index ? event.target.value.trim() : value))
               }} />
           </label>
           {codes.length > 1 && (
             <button type="button" className="button button-danger" disabled={busy}
-              aria-label={`${index + 1}人目を削除`} onClick={() => {
+              aria-label={`${picked.length + index + 1}人目を削除`} onClick={() => {
                 setDuplicate(false)
                 setCodes(codes.filter((_, i) => i !== index))
               }}>削除</button>
@@ -61,7 +92,7 @@ function MemberForm({ group, busy, run }) {
   )
 }
 
-function GroupCard({ group, busy, run }) {
+function GroupCard({ group, contacts, busy, run }) {
   const { id, name, members } = group
   const me = members.find((member) => member.self)
 
@@ -98,7 +129,7 @@ function GroupCard({ group, busy, run }) {
           </li>
         ))}
       </ul>
-      {me.canInvite && <MemberForm group={group} busy={busy} run={run} />}
+      {me.canInvite && <MemberForm group={group} contacts={contacts} busy={busy} run={run} />}
       <button className="button button-danger" disabled={busy} onClick={leave}>グループを退会</button>
     </details>
   )
@@ -110,6 +141,7 @@ export default function GroupsPage() {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
+  const contacts = useContacts(groups) // メンバーが変わったら取り直す
 
   useEffect(() => {
     let ignore = false
@@ -154,11 +186,11 @@ export default function GroupsPage() {
             onClick={() => { setCreating(!creating); setNotice(''); setError('') }}>
             {creating ? '作成をやめる' : 'グループを作成する'}
           </button>
-          {creating ? <MemberForm busy={busy} run={run} /> : (
+          {creating ? <MemberForm contacts={contacts} busy={busy} run={run} /> : (
             <>
               <h2>参加中のグループ（{groups.length}）</h2>
               {!groups.length && <p className="muted">参加しているグループはありません。</p>}
-              {groups.map((group) => <GroupCard key={group.id} group={group} busy={busy} run={run} />)}
+              {groups.map((group) => <GroupCard key={group.id} group={group} contacts={contacts} busy={busy} run={run} />)}
             </>
           )}
         </>

@@ -2,12 +2,16 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatYen } from '../../utils/format.js'
 import { MAX_TRANSFER_AMOUNT } from '../transfer/transferApi.js'
+import ContactPicker from '../contacts/ContactPicker.jsx'
+import { useContacts } from '../contacts/useContacts.js'
 import { createRequest } from './paymentApi.js'
 import PaymentLinkCreator from '../payment-link/PaymentLinkCreator.jsx'
 import './payment.css'
 
 export default function PaymentPage() {
   const [request, setRequest] = useState(null)
+  const [code, setCode] = useState('')
+  const contacts = useContacts()
   const [step, setStep] = useState('input')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -15,7 +19,7 @@ export default function PaymentPage() {
   function review(event) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    const payerUserCode = form.get('code').trim()
+    const payerUserCode = code.trim()
     const amount = Number(form.get('amount'))
     if (!payerUserCode) {
       setError('相手のユーザーIDを入力してください')
@@ -43,16 +47,21 @@ export default function PaymentPage() {
     }
   }
 
+  // 一覧にいる相手なら、確認のときに名前も出す
+  const payer = contacts.find((c) => c.userCode === request?.payerUserCode)
+
   return (
     <section className="page payment">
       <Link className="payment-back" to="/payment">‹ 請求方法の選択に戻る</Link>
       <h1>個人への請求</h1>
       {step === 'input' ? (
         <form onSubmit={review}>
-          <h2>① IDと金額を入力</h2>
+          <h2>① 相手と金額を入力</h2>
+          <ContactPicker label="請求する相手を選ぶ" contacts={contacts} selectedCodes={[code]}
+            onSelect={({ userCode }) => setCode(userCode === code ? '' : userCode)} />
           <label className="field">相手のユーザーID
-            <input name="code" required autoCapitalize="none" autoComplete="off"
-              placeholder="例：bob" defaultValue={request?.payerUserCode} />
+            <input required autoCapitalize="none" autoComplete="off"
+              placeholder="例：bob" value={code} onChange={(e) => setCode(e.target.value)} />
           </label>
           <label className="field">請求金額（円）
             <input name="amount" type="number" inputMode="numeric" required
@@ -64,7 +73,7 @@ export default function PaymentPage() {
       ) : (
         <article>
           <h2 role="status">{step === 'sent' ? '相手に請求しました' : '② 相手に請求する'}</h2>
-          <span>請求先：{request.payerUserCode} さん</span>
+          <span>請求先：{payer ? `${payer.displayName}（@${payer.userCode}）` : request.payerUserCode} さん</span>
           <strong>{formatYen(request.amount)}</strong>
           {step === 'sent' ? (
             <Link className="button" to="/">ホームに戻る</Link>
