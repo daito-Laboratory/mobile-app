@@ -1,0 +1,80 @@
+package com.mobileapp.backend.notification;
+
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import com.mobileapp.backend.common.CurrentUser;
+
+// DB なしで動くテスト（NotificationService をモックに置き換える）
+@WebMvcTest(NotificationController.class)
+@Import(CurrentUser.class)
+class NotificationControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private NotificationService notificationService;
+
+    @Test
+    void 自分宛てのお知らせを返す() throws Exception {
+        when(notificationService.getNotifications(1L)).thenReturn(List.of(
+                new NotificationItem(5L, "TRANSFER_RECEIVED",
+                        new NotificationItem.Sender("bob", "Bob"), 500L, false, OffsetDateTime.now())));
+
+        mockMvc.perform(get("/api/notifications").sessionAttr(CurrentUser.SESSION_KEY, 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(5))
+                .andExpect(jsonPath("$[0].type").value("TRANSFER_RECEIVED"))
+                .andExpect(jsonPath("$[0].sender.userCode").value("bob"))
+                .andExpect(jsonPath("$[0].sender.displayName").value("Bob"))
+                .andExpect(jsonPath("$[0].sender.id").doesNotExist())
+                .andExpect(jsonPath("$[0].amount").value(500))
+                .andExpect(jsonPath("$[0].read").value(false))
+                .andExpect(jsonPath("$[0].createdAt").exists());
+    }
+
+    @Test
+    void 未読の件数を返す() throws Exception {
+        when(notificationService.countUnread(1L)).thenReturn(2L);
+
+        mockMvc.perform(get("/api/notifications/unread-count").sessionAttr(CurrentUser.SESSION_KEY, 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(2));
+    }
+
+    @Test
+    void すべて既読にすると204() throws Exception {
+        mockMvc.perform(post("/api/notifications/read-all").sessionAttr(CurrentUser.SESSION_KEY, 1L))
+                .andExpect(status().isNoContent());
+
+        verify(notificationService).markAllRead(1L);
+    }
+
+    @Test
+    void ログインしていなければ401() throws Exception {
+        mockMvc.perform(get("/api/notifications"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/notifications/unread-count"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/notifications/read-all"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(notificationService);
+    }
+}

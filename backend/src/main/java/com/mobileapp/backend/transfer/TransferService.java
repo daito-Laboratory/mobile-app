@@ -9,14 +9,15 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.mobileapp.backend.balance.BalanceService;
+import com.mobileapp.backend.notification.NotificationService;
 import com.mobileapp.backend.user.UserProfile;
 import com.mobileapp.backend.user.UserService;
 
 /**
  * 送金の業務ロジック。仕様は docs/transfer.md を参照。
  *
- * 送金は「出金 → 入金 → transfers に記録」を1つのトランザクションで行う。
- * どこかで失敗すれば全部取り消されるので、「引いたのに足されない」は起きない。
+ * 送金は「出金 → 入金 → transfers に記録 → 受け取った人へお知らせ」を1つのトランザクションで行う。
+ * どこかで失敗すれば全部取り消されるので、「引いたのに足されない」「送金がないのにお知らせが届く」は起きない。
  */
 @Service
 public class TransferService {
@@ -27,12 +28,14 @@ public class TransferService {
     private final BalanceService balanceService;
     private final TransferRepository transferRepository;
     private final UserService userService;
+    private final NotificationService notificationService;
 
     public TransferService(BalanceService balanceService, TransferRepository transferRepository,
-            UserService userService) {
+            UserService userService, NotificationService notificationService) {
         this.balanceService = balanceService;
         this.transferRepository = transferRepository;
         this.userService = userService;
+        this.notificationService = notificationService;
     }
 
     /** 送金結果（画面の完了表示に使う）。balance は送金後の自分の残高。 */
@@ -85,6 +88,8 @@ public class TransferService {
 
         // 同じ requestId の送金が同時に来た場合は、ここで UNIQUE 制約違反になり全体が取り消される
         Transfer saved = transferRepository.saveAndFlush(new Transfer(senderId, receiver.id(), amount, requestId));
+        // 受け取った人へお知らせ。同じ requestId の2回目は上で return するので、お知らせも1件だけになる
+        notificationService.notifyTransferReceived(receiver.id(), saved.getId());
         return new TransferResult(saved, receiver, balanceService.getAccount(senderId).getBalance());
     }
 
