@@ -67,7 +67,7 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 
 ## 4. API
 
-ユーザーは `X-User-Id` ヘッダーで識別する（仮。残高機能と同じ `common/CurrentUser`）。
+ユーザーはログイン情報（Cookie のセッション）で識別する（残高機能と同じ `common/CurrentUser`）。
 
 ### GET /api/transfers/recipient?userCode=bob — 送金相手の確認
 
@@ -104,7 +104,7 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 ]
 ```
 
-`direction` は `SENT`（送った）か `RECEIVED`（受け取った）。以前は `?userCode=alice` で利用者を指定していたが、他の API と同じく `X-User-Id`（`currentUser.id()`）で決めるように変えた。
+`direction` は `SENT`（送った）か `RECEIVED`（受け取った）。利用者はログイン情報（`currentUser.id()`）で決める（以前の `?userCode=alice` は廃止）。
 
 ### エラー
 
@@ -112,7 +112,7 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 | --- | --- | --- |
 | 400 | 入力なし・金額が範囲外 | `送金先のユーザーIDを入力してください` / `1回の送金は100,000円までです` など |
 | 400 | 自分宛て | `自分には送金できません` |
-| 401 | `X-User-Id` がない | `ログインしてください` |
+| 401 | ログインしていない（セッションがない） | `ログインしてください` |
 | 404 | 相手がいない | `ユーザーIDが見つかりません` |
 | 409 | 他人の `requestId` を使った | `この送金リクエストは使用できません` |
 | 422 | 残高不足 | `残高が不足しています` |
@@ -121,7 +121,7 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 
 ```
 [React] frontend/src/features/transfer/（TransferPage → TransferConfirmPage → TransferCompletePage）
-   │  features/transfer/transferApi.js → api/client.js（X-User-Id を付与）
+   │  features/transfer/transferApi.js → api/client.js（ログインの Cookie は自動で付く）
    ▼  /api/transfers...
 [Spring Boot] backend/src/main/java/com/mobileapp/backend/transfer/
    ├─ TransferController   … URL と入力チェック（TransferRequest）、同時再送時の結果返却
@@ -140,7 +140,7 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 ### 他の機能との連携
 
 - **履歴（小林）**：送金1回につき `transfers` に1行入る（`status` は常に `COMPLETED`。失敗した送金は取り消されるので行は残らない）。履歴 API は下の「履歴」を参照。
-- **ユーザー設定（岩城）**：相手を探すのは `user/UserService`（`docs/user.md`）。
+- **ユーザー設定（岩城）**：相手を探すのは `user/UserService`（`docs/user-settings.md`）。
 - **残高（山崎）**：`BalanceService.withdraw` / `deposit` / `getAccount` を使っている。
 - **ホーム（加茂）**：かんたん送金は `/transfer/confirm` に `{ receiverUserCode, receiverDisplayName, amount }` を渡せば、そのまま送金確認画面になる。
 

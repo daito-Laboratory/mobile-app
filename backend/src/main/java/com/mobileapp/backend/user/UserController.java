@@ -10,28 +10,26 @@ import com.mobileapp.backend.common.CurrentUser;
 
 import jakarta.validation.Valid;
 
-/** ユーザー API。仕様は docs/user.md を参照。 */
+/** ログイン中のユーザー自身の情報（設定画面・ログイン状態の確認）。ログインしていなければ 401。 */
 @RestController
-@RequestMapping("/api/users")
+@RequestMapping("/api/users/me")
 public class UserController {
 
-    private final UserService userService;
+    private final AuthService authService;
     private final CurrentUser currentUser;
 
-    public UserController(UserService userService, CurrentUser currentUser) {
-        this.userService = userService;
+    public UserController(AuthService authService, CurrentUser currentUser) {
+        this.authService = authService;
         this.currentUser = currentUser;
     }
 
-    /** ログイン中ユーザーのプロフィールを返す。 */
-    @GetMapping("/me")
+    @GetMapping
     public UserResponse me() {
-        return UserResponse.from(userService.getUser(currentUser.id()));
+        return UserResponse.from(authService.me(currentUser.id()));
     }
 
-    /** ログイン中ユーザーの表示名を変えて、変更後のプロフィールを返す。 */
-    @PutMapping("/me/display-name")
-    public UserResponse changeDisplayName(@Valid @RequestBody DisplayNameRequest request) {
-        return UserResponse.from(userService.changeDisplayName(currentUser.id(), request.displayName()));
+    @PutMapping
+    public UserResponse update(@Valid @RequestBody UpdateProfileRequest request) {
+        return UserResponse.from(authService.updateDisplayName(currentUser.id(), request.displayName()));
     }
 }

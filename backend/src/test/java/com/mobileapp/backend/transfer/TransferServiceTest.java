@@ -24,15 +24,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.mobileapp.backend.balance.Account;
 import com.mobileapp.backend.balance.BalanceService;
-import com.mobileapp.backend.user.TestUsers;
-import com.mobileapp.backend.user.User;
+import com.mobileapp.backend.user.UserProfile;
 import com.mobileapp.backend.user.UserService;
 
 // DB なしで動くテスト（BalanceService・TransferRepository・UserService をモックに置き換える）
 class TransferServiceTest {
 
-    private static final User ALICE = TestUsers.user(1L, "alice", "Alice");
-    private static final User BOB = TestUsers.user(2L, "bob", "Bob");
+    private static final UserProfile ALICE = new UserProfile(1L, "alice", "Alice");
+    private static final UserProfile BOB = new UserProfile(2L, "bob", "Bob");
 
     private BalanceService balanceService;
     private TransferRepository transferRepository;

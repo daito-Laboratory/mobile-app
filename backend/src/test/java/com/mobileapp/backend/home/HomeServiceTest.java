@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.mobileapp.backend.user.TestUsers;
+import com.mobileapp.backend.user.UserProfile;
 import com.mobileapp.backend.user.UserService;
 
 // DB なしで動くテスト（UserService・HomeRepository をモックに置き換える）
@@ -35,13 +35,13 @@ class HomeServiceTest {
 
     @Test
     void 自分の情報とよく取引する相手を最大5人まで返す() {
-        when(userService.getUser(1L)).thenReturn(TestUsers.user(1L, "alice", "Alice"));
+        when(userService.getUser(1L)).thenReturn(new UserProfile(1L, "alice", "Alice"));
         List<FrequentPartner> partners = List.of(new FrequentPartner("bob", "Bob", 3));
         when(homeRepository.findFrequentPartners(1L, HomeService.FREQUENT_PARTNER_LIMIT)).thenReturn(partners);
 
         HomeService.HomeData home = service.getHome(1L);
 
-        assertThat(home.user().getUserCode()).isEqualTo("alice");
+        assertThat(home.user().userCode()).isEqualTo("alice");
         assertThat(home.frequentPartners()).isEqualTo(partners);
         assertThat(HomeService.FREQUENT_PARTNER_LIMIT).isEqualTo(5);
     }

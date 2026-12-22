@@ -1,9 +1,9 @@
 package com.mobileapp.backend.user;
 
-/** ユーザー API のレスポンス。例: {"userCode":"alice","displayName":"Alice"}（内部の users.id は返さない） */
+/** API の返事に使うユーザー情報。例: {"userCode":"k9bwjr4y","displayName":"たろう"}（内部の users.id は返さない） */
 public record UserResponse(String userCode, String displayName) {
 
-    public static UserResponse from(User user) {
-        return new UserResponse(user.getUserCode(), user.getDisplayName());
+    static UserResponse from(UserProfile profile) {
+        return new UserResponse(profile.userCode(), profile.displayName());
     }
 }

@@ -22,35 +22,23 @@ class UserServiceTest {
     void setUp() {
         repository = mock(UserRepository.class);
         service = new UserService(repository);
-        when(repository.findById(1L)).thenReturn(Optional.of(TestUsers.user(1L, "alice", "Alice")));
-        when(repository.findByUserCode("bob")).thenReturn(Optional.of(TestUsers.user(2L, "bob", "Bob")));
+        when(repository.findById(1L)).thenReturn(Optional.of(new UserAccount(1L, "alice", "Alice", "hash")));
+        when(repository.findByUserCode("bob")).thenReturn(Optional.of(new UserAccount(2L, "bob", "Bob", "hash")));
+        when(repository.findByUserCode("nobody")).thenReturn(Optional.empty());
+        when(repository.findByUserCode("")).thenReturn(Optional.empty());
     }
 
     @Test
     void IDでユーザーを取得できる_いなければ404() {
-        assertThat(service.getUser(1L).getUserCode()).isEqualTo("alice");
+        assertThat(service.getUser(1L)).isEqualTo(new UserProfile(1L, "alice", "Alice"));
         assertStatus(() -> service.getUser(99L), HttpStatus.NOT_FOUND);
     }
 
     @Test
     void ユーザーIDで探せる_前後の空白は無視_いなければ404() {
-        assertThat(service.getUserByCode("  bob ").getId()).isEqualTo(2L);
+        assertThat(service.getUserByCode("  bob ")).isEqualTo(new UserProfile(2L, "bob", "Bob"));
         assertStatus(() -> service.getUserByCode("nobody"), HttpStatus.NOT_FOUND);
         assertStatus(() -> service.getUserByCode(null), HttpStatus.NOT_FOUND);
-    }
-
-    @Test
-    void 表示名を変えると前後の空白を取って保存する() {
-        User changed = service.changeDisplayName(1L, "  アリス ");
-
-        assertThat(changed.getDisplayName()).isEqualTo("アリス");
-    }
-
-    @Test
-    void 表示名が空や51文字以上なら400() {
-        assertStatus(() -> service.changeDisplayName(1L, "   "), HttpStatus.BAD_REQUEST);
-        assertStatus(() -> service.changeDisplayName(1L, "あ".repeat(51)), HttpStatus.BAD_REQUEST);
-        assertThat(service.changeDisplayName(1L, "あ".repeat(50)).getDisplayName()).hasSize(50);
     }
 
     private static void assertStatus(Runnable action, HttpStatus expected) {

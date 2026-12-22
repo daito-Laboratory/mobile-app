@@ -12,6 +12,8 @@ import com.mobileapp.backend.user.UserResponse;
 public record HomeResponse(UserResponse user, List<FrequentPartner> frequentPartners) {
 
     static HomeResponse from(HomeService.HomeData data) {
-        return new HomeResponse(UserResponse.from(data.user()), data.frequentPartners());
+        return new HomeResponse(
+                new UserResponse(data.user().userCode(), data.user().displayName()),
+                data.frequentPartners());
     }
 }

@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.mobileapp.backend.user.User;
+import com.mobileapp.backend.user.UserProfile;
 import com.mobileapp.backend.user.UserService;
 
 /** ホーム画面の業務ロジック。 */
@@ -24,12 +24,12 @@ public class HomeService {
     }
 
     /** ホーム画面に出す内容。user は自分、frequentPartners はよく取引する相手（多い順）。 */
-    public record HomeData(User user, List<FrequentPartner> frequentPartners) {
+    public record HomeData(UserProfile user, List<FrequentPartner> frequentPartners) {
     }
 
     @Transactional(readOnly = true)
     public HomeData getHome(long userId) {
-        User user = userService.getUser(userId); // いなければ 404
+        UserProfile user = userService.getUser(userId); // いなければ 404
         return new HomeData(user, homeRepository.findFrequentPartners(userId, FREQUENT_PARTNER_LIMIT));
     }
 }

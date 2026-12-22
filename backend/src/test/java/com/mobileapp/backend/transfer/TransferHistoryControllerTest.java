@@ -35,7 +35,7 @@ class TransferHistoryControllerTest {
                 new TransferHistoryItem(1, "SENT", "Bob", 1200, OffsetDateTime.parse("2026-12-20T12:00:00Z")),
                 new TransferHistoryItem(2, "RECEIVED", "Carol", 500, OffsetDateTime.parse("2026-12-19T12:00:00Z"))));
 
-        mockMvc.perform(get("/api/transfers").header(CurrentUser.HEADER, "1"))
+        mockMvc.perform(get("/api/transfers").sessionAttr(CurrentUser.SESSION_KEY, 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].direction").value("SENT"))
                 .andExpect(jsonPath("$[0].partnerName").value("Bob"))
@@ -45,7 +45,7 @@ class TransferHistoryControllerTest {
     }
 
     @Test
-    void ユーザーIDヘッダーがなければ401() throws Exception {
+    void ログインしていなければ401() throws Exception {
         mockMvc.perform(get("/api/transfers"))
                 .andExpect(status().isUnauthorized());
         verifyNoInteractions(transferHistoryService);

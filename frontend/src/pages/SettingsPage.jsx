@@ -1,35 +1,26 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { changeDisplayName, fetchMe } from '../api/userApi.js'
+import { fetchMe, logout, updateDisplayName } from '../api/authApi.js'
 import UserField from '../components/UserField.jsx'
 import { DISPLAY_NAME_MAX, validateDisplayName } from '../utils/userValidation.js'
 import './UserSettings.css'
 
 // 設定画面（プロフィール確認・編集、ログアウト）
-// プロフィールの取得と表示名の保存は API（docs/user.md）。ログアウトはまだ画面の移動だけ
 export default function SettingsPage() {
   const navigate = useNavigate()
-  const [user, setUser] = useState(null)
+  const [user, setUser] = useState(null) // { userCode, displayName }。null は読み込み中
   const [loadError, setLoadError] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [saveError, setSaveError] = useState('')
   const [editing, setEditing] = useState(false)
   const [draftName, setDraftName] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [saving, setSaving] = useState(false) // 二重送信防止
+  const [saveError, setSaveError] = useState('')
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
-    let ignore = false
     fetchMe()
-      .then((data) => {
-        if (!ignore) setUser(data)
-      })
-      .catch((e) => {
-        if (!ignore) setLoadError(e.message)
-      })
-    return () => {
-      ignore = true
-    }
+      .then(setUser)
+      .catch((e) => setLoadError(e.message))
   }, [])
 
   const nameError = validateDisplayName(draftName)
@@ -37,13 +28,9 @@ export default function SettingsPage() {
   function startEdit() {
     setDraftName(user.displayName)
     setSubmitted(false)
-    setNotice('')
     setSaveError('')
+    setNotice('')
     setEditing(true)
-  }
-
-  function cancelEdit() {
-    setEditing(false)
   }
 
   async function handleSave(e) {
@@ -53,7 +40,7 @@ export default function SettingsPage() {
     setSaving(true)
     setSaveError('')
     try {
-      setUser(await changeDisplayName(draftName.trim()))
+      setUser(await updateDisplayName(draftName.trim()))
       setEditing(false)
       setNotice('表示名を変更しました')
     } catch (err) {
@@ -63,9 +50,13 @@ export default function SettingsPage() {
     }
   }
 
-  function handleLogout() {
+  async function handleLogout() {
     if (!window.confirm('ログアウトしますか？')) return
-    navigate('/login', { replace: true })
+    try {
+      await logout()
+    } finally {
+      navigate('/login', { replace: true })
+    }
   }
 
   if (loadError) {
@@ -82,7 +73,7 @@ export default function SettingsPage() {
     return (
       <section className="page">
         <h1>設定</h1>
-        <p>読み込み中…</p>
+        <p className="muted">読み込み中…</p>
       </section>
     )
   }
@@ -118,11 +109,16 @@ export default function SettingsPage() {
             hint="送金相手に表示される名前です"
             value={draftName}
             onChange={(e) => setDraftName(e.target.value)}
-            error={submitted ? nameError || saveError : ''}
+            error={submitted ? nameError : ''}
             autoFocus
           />
+          {saveError && (
+            <p className="user-error" role="alert">
+              {saveError}
+            </p>
+          )}
           <div className="button-row">
-            <button className="button button-outline" type="button" onClick={cancelEdit}>
+            <button className="button button-outline" type="button" onClick={() => setEditing(false)}>
               キャンセル
             </button>
             <button className="button" type="submit" disabled={saving}>

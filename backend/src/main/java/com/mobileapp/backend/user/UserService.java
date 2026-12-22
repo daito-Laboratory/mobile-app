@@ -2,20 +2,17 @@ package com.mobileapp.backend.user;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * ユーザーの業務ロジック。
+ * 他の機能（送金・ホームなど）から利用者を探すためのサービス。
  *
- * 他の機能から利用者を探すときもこのクラスを使う（UserRepository を直接使わない）。
- * 見つからないときのエラーを1か所にまとめるため。
+ * UserRepository を直接使わず、ここを通す。見つからないときのエラーを1か所にまとめるためと、
+ * パスワードのハッシュ（UserAccount.passwordHash）を他の機能に渡さないため（UserProfile で返す）。
+ * 新規登録・ログイン・プロフィール編集は AuthService。
  */
 @Service
 public class UserService {
-
-    /** 表示名の最大文字数（users.display_name VARCHAR(50)） */
-    public static final int DISPLAY_NAME_MAX = 50;
 
     private final UserRepository userRepository;
 
@@ -24,32 +21,21 @@ public class UserService {
     }
 
     /** users.id で探す。いなければ 404。 */
-    @Transactional(readOnly = true)
-    public User getUser(long id) {
+    public UserProfile getUser(long id) {
         return userRepository.findById(id)
+                .map(UserService::toProfile)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ユーザーが見つかりません"));
     }
 
     /** 公開 ID（users.user_code）で探す。前後の空白は無視する。いなければ 404。 */
-    @Transactional(readOnly = true)
-    public User getUserByCode(String userCode) {
-        String code = userCode == null ? "" : userCode.trim();
+    public UserProfile getUserByCode(String userCode) {
+        String code = userCode == null ? "" : userCode.strip();
         return userRepository.findByUserCode(code)
+                .map(UserService::toProfile)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ユーザーIDが見つかりません"));
     }
 
-    /** 表示名を変える。前後の空白は取り除く。変更後のユーザーを返す。 */
-    @Transactional
-    public User changeDisplayName(long id, String displayName) {
-        String name = displayName == null ? "" : displayName.trim();
-        if (name.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "表示名を入力してください");
-        }
-        if (name.length() > DISPLAY_NAME_MAX) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "表示名は50文字以内にしてください");
-        }
-        User user = getUser(id);
-        user.changeDisplayName(name);
-        return user;
+    private static UserProfile toProfile(UserAccount account) {
+        return new UserProfile(account.id(), account.userCode(), account.displayName());
     }
 }
