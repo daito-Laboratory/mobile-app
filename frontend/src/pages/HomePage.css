@@ -16,6 +16,13 @@
   justify-content: space-between;
 }
 
+.home-header-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  margin-right: -10px; /* 右端のアイコンを、下のカードの端にそろえる */
+}
+
 .home-greeting {
   min-width: 0;
   margin: 0;
@@ -23,33 +30,6 @@
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.home-settings {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-right: -10px;
-  border-radius: 50%;
-  color: var(--color-text);
-  transition:
-    background-color 0.15s,
-    color 0.15s;
-}
-
-.home-settings svg {
-  transition: transform 0.3s;
-}
-
-/* 歯車にマウスを乗せると少し回る */
-.home-settings:hover {
-  background: var(--color-bg);
-  color: var(--color-primary);
-}
-
-.home-settings:hover svg {
-  transform: rotate(45deg);
 }
 
 /* かんたん送金（左: 金額と送金ボタン / 右: よく取引する相手） */

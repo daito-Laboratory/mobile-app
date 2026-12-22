@@ -3,16 +3,19 @@ import Layout from './components/Layout.jsx'
 import RequireAuth from './components/RequireAuth.jsx'
 import BalancePage from './features/balance/BalancePage.jsx'
 import ChargePage from './features/balance/ChargePage.jsx'
+import BudgetPage from './features/budget/BudgetPage.jsx'
+import PaymentPage from './features/payment/PaymentPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
 import SignupPage from './pages/SignupPage.jsx'
+import NotificationsPage from './features/notification/NotificationsPage.jsx'
 import TransferCompletePage from './features/transfer/TransferCompletePage.jsx'
 import TransferConfirmPage from './features/transfer/TransferConfirmPage.jsx'
 import TransferPage from './features/transfer/TransferPage.jsx'
 
-// 画面とURLの対応表（全8画面 + 残高・チャージ）
+// 画面とURLの対応表
 export default function App() {
   return (
     <Routes>
@@ -27,11 +30,14 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/balance" element={<BalancePage />} />
           <Route path="/charge" element={<ChargePage />} />
+          <Route path="/budget" element={<BudgetPage />} />
           <Route path="/transfer" element={<TransferPage />} />
           <Route path="/transfer/confirm" element={<TransferConfirmPage />} />
           <Route path="/transfer/complete" element={<TransferCompletePage />} />
+          <Route path="/payment" element={<PaymentPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
         </Route>
       </Route>
 

@@ -10,6 +10,8 @@
   --color-success: #0a7d5a; /* 受け取った金額 */
   --color-danger: #b42318; /* エラー・取り消せない操作（メインの赤より暗い赤） */
   --color-danger-soft: #fdecea; /* 取り消せない操作のボタンにマウスを乗せたとき */
+  --color-caution: #ffc107; /* 使いすぎの「注意」（アイコン・バー。文字には使わない） */
+  --color-caution-soft: #fff8e1; /* 「注意」のお知らせの背景 */
   --color-disabled: #cbd5e1; /* 押せないボタン */
   --color-text: #1f2328;
   --color-muted: #6b7280;
@@ -22,6 +24,7 @@
 
   /* 影 */
   --shadow-card: 0 1px 3px rgb(0 0 0 / 0.05);
+  --shadow-tab-bar: 0 -4px 16px rgb(0 0 0 / 0.07); /* 下部タブ（上向きの影） */
 
   --app-max-width: 430px;
 
@@ -66,22 +69,45 @@ h1 {
   position: sticky;
   bottom: 0;
   display: flex;
-  border-top: 1px solid var(--color-border);
+  padding: 6px 8px 8px;
+  border-radius: 20px 20px 0 0;
   background: #fff;
+  box-shadow: var(--shadow-tab-bar);
 }
 
 .tab {
   flex: 1;
-  padding: 14px 0;
-  text-align: center;
-  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 0;
+  font-size: 0.7rem;
   color: var(--color-muted);
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tab-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 30px;
+  border-radius: 999px;
+  transition: background-color 0.15s, transform 0.1s;
+}
+
+.tab:active .tab-icon {
+  transform: scale(0.92);
 }
 
 .tab.active {
   color: var(--color-primary);
-  font-weight: 600;
+  font-weight: 700;
+}
+
+.tab.active .tab-icon {
+  background: var(--color-primary-soft);
 }
 
 /* 画面 */

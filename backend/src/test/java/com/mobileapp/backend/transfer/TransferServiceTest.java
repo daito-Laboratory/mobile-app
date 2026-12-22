@@ -20,14 +20,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.mobileapp.backend.balance.Account;
 import com.mobileapp.backend.balance.BalanceService;
+import com.mobileapp.backend.notification.NotificationService;
 import com.mobileapp.backend.user.UserProfile;
 import com.mobileapp.backend.user.UserService;
 
-// DB なしで動くテスト（BalanceService・TransferRepository・UserService をモックに置き換える）
+// DB なしで動くテスト（BalanceService・TransferRepository・UserService・NotificationService をモックに置き換える）
 class TransferServiceTest {
 
     private static final UserProfile ALICE = new UserProfile(1L, "alice", "Alice");
@@ -36,6 +38,7 @@ class TransferServiceTest {
     private BalanceService balanceService;
     private TransferRepository transferRepository;
     private UserService userService;
+    private NotificationService notificationService;
     private TransferService service;
 
     @BeforeEach
@@ -43,7 +46,8 @@ class TransferServiceTest {
         balanceService = mock(BalanceService.class);
         transferRepository = mock(TransferRepository.class);
         userService = mock(UserService.class);
-        service = new TransferService(balanceService, transferRepository, userService);
+        notificationService = mock(NotificationService.class);
+        service = new TransferService(balanceService, transferRepository, userService, notificationService);
 
         when(userService.getUserByCode(any())).thenThrow(
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "ユーザーIDが見つかりません"));
@@ -51,7 +55,12 @@ class TransferServiceTest {
         doReturn(BOB).when(userService).getUserByCode("bob");
         when(userService.getUser(2L)).thenReturn(BOB);
         when(transferRepository.findByRequestId(any())).thenReturn(Optional.empty());
-        when(transferRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+        // 保存すると DB が id を振る（ここでは 10 にする）
+        when(transferRepository.saveAndFlush(any())).thenAnswer(inv -> {
+            Transfer t = inv.getArgument(0);
+            ReflectionTestUtils.setField(t, "id", 10L);
+            return t;
+        });
     }
 
     @Test
@@ -65,6 +74,7 @@ class TransferServiceTest {
         order.verify(balanceService).withdraw(1L, 3_000);
         order.verify(balanceService).deposit(2L, 3_000);
         order.verify(transferRepository).saveAndFlush(any(Transfer.class));
+        verify(notificationService).notifyTransferReceived(2L, 10L);
         assertThat(result.receiver()).isEqualTo(BOB);
         assertThat(result.transfer().getAmount()).isEqualTo(3_000);
         assertThat(result.transfer().getRequestId()).isEqualTo(requestId);
@@ -111,6 +121,7 @@ class TransferServiceTest {
         assertStatus(() -> service.transfer(1L, "bob", 50_000, UUID.randomUUID()), HttpStatus.UNPROCESSABLE_CONTENT);
         verify(balanceService, never()).deposit(anyLong(), anyLong());
         verify(transferRepository, never()).saveAndFlush(any());
+        verifyNoInteractions(notificationService);
     }
 
     @Test
@@ -127,6 +138,7 @@ class TransferServiceTest {
         verify(balanceService, never()).withdraw(anyLong(), anyLong());
         verify(balanceService, never()).deposit(anyLong(), anyLong());
         verify(transferRepository, never()).saveAndFlush(any());
+        verifyNoInteractions(notificationService);
     }
 
     @Test

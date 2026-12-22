@@ -19,6 +19,8 @@
 | `--color-success` | `#0a7d5a` | 受け取った金額 |
 | `--color-danger` | `#b42318` | エラーの文字・入力欄の赤枠、ログアウトなど取り消せない操作 |
 | `--color-danger-soft` | `#fdecea` | 取り消せない操作のボタンにマウスを乗せたとき |
+| `--color-caution` | `#ffc107` | 使いすぎの「注意」のアイコン・バー（白地では読みにくいので文字には使わない） |
+| `--color-caution-soft` | `#fff8e1` | 「注意」のお知らせの背景 |
 | `--color-disabled` | `#cbd5e1` | 押せないボタン |
 | `--color-text` | `#1f2328` | 本文、送った金額 |
 | `--color-muted` | `#6b7280` | 補足の文字 |
@@ -32,6 +34,7 @@
 | `--radius-control` | `8px` | ボタン・入力欄・選択肢 |
 | `--radius-card` | `12px` | カード・枠で囲んだ一覧 |
 | `--shadow-card` | 薄い影 | 浮かせたいカード（かんたん送金） |
+| `--shadow-tab-bar` | 上向きの薄い影 | 画面下のタブ |
 
 ## ボタン
 

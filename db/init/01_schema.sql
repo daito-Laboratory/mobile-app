@@ -21,6 +21,26 @@ CREATE TABLE accounts (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 使いすぎ：月の上限（設定した人だけ行がある。行がなければ「未設定」で、警告を出さない）
+CREATE TABLE budgets (
+    user_id       BIGINT      PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    monthly_limit BIGINT      NOT NULL CHECK (monthly_limit > 0),  -- 1か月に使ってよい金額。円（整数）
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 使いすぎ：手で記録した支出（買い物・その他）。残高は減らさない。送金は transfers から集計するので入れない
+CREATE TABLE expenses (
+    id         BIGSERIAL   PRIMARY KEY,
+    user_id    BIGINT      NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    category   VARCHAR(20) NOT NULL CHECK (category IN ('SHOPPING', 'OTHER')),  -- 買い物 / その他
+    amount     BIGINT      NOT NULL CHECK (amount > 0),  -- 円（整数）
+    spent_on   DATE        NOT NULL,                     -- 使った日（日本時間）
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 今月の合計と一覧用
+CREATE INDEX idx_expenses_user_spent ON expenses (user_id, spent_on DESC);
+
 -- 送金（履歴を兼ねる）
 CREATE TABLE transfers (
     id          BIGSERIAL   PRIMARY KEY,
@@ -37,3 +57,31 @@ CREATE TABLE transfers (
 -- 履歴画面用（自分が送った / 受け取った送金を新しい順に取得）
 CREATE INDEX idx_transfers_sender_created   ON transfers (sender_id, created_at DESC);
 CREATE INDEX idx_transfers_receiver_created ON transfers (receiver_id, created_at DESC);
+
+-- お知らせ（今は「送金を受け取った」の1種類だけ。1回の送金につき、受け取った人へ1件）
+CREATE TABLE notifications (
+    id          BIGSERIAL   PRIMARY KEY,
+    user_id     BIGINT      NOT NULL REFERENCES users (id),              -- お知らせを受け取る人
+    type        VARCHAR(30) NOT NULL DEFAULT 'TRANSFER_RECEIVED'
+                CHECK (type IN ('TRANSFER_RECEIVED')),                   -- 種類（増やすときは CHECK にも足す）
+    transfer_id BIGINT      NOT NULL UNIQUE REFERENCES transfers (id),   -- 元になった送金（同じ送金で2件作らない）
+    read_at     TIMESTAMPTZ,                                             -- 既読にした日時（未読は NULL）
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- お知らせ一覧用（自分宛てを新しい順に取得）
+CREATE INDEX idx_notifications_user_created ON notifications (user_id, created_at DESC);
+-- 未読数のバッジ用（未読の行だけを索引にする）
+CREATE INDEX idx_notifications_user_unread  ON notifications (user_id) WHERE read_at IS NULL;
+
+CREATE TABLE payment_requests (
+    id BIGSERIAL PRIMARY KEY,                          -- 請求ID
+    requester_id BIGINT NOT NULL REFERENCES users(id), -- 請求者
+    payer_id BIGINT NOT NULL REFERENCES users(id),     -- 支払う人
+    amount BIGINT NOT NULL CHECK (amount BETWEEN 1 AND 100000), -- 請求額（円）
+    request_id UUID NOT NULL,                          -- 作成の重複防止
+    transfer_id BIGINT UNIQUE REFERENCES transfers(id), -- 未払いならNULL
+    UNIQUE (requester_id, request_id),
+    CHECK (requester_id <> payer_id)
+);
+CREATE INDEX idx_pending_requests ON payment_requests (payer_id, id DESC) WHERE transfer_id IS NULL;

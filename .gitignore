@@ -12,6 +12,7 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+!.env.neon.example
 
 # Node / React
 node_modules/
@@ -32,3 +33,7 @@ bin/
 *.jar
 !.mvn/wrapper/maven-wrapper.jar
 *.log
+
+# Python（.github/scripts の実行で出る）
+__pycache__/
+*.pyc

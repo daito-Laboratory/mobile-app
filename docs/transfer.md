@@ -28,7 +28,7 @@
 
 | 区分 | 要件 | 実現方法 |
 | --- | --- | --- |
-| 一貫性 | 「引いたのに足されない」「お金が増える・消える」が起きない | 出金・入金・記録を1つのトランザクションで実行。どこかで失敗すれば全部取り消し |
+| 一貫性 | 「引いたのに足されない」「お金が増える・消える」が起きない | 出金・入金・記録・受け取った人へのお知らせを1つのトランザクションで実行。どこかで失敗すれば全部取り消し |
 | 同時実行 | 同時に送金しても残高がマイナスにならない | 残高の増減は条件付き UPDATE 1回（`BalanceService`）。残高ぎりぎりの同時送金で、超えた分だけ 422 になることを確認済み |
 | デッドロック回避 | AさんとBさんが同時にお互いへ送金しても止まらない | 口座は常に `users.id` の小さい順に更新する |
 | 二重送金防止 | 同じ送金が2回実行されない | 確認画面ごとに発行する `requestId` を `transfers.request_id`（UNIQUE）に保存 |
@@ -138,14 +138,15 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
    ├─ TransferController   … URL と入力チェック（TransferRequest）、同時再送時の結果返却
    ├─ TransferService      … 業務ルール（相手・自分宛て・上限・二重送金）、トランザクション
    │     ├─ balance/BalanceService.withdraw / deposit（残高機能）
-   │     └─ user/UserService.getUserByCode / getUser（相手を探す。ユーザー機能）
+   │     ├─ user/UserService.getUserByCode / getUser（相手を探す。ユーザー機能）
+   │     └─ notification/NotificationService.notifyTransferReceived（受け取った人へお知らせ）
    ├─ TransferRepository   … transfers テーブル（JPA）
    ├─ Transfer             … transfers テーブルの Entity
    ├─ TransferHistoryController … 履歴 API の URL
    ├─ TransferHistoryService    … 履歴の業務ロジック
    └─ TransferHistoryRepository … 履歴の読み取り（transfers と users をつなぐ SQL）
    ▼
-[PostgreSQL] transfers / accounts / users
+[PostgreSQL] transfers / accounts / users / notifications
 ```
 
 ### 他の機能との連携
@@ -153,6 +154,7 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 - **履歴（小林）**：送金1回につき `transfers` に1行入る（`status` は常に `COMPLETED`。失敗した送金は取り消されるので行は残らない）。履歴 API は「4. API」の `GET /api/transfers` を参照。
 - **ユーザー設定（岩城）**：相手を探すのは `user/UserService`（`docs/user-settings.md`）。
 - **残高（山崎）**：`BalanceService.withdraw` / `deposit` / `getAccount` を使っている。
+- **お知らせ（植木）**：送金が成功すると、同じトランザクションで受け取った人宛てのお知らせを1件作る（同じ `requestId` の再送では作らない）。詳細は `docs/notification.md`。
 - **ホーム（加茂）**：かんたん送金は `/transfer/confirm` に `{ receiverUserCode, receiverDisplayName, amount }` を渡せば、そのまま送金確認画面になる。
 
 ## 6. 前提・未決事項

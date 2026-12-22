@@ -3,7 +3,7 @@
 #
 # 1. 空の DB に db/init/*.sql を順に流す（テーブル定義・デモデータにエラーがないか）
 # 2. バックエンドを起動する（ddl-auto: validate なので、コードとテーブルがずれていると起動しない）
-# 3. ログイン・新規登録・残高・履歴を HTTP で呼んで確かめる
+# 3. ログイン・新規登録・残高・履歴・お知らせを HTTP で呼んで確かめる
 #
 # 使う環境変数（docker-compose.yml / .env と同じ名前）:
 #   DB_HOST（既定 localhost）, POSTGRES_PORT（5432）, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD（いずれも mobileapp）
@@ -20,6 +20,8 @@ export POSTGRES_PORT="${POSTGRES_PORT:-5432}"
 export POSTGRES_DB="${POSTGRES_DB:-mobileapp}"
 export POSTGRES_USER="${POSTGRES_USER:-mobileapp}"
 export POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-mobileapp}"
+# 手元の空の DB を使うので暗号化は求めない（.env.neon の require を上書きする）
+export DB_SSLMODE="${DB_SSLMODE:-prefer}"
 MVN="${MVN:-./mvnw}"
 BASE="http://localhost:8080"
 LOG="$(mktemp)"
@@ -68,7 +70,12 @@ check "パスワードが違えばログインできない"   '\[401\]$'        
 check "デモユーザー alice でログインできる"  '"userCode":"alice".*\[200\]$' "$(req POST /api/auth/login '{"userCode":"alice","password":"password123"}')"
 check "ログイン中のユーザーを取れる"        '"userCode":"alice".*\[200\]$' "$(req GET /api/users/me)"
 check "残高を取れる"                        '"balance":[0-9]+.*\[200\]$' "$(req GET /api/balance)"
+check "使いすぎ：今月の合計を取れる"        '"monthlyLimit":30000,.*"status":"[A-Z]+".*\[200\]$' "$(req GET /api/budget)"
+check "使いすぎ：支出を記録できる"          '"category":"SHOPPING".*\[201\]$' "$(req POST /api/budget/expenses "{\"category\":\"SHOPPING\",\"amount\":100,\"spentOn\":\"$(TZ=Asia/Tokyo date +%F)\"}")"
+check "使いすぎ：上限を変えられる"          '"monthlyLimit":50000,.*\[200\]$' "$(req PUT /api/budget '{"monthlyLimit":50000}')"
 check "履歴を取れる"                        '^\[.*\] \[200\]$'           "$(req GET /api/transfers)"
+check "お知らせを取れる"                    '"type":"TRANSFER_RECEIVED".*\[200\]$' "$(req GET /api/notifications)"
+check "お知らせの未読の件数を取れる"        '"count":[0-9]+.*\[200\]$'   "$(req GET /api/notifications/unread-count)"
 check "ログアウトできる"                    '\[204\]$'                   "$(req POST /api/auth/logout)"
 check "ログアウト後は入れない（401）"        '\[401\]$'                   "$(req GET /api/users/me)"
 check "新規登録でユーザーIDが発行される"     '"userCode":"[a-z0-9]{8}".*\[201\]$' "$(req POST /api/auth/signup '{"displayName":"テスト","password":"password123"}')"

@@ -2,7 +2,7 @@
 
 アプリ全体の構成と、その理由をまとめる。人とAI（Claude、ChatGPT など）の両方が読む前提で書く。
 
-- 機能ごとの詳しい仕様は [balance.md](balance.md)・[transfer.md](transfer.md)・[user-settings.md](user-settings.md)・[home.md](home.md)
+- 機能ごとの詳しい仕様は [balance.md](balance.md)・[transfer.md](transfer.md)・[user-settings.md](user-settings.md)・[home.md](home.md)・[notification.md](notification.md)
 - 起動方法、担当、ブランチの使い方は [README](../README.md)
 - 関数ごとの説明や進捗は書かない
 - **【チームで記入】** は、まだ決まっていないか、理由を確認できていないところ。決まったら書き換える
@@ -30,7 +30,8 @@ flowchart LR
 | DB アクセス | Spring Data JPA、一部は SQL（`JdbcTemplate`） | 【チームで記入】使い分けの基準も |
 | ログイン | Cookie のセッション。パスワードは BCrypt でハッシュ化 | 【チームで記入】 |
 | DB の起動 | Docker Compose | 【チームで記入】 |
-| 自動チェック | GitHub Actions（PR と main で、テスト・lint・ビルド・DB の起動確認。`.github/workflows/ci.yml`） | 【チームで記入】 |
+| 自動チェック | GitHub Actions（PR と main で、テスト・lint・ビルド・DB の起動確認・マイグレーションの確認。`.github/workflows/ci.yml`。main に入ったマイグレーションは共通の DB に自動で反映。`.github/workflows/migrate.yml`） | 【チームで記入】 |
+| 画面の E2E テスト | Playwright（ログイン・送金などを実際のブラウザで通しで試す。変更前（main）と変更後で見た目が変わった画面だけを PR に貼る。`e2e/`、`.github/workflows/e2e.yml`） | 【チームで記入】 |
 
 ## 3. フォルダと役割
 
@@ -47,12 +48,14 @@ flowchart LR
 | フォルダ | 内容 |
 | --- | --- |
 | `balance/` | 残高の表示とチャージ。残高を変える処理はすべてここに置く |
+| `budget/` | 使いすぎ（今月の使用金額と上限）。`transfers` は読み取りだけ。仕様は [budget.md](budget.md) |
 | `transfer/` | 送金と履歴。残高は直接変えず、`balance/` の `BalanceService` を呼ぶ |
 | `user/` | 新規登録、ログイン、プロフィール。登録時に残高0円の口座も作る。ほかの機能が利用者を探すときは `UserService` を呼ぶ |
+| `notification/` | お知らせ（送金の受け取り）。送金のときに `transfer/` の `TransferService` から作られる |
 | `home/` | ホーム画面に出す情報（自分の名前、よく取引する相手）。残高は `balance/` の API を使う |
 | `common/` | 全機能で使うもの（ログイン中のユーザー、入力エラーの返し方、動作確認用 API） |
 
-ほかの機能のデータを変えるときは、その機能の Service を呼ぶ。ホームと履歴は、集計や結合のために `transfers` と `users` を SQL で直接読んでいる（読み取りだけ）。
+ほかの機能のデータを変えるときは、その機能の Service を呼ぶ。ホーム・履歴・お知らせは、集計や結合のために `transfers` と `users` を SQL で直接読んでいる（読み取りだけ）。
 
 ### フロントエンド（`frontend/src/`）
 
@@ -60,7 +63,7 @@ flowchart LR
 | --- | --- |
 | `App.jsx` | URL と画面の対応表 |
 | `api/` | API を呼ぶ共通の関数（`client.js`）と、ログイン・ホーム・履歴の API 呼び出し |
-| `features/<機能>/` | 機能ごとの画面・API 呼び出し・CSS（残高、送金） |
+| `features/<機能>/` | 機能ごとの画面・API 呼び出し・CSS（残高、送金、お知らせ） |
 | `pages/` | そのほかの画面（ホーム、履歴、ログイン、新規登録、設定）。ホームと履歴の部品は `pages/home/`、`pages/history/` |
 | `components/`、`utils/` | 複数の画面で使う部品と関数 |
 
@@ -71,14 +74,26 @@ flowchart LR
 ```mermaid
 erDiagram
   users ||--|| accounts : "1人に1口座"
+  users ||--o| budgets : "上限を設定"
+  users ||--o{ expenses : "支出を記録"
   users ||--o{ transfers : "送る・受け取る"
+  users ||--o{ notifications : "受け取る"
+  transfers ||--o| notifications : "受け取りのお知らせ"
 ```
 
 | テーブル | 内容 |
 | --- | --- |
 | `users` | 利用者。`id` は内部用、`user_code` は送金相手に伝える公開 ID |
 | `accounts` | 残高 |
+| `budgets` | 使いすぎの月の上限。設定した人だけ行がある |
+| `expenses` | 手で記録した支出（買い物・その他）。残高とは連動しない |
 | `transfers` | 送金の記録。履歴画面にも使う |
+| `notifications` | お知らせ（送金を受け取った人宛て）。`read_at` が NULL なら未読 |
+| `payment_requests` | 1対1の請求。transfer_id が空なら承認待ち、記録済みなら支払い済み |
+
+ふだんは各自の PC の DB（Docker）を使う。メンバー同士のやり取りを試すときは、共通のクラウド DB（Neon）に `.env.neon` でつなぐ（手順は README の「共通の DB につなぐ」）。
+
+共通の DB は作り直せないので、テーブルの変更は差分（マイグレーション。`db/migrations/V<番号>__<内容>.sql`）にして、`main` に入ったときに Flyway で流す。どこまで流したかは共通の DB の `flyway_schema_history` に記録される。`db/init/01_schema.sql`（各自の DB 用の完成形）とマイグレーションを流した結果が同じかは CI で確かめる。
 
 JPA はテーブルを作らない。Entity とテーブルが合わないと、バックエンドは起動時にエラーになる（`ddl-auto: validate`）。
 
@@ -89,7 +104,7 @@ JPA はテーブルを作らない。Entity とテーブルが合わないと、
 | 金額は円の整数（`long` / `BIGINT`）で扱う | 小数の誤差を出さないため |
 | 残高は「読んでから書く」のではなく、条件付きの UPDATE 1回で変える | 同時に操作されても残高がずれないようにするため |
 | 残高の増減は `BalanceService` を通す | 残高不足などのチェックを1か所にまとめるため |
-| 送金の出金・入金・記録は1つのトランザクションで行う | 「引いたのに足されない」を防ぐため |
+| 送金の出金・入金・記録・お知らせは1つのトランザクションで行う | 「引いたのに足されない」を防ぐため |
 | 送金には確認画面ごとの `requestId` を付け、同じ値は1回しか処理しない | 二重送金を防ぐため（詳細は [transfer.md](transfer.md)） |
 | 操作している本人は `currentUser.id()` で取り、URL や入力では受け取らない | 他人の残高や履歴を操作・表示できないようにするため。ログインの方式が変わっても各機能を直さずに済む |
 | エラーは `message` に日本語で入れる | 画面がそのまま表示できるようにするため |
@@ -105,4 +120,4 @@ JPA はテーブルを作らない。Entity とテーブルが合わないと、
 | 画面のファイルの置き場所（`features/` と `pages/` のどちらにそろえるか） | 【チームで記入】 |
 | チャージの上限 10万円、残高の上限 100万円、送金の上限 10万円（いずれも仮の値） | 【チームで記入】 |
 | チャージも履歴に残すか | 【チームで記入】 |
-| フロントエンドの自動テストを書くか | 【チームで記入】 |
+| フロントエンドの自動テストを書くか（画面の E2E テストは追加済み。画面の部品ごとのテストを書くか） | 【チームで記入】 |
