@@ -4,6 +4,7 @@ import { fetchHome } from '../api/homeApi.js'
 import BalanceCard from '../features/balance/BalanceCard.jsx'
 import PaymentRequests from '../features/payment/PaymentRequests.jsx'
 import { fetchBalance } from '../features/balance/balanceApi.js'
+import BudgetCard from '../features/budget/BudgetCard.jsx'
 import HomeHeader from './home/HomeHeader.jsx'
 import QuickSend from './home/QuickSend.jsx'
 import './HomePage.css'
@@ -49,8 +50,10 @@ export default function HomePage() {
       <HomeHeader displayName={home.user.displayName} />
 
       {/* 残高表示は残高機能（山崎）の部品 */}
-      <BalanceCard key={revision} />
+      <BalanceCard key={`balance-${revision}`} />
       <PaymentRequests onPaid={() => setRevision((value) => value + 1)} />
+      {/* 今月の使用金額と、使いすぎで色が変わるアイコンは使いすぎ機能（山崎）の部品 */}
+      <BudgetCard key={`budget-${revision}`} displayName={home.user.displayName} />
       <Link className="button" to="/history">取引履歴を見る</Link>
 
       <QuickSend partners={home.frequentPartners} balance={balance} balanceError={balanceError} />

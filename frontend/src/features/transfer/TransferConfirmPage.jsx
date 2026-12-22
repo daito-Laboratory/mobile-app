@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { sendTransfer } from './transferApi.js'
+import BudgetTransferNotice from '../budget/BudgetTransferNotice.jsx'
 import { formatYen } from '../../utils/format.js'
 import './transfer.css'
 
@@ -72,6 +73,9 @@ export default function TransferConfirmPage() {
           <dd className="summary-amount">{formatYen(amount)}</dd>
         </div>
       </dl>
+
+      {/* 使いすぎの注意・警告（使いすぎ機能の部品。送金は止めない） */}
+      <BudgetTransferNotice amount={amount} />
 
       {error && <p className="error">{error}</p>}
 
