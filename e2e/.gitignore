@@ -1,0 +1,5 @@
+node_modules/
+test-results/
+playwright-report/
+# テストが撮った画面（PR に貼るために CI が使う。コミットしない）
+screenshots/

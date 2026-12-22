@@ -18,7 +18,8 @@ cp .env.example .env && docker compose up -d   # DB を起動（.env のコピ�
 cd backend && ./mvnw spring-boot:run           # API（:8080）
 cd backend && ./mvnw test                      # バックエンドのテスト（DB なしで動く）
 cd frontend && npm install && npm run dev      # 画面（:5173）
-cd frontend && npm run lint && npm run build   # 画面のチェック（自動テストはない）
+cd frontend && npm run lint && npm run build   # 画面のチェック（部品ごとの自動テストはない）
+cd e2e && npm install && npx playwright install chromium && npx playwright test   # 画面の E2E テスト（DB を起動しておく。API と画面は自動で起動する）
 ```
 
 Windows では `./mvnw` の代わりに `mvnw.cmd` を使う。
@@ -39,7 +40,8 @@ Windows では `./mvnw` の代わりに `mvnw.cmd` を使う。
 
 - `main` に直接 push しない。ブランチ（`feature/`、`fix/`、`docs/`）を切って PR を出す。
 - 変えた側のチェックを通してから PR を出す（バックエンドは `./mvnw test`、画面は `npm run lint` と `npm run build`）。
-- PR を出すと自動チェック（CI）が動く。✗ のものがあるうちは `main` にマージしない（見方と手元での実行方法は `README.md` の「自動チェック（CI）」）。
+- PR を出すと自動チェック（CI）と画面の E2E テストが動く。✗ のものがあるうちは `main` にマージしない（見方と手元での実行方法は `README.md` の「自動チェック（CI）」「画面の E2E テスト」）。
+- 画面の文言やボタンの名前を変えたら、`e2e/tests/` のテストも合わせる。
 - 仕様を変えたら、同じ PR で `docs/` も直す。
 - 公開リポジトリなので、`.env`、パスワード、個人情報をコミットしない。
 - 決まっていないこと（`docs/architecture.md` の【チームで記入】）は推測で決めず、確認する。

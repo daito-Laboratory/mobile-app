@@ -1,0 +1,144 @@
+# 画面の E2E テスト（Playwright）
+# DB・API・画面をつないだ状態で、ブラウザを動かして「ログインして送金する」などを通しで試す。
+# PR のときは、テスト中に撮った画面を、PR のコメントに自動で貼る（1つのコメントを更新し続ける）。
+#
+# 仕事を2つに分けている。
+#   e2e     ：テストを動かす。PR のコードを実行するので、権限は読み取りだけ
+#   comment ：撮った画面を PR に貼る。書き込みの権限を持つので、PR のコードは動かさず、画像を渡すだけ
+
+name: E2E
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: 画面のE2Eテスト
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: mobileapp
+          POSTGRES_USER: mobileapp
+          POSTGRES_PASSWORD: mobileapp
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mobileapp -d mobileapp"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: mobileapp
+      POSTGRES_USER: mobileapp
+      POSTGRES_PASSWORD: mobileapp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm ci
+        working-directory: e2e
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+
+      # 空の DB に、テーブルとデモデータを作る
+      - name: DB の初期化
+        run: |
+          command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          export PGPASSWORD="$POSTGRES_PASSWORD"
+          for f in db/init/*.sql; do
+            echo "$f"
+            psql -h "$DB_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+
+      # API（Spring Boot）と画面（Vite）は、Playwright が自動で起動する（e2e/playwright.config.js）
+      - name: E2E テストの実行
+        run: npx playwright test
+        working-directory: e2e
+
+      # テストが失敗したときの画面（Playwright が自動で撮る）も、PR に貼る画像に加える
+      - name: 失敗した画面を集める
+        if: always()
+        working-directory: e2e
+        run: |
+          mkdir -p screenshots
+          n=0
+          while read -r f; do
+            n=$((n + 1))
+            cp "$f" "screenshots/failed-$n.png"
+            echo "失敗したときの画面（$(basename "$(dirname "$f")")）" > "screenshots/failed-$n.txt"
+          done < <(find test-results -name 'test-failed-*.png' 2>/dev/null | sort)
+
+      # 撮った画面（PR に貼る分）
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screenshots
+          path: e2e/screenshots
+          retention-days: 14
+          if-no-files-found: ignore
+      # 失敗の調査用（HTML のレポートと、やり直したときの記録）
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  comment:
+    name: 撮った画面を PR に貼る
+    needs: e2e
+    # PR のときだけ。このリポジトリのブランチから出した PR だけ（フォークの PR は書き込みの権限がない）。
+    # テストが失敗したときも貼る（失敗した画面を見られるように）。中止されたときは貼らない
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # 画像を専用ブランチ（e2e-screenshots）に保存する
+      pull-requests: write # PR にコメントする
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: shots
+        continue-on-error: true
+      - name: 画面を PR に貼る
+        run: bash .github/scripts/post-e2e-screenshots.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHOTS_DIR: shots
+          E2E_RESULT: ${{ needs.e2e.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
