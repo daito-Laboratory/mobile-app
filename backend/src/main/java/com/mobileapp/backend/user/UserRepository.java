@@ -1,5 +1,6 @@
 package com.mobileapp.backend.user;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -9,6 +10,8 @@ import org.springframework.stereotype.Repository;
 /** users テーブル（と、登録時に作る口座）の読み書き。 */
 @Repository
 public class UserRepository {
+
+    private static final int MAX_USER_CODE_SUGGESTIONS = 10;
 
     private static final RowMapper<UserAccount> MAPPER = (rs, i) -> new UserAccount(
             rs.getLong("id"), rs.getString("user_code"), rs.getString("display_name"), rs.getString("password_hash"));
@@ -29,6 +32,20 @@ public class UserRepository {
         return jdbcTemplate.query(
                 "SELECT id, user_code, display_name, password_hash FROM users WHERE user_code = ?", MAPPER, userCode)
                 .stream().findFirst();
+    }
+
+    public List<UserProfile> findByUserCodePrefix(String prefix, long excludedUserId) {
+        return jdbcTemplate.query("""
+                SELECT id, user_code, display_name
+                FROM users
+                WHERE id <> ?
+                  AND LEFT(user_code, CHAR_LENGTH(?)) = ?
+                ORDER BY user_code
+                LIMIT ?
+                """,
+                (rs, rowNumber) -> new UserProfile(
+                        rs.getLong("id"), rs.getString("user_code"), rs.getString("display_name")),
+                excludedUserId, prefix, prefix, MAX_USER_CODE_SUGGESTIONS);
     }
 
     /**

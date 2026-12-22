@@ -1,5 +1,6 @@
 package com.mobileapp.backend.transfer;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -53,6 +54,12 @@ public class TransferService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "自分には送金できません");
         }
         return recipient;
+    }
+
+    /** ユーザーIDの入力補完用に、ログイン中ユーザーを除く先頭一致候補を返す。 */
+    @Transactional(readOnly = true)
+    public List<UserProfile> findRecipientSuggestions(long senderId, String prefix) {
+        return userService.searchByUserCodePrefix(senderId, prefix);
     }
 
     /**

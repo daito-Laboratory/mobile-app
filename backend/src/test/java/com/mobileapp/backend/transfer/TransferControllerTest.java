@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -48,6 +49,22 @@ class TransferControllerTest {
                 .andExpect(jsonPath("$.userCode").value("bob"))
                 .andExpect(jsonPath("$.displayName").value("Bob"))
                 .andExpect(jsonPath("$.id").doesNotExist());
+    }
+
+    @Test
+    void ユーザーIDの先頭一致候補を返す() throws Exception {
+        when(transferService.findRecipientSuggestions(1L, "b"))
+                .thenReturn(List.of(BOB, new UserProfile(3L, "bobby", "Bobby")));
+
+        mockMvc.perform(get("/api/transfers/recipients")
+                .param("prefix", "b")
+                .sessionAttr(CurrentUser.SESSION_KEY, 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].userCode").value("bob"))
+                .andExpect(jsonPath("$[0].displayName").value("Bob"))
+                .andExpect(jsonPath("$[0].id").doesNotExist())
+                .andExpect(jsonPath("$[1].userCode").value("bobby"));
     }
 
     @Test

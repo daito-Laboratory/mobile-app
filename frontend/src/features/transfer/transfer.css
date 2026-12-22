@@ -13,8 +13,64 @@
 }
 
 /* 枠線・角丸・フォーカスは index.css の入力欄と共通 */
+
+.recipient-field {
+  position: relative;
+}
+
 .transfer-field input {
   font-size: 1.1rem;
+}
+
+.recipient-suggestions {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  right: 0;
+  left: 0;
+  max-height: 240px;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+  list-style: none;
+}
+
+.recipient-suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: #fff;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.recipient-suggestion:hover,
+.recipient-suggestion:focus-visible {
+  background: var(--color-bg);
+}
+
+.recipient-suggestion-code {
+  font-weight: 600;
+}
+
+.recipient-suggestion-name,
+.recipient-suggestion-status {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.recipient-suggestion-status {
+  margin: 0;
 }
 
 .transfer-done {
