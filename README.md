@@ -212,6 +212,39 @@ PR を出したときと `main` に入ったときに、GitHub Actions（`.githu
 - ✗ になったら、PR 画面の「Details」から失敗した行を見て直し、同じブランチに push する（自動でやり直される）。
 - 「DB・バックエンドの起動確認」が落ちたら、`db/init/` の SQL とバックエンドのコードがずれていないか確認する（例：新しい列を `NOT NULL` で足したのに、デモデータに入れていない）。
 
+### 画面の自動テスト（スクショ付き）
+
+ブラウザを自動で操作して画面遷移を確かめ、画面ごとにスクショを残す（Playwright）。今あるのは見本1本（ログイン → ホーム）で、各担当が自分の画面を足していく。
+
+**GitHub で実行**：[Actions の「画面テスト」](https://github.com/daito-Laboratory/mobile-app/actions/workflows/screen-test.yml) → Run workflow → ブランチを選んで実行。終わったら、その実行のページの下の Artifacts から `screenshots` をダウンロードする。`frontend/e2e/` を変えた PR では自動でも動く。
+
+**手元で実行**：DB を起動しておく（`docker compose up -d`）。バックエンドと画面は、動いていなければ自動で起動する。
+
+```bash
+cd frontend
+npm install && npx playwright install chromium   # 初回のみ
+npm run test:e2e                                 # 実行
+npm run test:e2e:report                          # 結果とスクショをブラウザで見る
+```
+
+スクショは `frontend/test-results/screenshots/` に入る（実行のたびに作り直し。コミットしない）。
+
+**自分の画面を足す**：`frontend/e2e/login.spec.js` をコピーして `e2e/<機能>.spec.js` を作る。ログインが必要な画面は、最初に `login(page)` を呼ぶ。
+
+```js
+import { expect, test } from '@playwright/test'
+import { login, snap } from './helpers.js'
+
+test('履歴が見られる', async ({ page }) => {
+  await login(page) // デモユーザー alice でログイン
+  await page.getByRole('link', { name: '履歴', exact: true }).click() // 操作する
+  await expect(page.getByRole('listitem').first()).toBeVisible() // 出るはずのものを待つ
+  await snap(page, 'history-01', '履歴') // スクショを残す（ファイル名、説明）
+})
+```
+
+残高のように実行のたびに変わる値は、決め打ちしない。
+
 ### AI ツールを使うとき
 
 決まりは `AGENTS.md`、手順書は `.agents/skills/` に1つだけ置き、どのツールでも同じものを使う。

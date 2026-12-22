@@ -18,7 +18,8 @@ cp .env.example .env && docker compose up -d   # DB を起動（.env のコピ�
 cd backend && ./mvnw spring-boot:run           # API（:8080）
 cd backend && ./mvnw test                      # バックエンドのテスト（DB なしで動く）
 cd frontend && npm install && npm run dev      # 画面（:5173）
-cd frontend && npm run lint && npm run build   # 画面のチェック（自動テストはない）
+cd frontend && npm run lint && npm run build   # 画面のチェック
+cd frontend && npm run test:e2e                # 画面の自動テスト（DB の起動が必要。書き方は README.md）
 ```
 
 Windows では `./mvnw` の代わりに `mvnw.cmd` を使う。

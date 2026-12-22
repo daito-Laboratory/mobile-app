@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# 画面の自動テスト（Playwright）の結果とスクショ
+/test-results/
+/playwright-report/

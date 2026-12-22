@@ -143,7 +143,7 @@ curl -b cookie.txt -X POST http://localhost:8080/api/balance/charge \
 
 手動確認（実 DB）：DB・バックエンド・フロントを起動し、http://localhost:5173 で残高表示 → チャージ → 完了 → ホームに反映を確認。10件同時チャージで上限を超えないことも確認済み。
 
-フロントの自動テストはまだない（`npm run lint` と `npm run build` のみ）。
+残高・チャージ画面の自動テストはまだない（ひな形は `frontend/e2e/`。使い方は README の「画面の自動テスト」）。
 
 ## 7. 前提・未決事項
 

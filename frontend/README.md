@@ -7,6 +7,7 @@ npm install     # 初回・package.json が変わったとき
 npm run dev     # http://localhost:5173 で起動
 npm run lint    # 静的チェック
 npm run build   # 本番ビルド（dist/）
+npm run test:e2e # 画面の自動テスト（e2e/。使い方はルートの README）
 ```
 
 `/api` で始まるリクエストは `vite.config.js` の proxy によりバックエンド（`http://localhost:8080`）に転送されます。
