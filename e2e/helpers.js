@@ -10,11 +10,20 @@ const SHOT_DIR = path.join(import.meta.dirname, 'screenshots')
  * name：ファイル名（半角英数とハイフン。番号の順に PR に並ぶ。例：'12-transfer-input'）
  * caption：PR に出す説明（日本語でよい）
  * mask：毎回変わる値（日時・ランダムなIDなど）の場所。灰色で隠して撮る。
- *       隠さないと、変更前と変更後を比べたときに、変更がなくても「差分あり」になってしまう
+ *       隠さないと、変更前と変更後を比べたときに、変更がなくても「差分あり」になってしまう。
+ *       ※ ランダムなIDは文字の幅が毎回変わり、まわりの文字の位置も動く。値だけでなく、
+ *         幅の変わらない「行」や「一覧」ごと隠す（隠した四角の大きさも毎回同じにするため）。
+ *         行ごと隠せないときは style で、その値の箱の幅を固定する（例：'time { display: inline-block; min-width: 12em; }'）
  */
-export async function shot(page, name, caption, { mask = [] } = {}) {
+export async function shot(page, name, caption, { mask = [], style = '' } = {}) {
   fs.mkdirSync(SHOT_DIR, { recursive: true })
-  await page.screenshot({ path: path.join(SHOT_DIR, `${name}.png`), mask, maskColor: '#d0d4da' })
+  await page.screenshot({
+    path: path.join(SHOT_DIR, `${name}.png`),
+    mask,
+    maskColor: '#d0d4da',
+    animations: 'disabled', // 枠の色の切り替えなど、動いている途中を撮らない（毎回同じ見た目にする）
+    style, // 撮るときだけ当てる CSS（アプリのコードは変えない）。毎回変わる値の箱の大きさを固定するときに使う
+  })
   fs.writeFileSync(path.join(SHOT_DIR, `${name}.txt`), caption)
 }
 

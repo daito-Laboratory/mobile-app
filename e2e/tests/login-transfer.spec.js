@@ -4,11 +4,11 @@ import { createUser, login, shot, tab } from '../helpers.js'
 // ホームの残高（BalanceCard の金額）
 const balance = (page) => page.locator('.balance-amount')
 
-// 毎回変わる値（隠して撮る）：送金先のID（@xxxx）、日時、履歴の日時、発行されたID、ホームの「よく取引する相手」のID
+// 毎回変わる値（隠して撮る）。ランダムなIDは文字の幅が変わるので、値だけでなく、幅の変わらない行・一覧ごと隠す
 const receiverInput = (page) => page.getByLabel('送金先のユーザーID')
-const userCodes = (page) => page.locator('dl.summary .muted')
+const receiverRow = (page) => page.locator('dl.summary > div').filter({ hasText: '送金先' }) // 送金先の名前とID（@xxxx）の行
 const dateRow = (page) => page.locator('dl.summary > div').filter({ hasText: '日時' })
-const partnerCodes = (page) => page.locator('.partner__code')
+const partnerList = (page) => page.locator('ul.partner-list') // ホームの「よく取引する相手」
 
 test('ログインして送金する', async ({ page, request }) => {
   // 準備：送る人（3,000円をチャージ済み）と、受け取る人を、新しく作る（デモユーザーの残高を変えない）
@@ -34,18 +34,18 @@ test('ログインして送金する', async ({ page, request }) => {
   await expect(page.getByRole('heading', { name: '送金確認' })).toBeVisible()
   await expect(page.locator('dl.summary')).toContainText(`@${receiver.userCode}`)
   await expect(page.locator('dl.summary')).toContainText('¥500')
-  await shot(page, '13-transfer-confirm', '送金の確認', { mask: [userCodes(page)] })
+  await shot(page, '13-transfer-confirm', '送金の確認', { mask: [receiverRow(page)] })
   await page.getByRole('button', { name: '送金する' }).click()
 
   await expect(page.getByRole('heading', { name: '送金完了' })).toBeVisible()
   await expect(page.getByText('E2E受取 さんに ¥500 を送金しました')).toBeVisible()
   await expect(page.getByText('¥2,500', { exact: true })).toBeVisible() // 送金後の残高
-  await shot(page, '14-transfer-complete', '送金の完了（送金後の残高 ¥2,500）', { mask: [userCodes(page), dateRow(page)] })
+  await shot(page, '14-transfer-complete', '送金の完了（送金後の残高 ¥2,500）', { mask: [receiverRow(page), dateRow(page)] })
 
   // ホームの残高が減っている
   await page.getByRole('link', { name: 'ホームへ戻る' }).click()
   await expect(balance(page)).toHaveText('¥2,500')
-  await shot(page, '15-home-after', '送金後のホーム（残高 ¥2,500）', { mask: [partnerCodes(page)] })
+  await shot(page, '15-home-after', '送金後のホーム（残高 ¥2,500）', { mask: [partnerList(page)] })
 
   // 履歴に「送った」が出る
   await tab(page, '履歴').click()
@@ -53,7 +53,11 @@ test('ログインして送金する', async ({ page, request }) => {
   await expect(item).toContainText('送った')
   await expect(item).toContainText('E2E受取')
   await expect(item).toContainText('-500円')
-  await shot(page, '16-history', '履歴（-500円）', { mask: [page.locator('time')] })
+  // 日時の数字は幅が時刻によって変わるので、撮るときだけ箱の幅を固定してから隠す
+  await shot(page, '16-history', '履歴（-500円）', {
+    mask: [page.locator('time')],
+    style: 'time { display: inline-block; min-width: 12em; }',
+  })
 })
 
 test('送金先のユーザーIDが存在しないと、送金できない', async ({ page, request }) => {
