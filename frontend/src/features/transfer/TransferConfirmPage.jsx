@@ -57,7 +57,7 @@ export default function TransferConfirmPage() {
   return (
     <section className="page">
       <h1>送金確認</h1>
-      <p className="muted">以下の内容で送金します。よろしければ「送金する」を押してください。</p>
+      <p className="muted">内容を確認して、よろしければ「送金する」を押してください。</p>
 
       <dl className="summary">
         <div>

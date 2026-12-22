@@ -44,7 +44,7 @@ export default function TransferCompletePage() {
       <Link className="button" to="/">
         ホームへ戻る
       </Link>
-      <Link to="/transfer">続けて送金する</Link>
+      <Link to="/transfer">もう一度送金する</Link>
     </section>
   )
 }
