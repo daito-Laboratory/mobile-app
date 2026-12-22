@@ -20,6 +20,14 @@ flowchart LR
 - 開発時は Vite が `/api` へのリクエストを Spring Boot に転送する。
 - Docker で動かすのは PostgreSQL と pgAdmin だけ。画面と API は各自の PC で直接起動する。
 
+開発環境（Render）では、画面をビルドして Spring Boot に入れた1つの箱（`Dockerfile`）で動かす。Vite は使わず、Spring Boot が画面と API の両方を返す。
+
+```mermaid
+flowchart LR
+  B["ブラウザ"] -->|"https（合言葉）"| S["Render<br>Spring Boot（画面 + API）"]
+  S --> D[("共通の DB<br>Neon")]
+```
+
 ## 2. 使っている技術と理由
 
 | 区分 | 技術 | 選んだ理由 |
@@ -31,6 +39,7 @@ flowchart LR
 | ログイン | Cookie のセッション。パスワードは BCrypt でハッシュ化 | 【チームで記入】 |
 | DB の起動 | Docker Compose | 【チームで記入】 |
 | 自動チェック | GitHub Actions（PR と main で、テスト・lint・ビルド・DB の起動確認・マイグレーションの確認。`.github/workflows/ci.yml`。main に入ったマイグレーションは共通の DB に自動で反映。`.github/workflows/migrate.yml`） | 【チームで記入】 |
+| 開発環境 | Render（無料プラン、シンガポール）。`main` の CI が ✓ になると自動で作り直す（`.github/workflows/deploy.yml`）。合言葉（Basic 認証）を知っている開発者だけが開ける | 【チームで記入】 |
 | 画面の E2E テスト | Playwright（ログイン・送金などを実際のブラウザで通しで試す。変更前（main）と変更後で見た目が変わった画面だけを PR に貼る。`e2e/`、`.github/workflows/e2e.yml`） | 【チームで記入】 |
 
 ## 3. フォルダと役割
@@ -120,7 +129,7 @@ JPA はテーブルを作らない。Entity とテーブルが合わないと、
 
 | 項目 | 決まったこと |
 | --- | --- |
-| 公開先（どこで動かすか） | 【チームで記入】 |
+| 公開先（どこで動かすか） | 開発環境として Render（合言葉付き。README の「開発環境（Render）」）。だれでも使える形で公開するかは【チームで記入】 |
 | 公開する場合のログインの安全対策（[user-settings.md](user-settings.md) の「まだやっていないこと」） | 【チームで記入】 |
 | 画面のファイルの置き場所（`features/` と `pages/` のどちらにそろえるか） | 【チームで記入】 |
 | チャージの上限 10万円、残高の上限 100万円、送金の上限 10万円（いずれも仮の値） | 【チームで記入】 |
