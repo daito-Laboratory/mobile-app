@@ -8,6 +8,11 @@ export function fetchRecipient(userCode) {
   return api.get(`/transfers/recipient?userCode=${encodeURIComponent(userCode.trim())}`)
 }
 
+// ユーザーIDの入力補完候補 → [{ userCode, displayName }]
+export function fetchRecipientSuggestions(prefix) {
+  return api.get(`/transfers/recipients?prefix=${encodeURIComponent(prefix.trim())}`)
+}
+
 // 送金 → { id, receiver: { userCode, displayName }, amount, balance（送金後の自分の残高）, createdAt }
 // requestId は確認画面ごとに1つ作る。同じ requestId で送り直しても送金は1回だけ
 export function sendTransfer({ receiverUserCode, amount, requestId }) {

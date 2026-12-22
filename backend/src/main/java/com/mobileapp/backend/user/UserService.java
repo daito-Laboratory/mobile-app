@@ -1,7 +1,11 @@
 package com.mobileapp.backend.user;
 
+import java.util.List;
+import java.util.Locale;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
@@ -13,6 +17,8 @@ import org.springframework.web.server.ResponseStatusException;
  */
 @Service
 public class UserService {
+
+    private static final int MAX_USER_CODE_LENGTH = 30;
 
     private final UserRepository userRepository;
 
@@ -33,6 +39,18 @@ public class UserService {
         return userRepository.findByUserCode(code)
                 .map(UserService::toProfile)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ユーザーIDが見つかりません"));
+    }
+
+    /** ユーザーIDの先頭一致候補を返す。ログイン中の本人は候補に含めない。 */
+    @Transactional(readOnly = true)
+    public List<UserProfile> searchByUserCodePrefix(long currentUserId, String prefix) {
+        String normalizedPrefix = prefix == null ? "" : prefix.strip().toLowerCase(Locale.ROOT);
+        if (normalizedPrefix.isEmpty()
+                || normalizedPrefix.length() > MAX_USER_CODE_LENGTH
+                || !normalizedPrefix.matches("[a-z0-9_]+")) {
+            return List.of();
+        }
+        return userRepository.findByUserCodePrefix(normalizedPrefix, currentUserId);
     }
 
     private static UserProfile toProfile(UserAccount account) {

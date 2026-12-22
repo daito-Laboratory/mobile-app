@@ -1,5 +1,7 @@
 package com.mobileapp.backend.transfer;
 
+import java.util.List;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,6 +31,15 @@ public class TransferController {
     @GetMapping("/recipient")
     public RecipientResponse recipient(@RequestParam String userCode) {
         return RecipientResponse.from(transferService.findRecipient(currentUser.id(), userCode));
+    }
+
+    /** 送金先ユーザーIDの入力補完候補を返す（最大10件、本人を除く）。 */
+    @GetMapping("/recipients")
+    public List<RecipientResponse> recipients(@RequestParam String prefix) {
+        return transferService.findRecipientSuggestions(currentUser.id(), prefix)
+                .stream()
+                .map(RecipientResponse::from)
+                .toList();
     }
 
     /** 送金する。同じ requestId で再送された場合は、送金せずに1回目の結果を返す。 */
