@@ -1,10 +1,28 @@
-/* 共通スタイル（スマホ幅で表示） */
+/* 共通スタイル（スマホ幅で表示）
+   色・角丸・影は下の変数を使い、各画面の CSS に色の値（#xxxxxx）を直接書かない。
+   一覧と使い分けは docs/design.md */
 :root {
-  --color-primary: #0a7d5a;
+  /* 色（メインは赤。エラーも赤系なので、受け取った金額など「良いこと」は緑で表す） */
+  --color-primary: #e60000; /* メインの赤（ボタン・リンク・見出しの線） */
+  --color-primary-dark: #b80000; /* メインのボタンにマウスを乗せたとき */
+  --color-primary-soft: #fdeaea; /* 薄い赤の背景（選択中・お知らせ・アイコン） */
+  --color-primary-faint: #fff5f5; /* さらに薄い赤（カードの上部のグラデーション） */
+  --color-success: #0a7d5a; /* 受け取った金額 */
+  --color-danger: #b42318; /* エラー・取り消せない操作（メインの赤より暗い赤） */
+  --color-danger-soft: #fdecea; /* 取り消せない操作のボタンにマウスを乗せたとき */
+  --color-disabled: #cbd5e1; /* 押せないボタン */
   --color-text: #1f2328;
   --color-muted: #6b7280;
   --color-border: #e5e7eb;
   --color-bg: #f6f7f9;
+
+  /* 角丸 */
+  --radius-control: 8px; /* ボタン・入力欄・選択肢 */
+  --radius-card: 12px; /* カード・枠で囲んだ一覧 */
+
+  /* 影 */
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.05);
+
   --app-max-width: 430px;
 
   font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
@@ -77,7 +95,7 @@ h1 {
 .placeholder {
   padding: 24px;
   border: 1px dashed var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--color-muted);
   text-align: center;
 }
@@ -104,7 +122,7 @@ h1 {
 }
 
 .history-error {
-  color: #b42318;
+  color: var(--color-danger);
 }
 
 .transaction-list {
@@ -134,14 +152,15 @@ h1 {
   font-weight: 600;
 }
 
+/* 送った金額は黒、受け取った金額は緑（メインの赤やエラーの赤と区別するため） */
 .transaction-direction.sent,
 .transaction-amount.sent {
-  color: #b42318;
+  color: var(--color-text);
 }
 
 .transaction-direction.received,
 .transaction-amount.received {
-  color: var(--color-primary);
+  color: var(--color-success);
 }
 
 .transaction-partner {
@@ -158,31 +177,103 @@ h1 {
   font-weight: 700;
 }
 
-.button {
-  display: block;
-  padding: 14px;
-  border: none;
-  border-radius: 8px;
-  background: var(--color-primary);
-  color: #fff;
-  font-size: 1rem;
-  text-align: center;
-  text-decoration: none;
-  cursor: pointer;
-}
-
 a {
   color: var(--color-primary);
 }
 
+/* ボタン。種類は class を足して変える（docs/design.md）
+   枠線は種類によらず 1px 取っておき、どのボタンも同じ高さになるようにする */
+.button {
+  display: block;
+  padding: 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--color-primary);
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+}
+
 .button:disabled {
-  opacity: 0.5;
+  background: var(--color-disabled);
   cursor: not-allowed;
 }
 
+/* 白地にメインの色の文字（編集・キャンセルなど、メインではない操作） */
+.button-outline {
+  border-color: var(--color-primary);
+  background: #fff;
+  color: var(--color-primary);
+}
+
+/* メインの色のカードの上に置く白いボタン（残高カードのチャージなど） */
 .button-light {
   background: #fff;
   color: var(--color-primary);
+}
+
+.button-outline:hover:not(:disabled),
+.button-light:hover:not(:disabled) {
+  background: var(--color-primary-soft);
+}
+
+/* ログアウトなど取り消せない操作。枠はグレーにして、メインの赤い枠のボタンと見分けられるようにする */
+.button-danger {
+  border-color: var(--color-border);
+  background: #fff;
+  color: var(--color-danger);
+}
+
+.button-danger:hover:not(:disabled) {
+  background: var(--color-danger-soft);
+}
+
+/* 白いボタンは、押せないときは薄くする */
+.button-outline:disabled,
+.button-light:disabled,
+.button-danger:disabled {
+  background: #fff;
+  opacity: 0.5;
+}
+
+/* 入力欄（ユーザー設定・送金・チャージ・かんたん送金の金額）。文字の大きさは各画面で決める */
+.user-field input,
+.transfer-field input,
+.field input,
+.amount-select {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: #fff;
+  font: inherit;
+  color: var(--color-text);
+}
+
+.user-field input,
+.transfer-field input,
+.field input {
+  padding: 12px;
+}
+
+.user-field input:focus,
+.transfer-field input:focus,
+.field input:focus,
+.amount-select:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -1px;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--color-danger);
 }
 
 .muted {
@@ -191,7 +282,7 @@ a {
 }
 
 .error {
-  color: #c62828;
+  color: var(--color-danger);
   font-size: 0.9rem;
   margin: 0;
 }
