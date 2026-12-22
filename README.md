@@ -94,6 +94,8 @@
 
 ## 技術スタック・構成
 
+全体の構成と理由は [docs/architecture.md](docs/architecture.md)、Claude 向けの決まりは [CLAUDE.md](CLAUDE.md) を参照。
+
 | 区分 | 技術 |
 | --- | --- |
 | フロントエンド | React |
