@@ -10,6 +10,8 @@
   --color-success: #0a7d5a; /* 受け取った金額 */
   --color-danger: #b42318; /* エラー・取り消せない操作（メインの赤より暗い赤） */
   --color-danger-soft: #fdecea; /* 取り消せない操作のボタンにマウスを乗せたとき */
+  --color-caution: #ffc107; /* 使いすぎの「注意」（アイコン・バー。文字には使わない） */
+  --color-caution-soft: #fff8e1; /* 「注意」のお知らせの背景 */
   --color-disabled: #cbd5e1; /* 押せないボタン */
   --color-text: #1f2328;
   --color-muted: #6b7280;

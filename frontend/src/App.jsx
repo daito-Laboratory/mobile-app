@@ -3,6 +3,7 @@ import Layout from './components/Layout.jsx'
 import RequireAuth from './components/RequireAuth.jsx'
 import BalancePage from './features/balance/BalancePage.jsx'
 import ChargePage from './features/balance/ChargePage.jsx'
+import BudgetPage from './features/budget/BudgetPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
@@ -28,6 +29,7 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/balance" element={<BalancePage />} />
           <Route path="/charge" element={<ChargePage />} />
+          <Route path="/budget" element={<BudgetPage />} />
           <Route path="/transfer" element={<TransferPage />} />
           <Route path="/transfer/confirm" element={<TransferConfirmPage />} />
           <Route path="/transfer/complete" element={<TransferCompletePage />} />
