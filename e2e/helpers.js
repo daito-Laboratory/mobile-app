@@ -9,10 +9,12 @@ const SHOT_DIR = path.join(import.meta.dirname, 'screenshots')
  * 画面を撮って保存する。
  * name：ファイル名（半角英数とハイフン。番号の順に PR に並ぶ。例：'12-transfer-input'）
  * caption：PR に出す説明（日本語でよい）
+ * mask：毎回変わる値（日時・ランダムなIDなど）の場所。灰色で隠して撮る。
+ *       隠さないと、変更前と変更後を比べたときに、変更がなくても「差分あり」になってしまう
  */
-export async function shot(page, name, caption) {
+export async function shot(page, name, caption, { mask = [] } = {}) {
   fs.mkdirSync(SHOT_DIR, { recursive: true })
-  await page.screenshot({ path: path.join(SHOT_DIR, `${name}.png`) })
+  await page.screenshot({ path: path.join(SHOT_DIR, `${name}.png`), mask, maskColor: '#d0d4da' })
   fs.writeFileSync(path.join(SHOT_DIR, `${name}.txt`), caption)
 }
 

@@ -31,7 +31,7 @@ flowchart LR
 | ログイン | Cookie のセッション。パスワードは BCrypt でハッシュ化 | 【チームで記入】 |
 | DB の起動 | Docker Compose | 【チームで記入】 |
 | 自動チェック | GitHub Actions（PR と main で、テスト・lint・ビルド・DB の起動確認。`.github/workflows/ci.yml`） | 【チームで記入】 |
-| 画面の E2E テスト | Playwright（ログイン・送金などを実際のブラウザで通しで試す。撮った画面を PR に貼る。`e2e/`、`.github/workflows/e2e.yml`） | 【チームで記入】 |
+| 画面の E2E テスト | Playwright（ログイン・送金などを実際のブラウザで通しで試す。変更前（main）と変更後で見た目が変わった画面だけを PR に貼る。`e2e/`、`.github/workflows/e2e.yml`） | 【チームで記入】 |
 
 ## 3. フォルダと役割
 

@@ -4,6 +4,12 @@ import { createUser, login, shot, tab } from '../helpers.js'
 // ホームの残高（BalanceCard の金額）
 const balance = (page) => page.locator('.balance-amount')
 
+// 毎回変わる値（隠して撮る）：送金先のID（@xxxx）、日時、履歴の日時、発行されたID、ホームの「よく取引する相手」のID
+const receiverInput = (page) => page.getByLabel('送金先のユーザーID')
+const userCodes = (page) => page.locator('dl.summary .muted')
+const dateRow = (page) => page.locator('dl.summary > div').filter({ hasText: '日時' })
+const partnerCodes = (page) => page.locator('.partner__code')
+
 test('ログインして送金する', async ({ page, request }) => {
   // 準備：送る人（3,000円をチャージ済み）と、受け取る人を、新しく作る（デモユーザーの残高を変えない）
   // ※ 同じ request で2人作るので、あとに作った「送る人」のログイン状態でチャージされる
@@ -22,24 +28,24 @@ test('ログインして送金する', async ({ page, request }) => {
   await tab(page, '送金').click()
   await page.getByLabel('送金先のユーザーID').fill(receiver.userCode)
   await page.getByLabel('金額（円）').fill('500')
-  await shot(page, '12-transfer-input', '送金の入力（500円）')
+  await shot(page, '12-transfer-input', '送金の入力（500円）', { mask: [receiverInput(page)] })
   await page.getByRole('button', { name: '確認へ' }).click()
 
   await expect(page.getByRole('heading', { name: '送金確認' })).toBeVisible()
   await expect(page.locator('dl.summary')).toContainText(`@${receiver.userCode}`)
   await expect(page.locator('dl.summary')).toContainText('¥500')
-  await shot(page, '13-transfer-confirm', '送金の確認')
+  await shot(page, '13-transfer-confirm', '送金の確認', { mask: [userCodes(page)] })
   await page.getByRole('button', { name: '送金する' }).click()
 
   await expect(page.getByRole('heading', { name: '送金完了' })).toBeVisible()
   await expect(page.getByText('E2E受取 さんに ¥500 を送金しました')).toBeVisible()
   await expect(page.getByText('¥2,500', { exact: true })).toBeVisible() // 送金後の残高
-  await shot(page, '14-transfer-complete', '送金の完了（送金後の残高 ¥2,500）')
+  await shot(page, '14-transfer-complete', '送金の完了（送金後の残高 ¥2,500）', { mask: [userCodes(page), dateRow(page)] })
 
   // ホームの残高が減っている
   await page.getByRole('link', { name: 'ホームへ戻る' }).click()
   await expect(balance(page)).toHaveText('¥2,500')
-  await shot(page, '15-home-after', '送金後のホーム（残高 ¥2,500）')
+  await shot(page, '15-home-after', '送金後のホーム（残高 ¥2,500）', { mask: [partnerCodes(page)] })
 
   // 履歴に「送った」が出る
   await tab(page, '履歴').click()
@@ -47,7 +53,7 @@ test('ログインして送金する', async ({ page, request }) => {
   await expect(item).toContainText('送った')
   await expect(item).toContainText('E2E受取')
   await expect(item).toContainText('-500円')
-  await shot(page, '16-history', '履歴（-500円）')
+  await shot(page, '16-history', '履歴（-500円）', { mask: [page.locator('time')] })
 })
 
 test('送金先のユーザーIDが存在しないと、送金できない', async ({ page, request }) => {
@@ -112,7 +118,7 @@ test('新規登録するとユーザーIDが自動で発行され、そのIDで�
   await expect(page.getByText('登録できました')).toBeVisible()
   const userCode = (await page.locator('.created-id-value').textContent()).trim()
   expect(userCode).toMatch(/^[a-z0-9]{8}$/)
-  await shot(page, '40-signup-done', '新規登録：ユーザーIDが自動で発行される')
+  await shot(page, '40-signup-done', '新規登録：ユーザーIDが自動で発行される', { mask: [page.locator('.created-id-value')] })
 
   // 登録直後からログイン済み。残高は 0円
   await page.getByRole('button', { name: 'はじめる' }).click()
