@@ -21,6 +21,12 @@ spring:
       # ※ Spring Boot 4 では server.error.* ではなく spring.web.error.* で指定する
       include-message: always
 
+# 開発環境（Render）の合言葉（Basic 認証）。両方を設定したときだけ有効（common/DevAccessFilter）
+app:
+  dev-access:
+    username: ${DEV_ACCESS_USER:}
+    password: ${DEV_ACCESS_PASSWORD:}
+
 server:
   port: 8080
   servlet:

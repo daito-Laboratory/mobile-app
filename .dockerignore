@@ -1,0 +1,14 @@
+# docker build のときに箱の材料として送らないもの
+# 秘密の情報（.env、.env.neon）は、間違っても箱に入らないようにする。接続情報は Render の環境変数で渡す
+.env
+.env.*
+.git
+**/node_modules
+**/target
+**/dist
+e2e
+db
+docs
+.github
+.agents
+.claude
