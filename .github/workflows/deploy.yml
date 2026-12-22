@@ -1,0 +1,79 @@
+# 開発環境（Render）へのデプロイ
+# main の CI が ✓ になったら、Render に「作り直して」と合図する（Deploy Hook）。
+# テーブルの変更があるときは、共通 DB へのマイグレーション（migrate.yml）が終わるのを待ってから合図する
+# （新しいコードが古いテーブルで動かないように）。
+#
+# 合図の URL は、リポジトリの Secrets の RENDER_DEPLOY_HOOK_URL に登録する（Render の Settings → Deploy Hook）。
+# 登録していなければ、警告を出して何もしない。結果は「Actions」タブの「開発環境へのデプロイ」と、Render の Events で見る。
+
+name: 開発環境へのデプロイ
+
+on:
+  # main への push で動いた CI が終わったとき（PR の CI では動かない。下の if で確かめる）
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # 手で動かすとき。Actions タブの「Run workflow」から
+  workflow_dispatch:
+
+# 続けてマージしたときは、新しい方だけを合図する
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read  # マイグレーションの実行状況を読む
+
+jobs:
+  deploy:
+    name: 開発環境（Render）を作り直す
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: 共通 DB へのマイグレーションが終わるのを待つ
+        run: |
+          for _ in $(seq 1 40); do
+            run="$(gh run list --workflow migrate.yml --commit "$SHA" --limit 1 --json status,conclusion --jq '.[0] // empty')"
+            if [ -z "$run" ]; then
+              echo "この変更にはマイグレーションがない"
+              exit 0
+            fi
+            status="$(jq -r .status <<<"$run")"
+            conclusion="$(jq -r .conclusion <<<"$run")"
+            if [ "$status" = "completed" ]; then
+              if [ "$conclusion" = "success" ]; then
+                echo "マイグレーションは終わっている"
+                exit 0
+              fi
+              echo "::error::共通 DB へのマイグレーションが失敗した（${conclusion}）ので、デプロイしない"
+              exit 1
+            fi
+            echo "マイグレーションを待っています（${status}）"
+            sleep 15
+          done
+          echo "::error::マイグレーションが10分たっても終わらないので、デプロイしない"
+          exit 1
+
+      - name: Render に作り直しを頼む
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "${HOOK}" ]; then
+            echo "::warning::Secrets に RENDER_DEPLOY_HOOK_URL が登録されていないので、デプロイしていません"
+            exit 0
+          fi
+          # 失敗したとき、エラーの文に URL（Secrets）が出ないよう -s で黙らせ、こちらで知らせる
+          if ! curl -fs -m 30 -X POST "${HOOK}" -o /dev/null; then
+            echo "::error::Render に頼めなかった。Secrets の RENDER_DEPLOY_HOOK_URL が正しいか確かめる"
+            exit 1
+          fi
+          echo "Render に頼みました（${SHA:0:7}）。作り直しには5〜10分かかる。進み具合は Render の Events で見る"
