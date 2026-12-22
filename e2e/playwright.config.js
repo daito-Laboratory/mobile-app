@@ -27,6 +27,11 @@ export default defineConfig({
     timezoneId: 'Asia/Tokyo',
     screenshot: 'only-on-failure',
     trace: 'on-first-retry',
+    launchOptions: {
+      // 文字の縁の色のにじみ（LCD 方式のアンチエイリアス）を切る。
+      // フォーカスされた入力欄の文字が、実行ごとにわずかに違って撮れ、変更がなくても「変更あり」になるため
+      args: ['--disable-lcd-text'],
+    },
   },
 
   webServer: [
