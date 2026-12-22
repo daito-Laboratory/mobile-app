@@ -30,7 +30,7 @@ flowchart LR
 | DB アクセス | Spring Data JPA、一部は SQL（`JdbcTemplate`） | 【チームで記入】使い分けの基準も |
 | ログイン | Cookie のセッション。パスワードは BCrypt でハッシュ化 | 【チームで記入】 |
 | DB の起動 | Docker Compose | 【チームで記入】 |
-| 自動チェック | GitHub Actions（PR と main で、テスト・lint・ビルド・DB の起動確認。`.github/workflows/ci.yml`） | 【チームで記入】 |
+| 自動チェック | GitHub Actions（PR と main で、テスト・lint・ビルド・DB の起動確認・マイグレーションの確認。`.github/workflows/ci.yml`。main に入ったマイグレーションは共通の DB に自動で反映。`.github/workflows/migrate.yml`） | 【チームで記入】 |
 | 画面の E2E テスト | Playwright（ログイン・送金などを実際のブラウザで通しで試す。変更前（main）と変更後で見た目が変わった画面だけを PR に貼る。`e2e/`、`.github/workflows/e2e.yml`） | 【チームで記入】 |
 
 ## 3. フォルダと役割
@@ -91,6 +91,8 @@ erDiagram
 | `notifications` | お知らせ（送金を受け取った人宛て）。`read_at` が NULL なら未読 |
 
 ふだんは各自の PC の DB（Docker）を使う。メンバー同士のやり取りを試すときは、共通のクラウド DB（Neon）に `.env.neon` でつなぐ（手順は README の「共通の DB につなぐ」）。
+
+共通の DB は作り直せないので、テーブルの変更は差分（マイグレーション。`db/migrations/V<番号>__<内容>.sql`）にして、`main` に入ったときに Flyway で流す。どこまで流したかは共通の DB の `flyway_schema_history` に記録される。`db/init/01_schema.sql`（各自の DB 用の完成形）とマイグレーションを流した結果が同じかは CI で確かめる。
 
 JPA はテーブルを作らない。Entity とテーブルが合わないと、バックエンドは起動時にエラーになる（`ddl-auto: validate`）。
 

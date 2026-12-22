@@ -87,3 +87,18 @@ jobs:
           cache: maven
       # 空の DB に db/init の SQL を流し、バックエンドを起動して、ログインまで一通り確かめる
       - run: bash .github/scripts/smoke-test.sh
+
+  migrations:
+    name: マイグレーションの確認
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # main と比べるため、履歴を全部取る
+          fetch-depth: 0
+      # db/migrations/ を流した結果が db/init/01_schema.sql と同じか。
+      # PR では、main にすでにあるマイグレーションを書き換えていないかも見る（main に入ると共通の DB に流れる。.github/workflows/migrate.yml）
+      - run: bash .github/scripts/check-migrations.sh
+        env:
+          BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}

@@ -1,0 +1,76 @@
+-- V1: マイグレーションを始めた時点（2026-12-22）の全テーブル。db/init/01_schema.sql と同じ内容。
+-- 共通のクラウド DB（Neon）には手で作って反映済みなので、そこでは流さず「V1 まで反映済み」と記録するだけ（baseline）。
+-- このファイルは書き換えない。テーブルを変えるときは V2__〜.sql を足す（手順は .agents/skills/change-db/SKILL.md）。
+
+-- ユーザー
+CREATE TABLE users (
+    id            BIGSERIAL    PRIMARY KEY,
+    -- 送金相手を探すための公開ID。新規登録のときにバックエンドが自動で発行する（英小文字・数字・_ で3〜30文字）
+    user_code     VARCHAR(30)  NOT NULL UNIQUE
+                  CHECK (user_code ~ '^[a-z0-9_]{3,30}$'),
+    display_name  VARCHAR(50)  NOT NULL,         -- 表示名
+    password_hash VARCHAR(100) NOT NULL,         -- ハッシュ化したパスワード（BCrypt。平文は保存しない）
+    created_at    TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,  -- 登録日時
+    updated_at    TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP   -- 表示名などを変更した日時
+);
+
+-- 口座（残高）: 1ユーザーにつき1口座
+CREATE TABLE accounts (
+    id         BIGSERIAL   PRIMARY KEY,
+    user_id    BIGINT      NOT NULL UNIQUE REFERENCES users (id) ON DELETE CASCADE,
+    balance    BIGINT      NOT NULL DEFAULT 0 CHECK (balance >= 0),  -- 円（整数）
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 使いすぎ：月の上限（設定した人だけ行がある。行がなければ「未設定」で、警告を出さない）
+CREATE TABLE budgets (
+    user_id       BIGINT      PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    monthly_limit BIGINT      NOT NULL CHECK (monthly_limit > 0),  -- 1か月に使ってよい金額。円（整数）
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 使いすぎ：手で記録した支出（買い物・その他）。残高は減らさない。送金は transfers から集計するので入れない
+CREATE TABLE expenses (
+    id         BIGSERIAL   PRIMARY KEY,
+    user_id    BIGINT      NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    category   VARCHAR(20) NOT NULL CHECK (category IN ('SHOPPING', 'OTHER')),  -- 買い物 / その他
+    amount     BIGINT      NOT NULL CHECK (amount > 0),  -- 円（整数）
+    spent_on   DATE        NOT NULL,                     -- 使った日（日本時間）
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 今月の合計と一覧用
+CREATE INDEX idx_expenses_user_spent ON expenses (user_id, spent_on DESC);
+
+-- 送金（履歴を兼ねる）
+CREATE TABLE transfers (
+    id          BIGSERIAL   PRIMARY KEY,
+    sender_id   BIGINT      NOT NULL REFERENCES users (id),
+    receiver_id BIGINT      NOT NULL REFERENCES users (id),
+    amount      BIGINT      NOT NULL CHECK (amount > 0),
+    request_id  UUID        NOT NULL UNIQUE,  -- 二重送金防止（確認画面ごとに1つ発行。同じ値は1回しか登録できない）
+    status      VARCHAR(20) NOT NULL DEFAULT 'COMPLETED'
+                CHECK (status IN ('COMPLETED', 'FAILED')),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK (sender_id <> receiver_id)  -- 自分自身への送金は不可
+);
+
+-- 履歴画面用（自分が送った / 受け取った送金を新しい順に取得）
+CREATE INDEX idx_transfers_sender_created   ON transfers (sender_id, created_at DESC);
+CREATE INDEX idx_transfers_receiver_created ON transfers (receiver_id, created_at DESC);
+
+-- お知らせ（今は「送金を受け取った」の1種類だけ。1回の送金につき、受け取った人へ1件）
+CREATE TABLE notifications (
+    id          BIGSERIAL   PRIMARY KEY,
+    user_id     BIGINT      NOT NULL REFERENCES users (id),              -- お知らせを受け取る人
+    type        VARCHAR(30) NOT NULL DEFAULT 'TRANSFER_RECEIVED'
+                CHECK (type IN ('TRANSFER_RECEIVED')),                   -- 種類（増やすときは CHECK にも足す）
+    transfer_id BIGINT      NOT NULL UNIQUE REFERENCES transfers (id),   -- 元になった送金（同じ送金で2件作らない）
+    read_at     TIMESTAMPTZ,                                             -- 既読にした日時（未読は NULL）
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- お知らせ一覧用（自分宛てを新しい順に取得）
+CREATE INDEX idx_notifications_user_created ON notifications (user_id, created_at DESC);
+-- 未読数のバッジ用（未読の行だけを索引にする）
+CREATE INDEX idx_notifications_user_unread  ON notifications (user_id) WHERE read_at IS NULL;
