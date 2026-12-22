@@ -55,6 +55,9 @@ jobs:
       POSTGRES_DB: mobileapp
       POSTGRES_USER: mobileapp
       POSTGRES_PASSWORD: mobileapp
+      # API の起動には、実行環境に入っている mvn を使う。
+      # ./mvnw は、実行のたびに Maven 本体をダウンロードするので、ネットワークの一時的な失敗で起動できないことがあった
+      E2E_BACKEND_COMMAND: mvn -B -q spring-boot:run
     steps:
       # PR を main に取り込んだ状態（github.sha）を取得する。変更後はこれ。
       # 親を1つ前まで取得しておく（変更前で使う）
