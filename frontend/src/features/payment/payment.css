@@ -1,3 +1,56 @@
+.payment-back {
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.payment-menu h2 {
+  font-size: 1rem;
+  margin: 0 0 4px;
+}
+
+.payment-choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 16px;
+  color: var(--color-text);
+  text-decoration: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.payment-choice:is(:hover, :focus-visible) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-faint);
+}
+
+.payment-choice svg {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 10px;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border-radius: 50%;
+}
+
+.payment-choice strong {
+  font-size: 1.15rem;
+}
+
+.payment-choice small {
+  display: block;
+  color: var(--color-muted);
+  margin-top: 4px;
+}
+
+.payment-arrow {
+  color: var(--color-primary);
+  font-size: 1.6rem;
+  margin-left: auto;
+}
+
 .payment,
 .payment form,
 .payment article {

@@ -8,6 +8,7 @@ test('請求リンクを、アカウントのない人が登録してから払�
   await login(page, requester.userCode, requester.password)
   await expect(page.getByText('E2E幹事 さん')).toBeVisible()
   await tab(page, '請求').click()
+  await page.getByRole('link', { name: '個人', exact: true }).click()
   await page.getByLabel('1人あたりの金額（円）').fill('700')
   await page.getByRole('button', { name: 'リンクを作る' }).click()
   await expect(page.getByText('請求リンクができました')).toBeVisible()

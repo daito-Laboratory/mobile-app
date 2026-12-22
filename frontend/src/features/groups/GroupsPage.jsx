@@ -144,7 +144,7 @@ export default function GroupsPage() {
 
   return (
     <section className="page groups-page">
-      <Link to="/">‹ ホームに戻る</Link>
+      <Link to="/payment">‹ 請求方法の選択に戻る</Link>
       <h1>グループ</h1>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert" className="error">{error}</p>}

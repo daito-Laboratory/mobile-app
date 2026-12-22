@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { createUser, login, shot } from '../helpers.js'
+import { createUser, login, shot, tab } from '../helpers.js'
 
 test('グループを作成し、招待権限を付与・解除して退会する', async ({ page, request }) => {
   const owner = await createUser(request, { displayName: '幹事' })
@@ -8,6 +8,19 @@ test('グループを作成し、招待権限を付与・解除して退会す�
   const second = await createUser(request, { displayName: '同級生' })
   await login(page, owner.userCode, owner.password)
   page.on('dialog', dialog => dialog.accept())
+  await expect(page.getByRole('link', { name: '取引履歴を見る' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'グループ' })).toHaveCount(0)
+  await tab(page, '請求').click()
+  await expect(page.getByRole('heading', { name: '請求', exact: true })).toBeVisible()
+  await shot(page, 'groups-choose', '請求タブで個人かグループを選択')
+  await page.getByRole('link', { name: '個人', exact: true }).click()
+  await expect(page.getByLabel('相手のユーザーID')).toBeVisible()
+  await expect(tab(page, '請求')).toHaveAttribute('aria-current', 'page')
+  await shot(page, 'groups-individual', '個人への請求と請求リンク')
+  await page.getByRole('link', { name: '請求方法の選択に戻る' }).click()
+  await page.getByRole('link', { name: 'グループ', exact: true }).click()
+  await expect(tab(page, '請求')).toHaveAttribute('aria-current', 'page')
+  await page.getByRole('link', { name: '請求方法の選択に戻る' }).click()
   await page.getByRole('link', { name: 'グループ', exact: true }).click()
   await page.getByRole('button', { name: 'グループを作成する' }).click()
   await page.getByLabel('グループ名').fill('旅行メンバー')
