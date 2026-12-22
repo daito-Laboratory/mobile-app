@@ -126,10 +126,10 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 [Spring Boot] backend/src/main/java/com/mobileapp/backend/transfer/
    ├─ TransferController   … URL と入力チェック（TransferRequest）、同時再送時の結果返却
    ├─ TransferService      … 業務ルール（相手・自分宛て・上限・二重送金）、トランザクション
-   │     └─ balance/BalanceService.withdraw / deposit（残高機能）
+   │     ├─ balance/BalanceService.withdraw / deposit（残高機能）
+   │     └─ user/UserService.getUserByCode / getUser（相手を探す。ユーザー機能）
    ├─ TransferRepository   … transfers テーブル（JPA）
    ├─ Transfer             … transfers テーブルの Entity
-   │     └─ user/UserService.getUserByCode / getUser（相手を探す。ユーザー機能）
    ├─ TransferHistoryController … 履歴 API の URL
    ├─ TransferHistoryService    … 履歴の業務ロジック
    └─ TransferHistoryRepository … 履歴の読み取り（transfers と users をつなぐ SQL）
@@ -139,7 +139,7 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 
 ### 他の機能との連携
 
-- **履歴（小林）**：送金1回につき `transfers` に1行入る（`status` は常に `COMPLETED`。失敗した送金は取り消されるので行は残らない）。履歴 API は下の「履歴」を参照。
+- **履歴（小林）**：送金1回につき `transfers` に1行入る（`status` は常に `COMPLETED`。失敗した送金は取り消されるので行は残らない）。履歴 API は「4. API」の `GET /api/transfers` を参照。
 - **ユーザー設定（岩城）**：相手を探すのは `user/UserService`（`docs/user-settings.md`）。
 - **残高（山崎）**：`BalanceService.withdraw` / `deposit` / `getAccount` を使っている。
 - **ホーム（加茂）**：かんたん送金は `/transfer/confirm` に `{ receiverUserCode, receiverDisplayName, amount }` を渡せば、そのまま送金確認画面になる。
