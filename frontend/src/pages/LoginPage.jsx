@@ -1,13 +1,17 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { login } from '../api/authApi.js'
 import UserField from '../components/UserField.jsx'
+import { nextPath } from '../utils/redirect.js'
 import './UserSettings.css'
 
 // ログイン画面
 // ユーザーIDとパスワードが合っていなければ入れない（照合はバックエンド）。
+// 請求リンクから来たときは、ログインのあとに請求の画面へ戻す。
 export default function LoginPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const next = nextPath(location.state) // 請求リンクから来たときの戻り先
   const [userCode, setUserCode] = useState('')
   const [password, setPassword] = useState('')
   const [submitted, setSubmitted] = useState(false)
@@ -28,7 +32,7 @@ export default function LoginPage() {
     setError('')
     try {
       await login(userCode, password)
-      navigate('/', { replace: true })
+      navigate(next ?? '/', { replace: true })
     } catch (err) {
       setError(err.message) // 例：ユーザーIDまたはパスワードが違います
       setPassword('') // やり直しやすいようにパスワードだけ消す。入力欄のエラーは出さない（サーバーのエラーだけを見せる）
@@ -41,7 +45,9 @@ export default function LoginPage() {
   return (
     <section className="page auth-page">
       <h1 className="auth-title">送金アプリ</h1>
-      <p className="auth-lead">ユーザーIDとパスワードでログイン</p>
+      <p className="auth-lead">
+        {next ? 'ログインすると、届いた請求の画面に進みます' : 'ユーザーIDとパスワードでログイン'}
+      </p>
 
       <form className="user-form" onSubmit={handleSubmit} noValidate>
         <UserField
@@ -74,7 +80,7 @@ export default function LoginPage() {
       </form>
 
       <p className="auth-switch">
-        はじめての方は <Link to="/signup">新規登録</Link>
+        はじめての方は <Link to="/signup" state={location.state}>新規登録</Link>
       </p>
     </section>
   )

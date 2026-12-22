@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { signup } from '../api/authApi.js'
 import UserField from '../components/UserField.jsx'
+import { nextPath } from '../utils/redirect.js'
 import {
   DISPLAY_NAME_MAX,
   PASSWORD_MIN,
@@ -13,8 +14,11 @@ import './UserSettings.css'
 
 // 新規登録画面
 // 表示名とパスワードだけ入力し、ユーザーIDはバックエンドが自動で発行する。登録後に画面で知らせる（そのままログイン済みになる）。
+// 請求リンクから来たときは、登録のあとに請求の画面へ進む。
 export default function SignupPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const next = nextPath(location.state) // 請求リンクから来たときの戻り先
   const [form, setForm] = useState({ displayName: '', password: '', passwordConfirm: '' })
   const [submitted, setSubmitted] = useState(false)
   const [sending, setSending] = useState(false) // 二重送信防止
@@ -78,8 +82,8 @@ export default function SignupPage() {
           <li>ユーザーIDは、あとから変更できません</li>
         </ul>
 
-        <button className="button" type="button" onClick={() => navigate('/', { replace: true })}>
-          はじめる
+        <button className="button" type="button" onClick={() => navigate(next ?? '/', { replace: true })}>
+          {next ? '請求の画面へ進む' : 'はじめる'}
         </button>
       </section>
     )
@@ -88,6 +92,11 @@ export default function SignupPage() {
   return (
     <section className="page auth-page">
       <h1 className="auth-title">新規登録</h1>
+      {next && (
+        <p className="auth-lead" role="status">
+          請求が届いています。登録が済むと、請求の画面に進めます
+        </p>
+      )}
       <p className="auth-lead">表示名とパスワードを決めるだけ。ユーザーIDは自動で作られます</p>
 
       <form className="user-form" onSubmit={handleSubmit} noValidate>
@@ -130,7 +139,7 @@ export default function SignupPage() {
       </form>
 
       <p className="auth-switch">
-        アカウントをお持ちの方は <Link to="/login">ログイン</Link>
+        アカウントをお持ちの方は <Link to="/login" state={location.state}>ログイン</Link>
       </p>
     </section>
   )

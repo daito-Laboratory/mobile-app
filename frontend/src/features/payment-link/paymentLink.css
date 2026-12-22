@@ -1,0 +1,39 @@
+/* 請求リンク（担当: 加茂）。色は index.css の変数を使う（docs/design.md） */
+
+.payment-link-page {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.payment-link {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: #fff;
+  box-shadow: var(--shadow-card);
+  overflow-wrap: anywhere;
+}
+
+.payment-link h2,
+.payment-link p {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.payment-link-amount {
+  font-size: 1.5rem;
+}
+
+/* URL は長いので、1行で表示して横にはみ出さないようにする */
+.payment-link-url {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 0.85rem;
+}
