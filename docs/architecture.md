@@ -1,6 +1,6 @@
 # アーキテクチャ
 
-アプリ全体の構成と、その理由をまとめる。人とAI（Claude など）の両方が読む前提で書く。
+アプリ全体の構成と、その理由をまとめる。人とAI（Claude、ChatGPT など）の両方が読む前提で書く。
 
 - 機能ごとの詳しい仕様は [balance.md](balance.md)・[transfer.md](transfer.md)・[user-settings.md](user-settings.md)・[home.md](home.md)
 - 起動方法、担当、ブランチの使い方は [README](../README.md)
