@@ -20,6 +20,8 @@ export POSTGRES_PORT="${POSTGRES_PORT:-5432}"
 export POSTGRES_DB="${POSTGRES_DB:-mobileapp}"
 export POSTGRES_USER="${POSTGRES_USER:-mobileapp}"
 export POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-mobileapp}"
+# 手元の空の DB を使うので暗号化は求めない（.env.neon の require を上書きする）
+export DB_SSLMODE="${DB_SSLMODE:-prefer}"
 MVN="${MVN:-./mvnw}"
 BASE="http://localhost:8080"
 LOG="$(mktemp)"

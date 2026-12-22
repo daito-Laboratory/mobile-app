@@ -2,10 +2,12 @@ spring:
   application:
     name: backend
   # リポジトリ直下の .env（docker compose と同じ値）を読み込む。無ければ下のデフォルト値を使う
+  # .env.neon（共通のクラウド DB の接続情報）があれば、後から読むそちらの値が優先される（README の「共通の DB につなぐ」）
   config:
-    import: optional:file:../.env[.properties]
+    import: optional:file:../.env[.properties],optional:file:../.env.neon[.properties]
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:mobileapp}
+    # DB_SSLMODE: 手元の DB は prefer（暗号化できなければしない）、クラウドの DB は require
+    url: jdbc:postgresql://${DB_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:mobileapp}?sslmode=${DB_SSLMODE:prefer}
     username: ${POSTGRES_USER:mobileapp}
     password: ${POSTGRES_PASSWORD:mobileapp}
   jpa:
