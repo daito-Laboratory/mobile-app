@@ -86,6 +86,8 @@ erDiagram
 | `notifications` | お知らせ（送金を受け取った人宛て）。`read_at` が NULL なら未読 |
 | `payment_requests` | 1対1の請求。transfer_id が空なら承認待ち、記録済みなら支払い済み |
 
+ふだんは各自の PC の DB（Docker）を使う。メンバー同士のやり取りを試すときは、共通のクラウド DB（Neon）に `.env.neon` でつなぐ（手順は README の「共通の DB につなぐ」）。
+
 JPA はテーブルを作らない。Entity とテーブルが合わないと、バックエンドは起動時にエラーになる（`ddl-auto: validate`）。
 
 ## 5. 重要な決定と共通ルール
