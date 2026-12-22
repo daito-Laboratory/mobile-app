@@ -89,6 +89,7 @@ erDiagram
 | `expenses` | 手で記録した支出（買い物・その他）。残高とは連動しない |
 | `transfers` | 送金の記録。履歴画面にも使う |
 | `notifications` | お知らせ（送金を受け取った人宛て）。`read_at` が NULL なら未読 |
+| `payment_requests` | 1対1の請求。transfer_id が空なら承認待ち、記録済みなら支払い済み |
 
 ふだんは各自の PC の DB（Docker）を使う。メンバー同士のやり取りを試すときは、共通のクラウド DB（Neon）に `.env.neon` でつなぐ（手順は README の「共通の DB につなぐ」）。
 
