@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import BackLink from '../../components/BackLink.jsx'
 import './payment.css'
 
 function Choice({ to, label, description, children }) {
@@ -20,6 +21,7 @@ function Choice({ to, label, description, children }) {
 export default function PaymentMenu() {
   return (
     <section className="page payment-menu">
+      <BackLink />
       <h1>請求</h1>
       <h2>請求方法を選択</h2>
       <Choice to="/payment/individual" label="個人" description="ユーザーIDやリンクで請求する">

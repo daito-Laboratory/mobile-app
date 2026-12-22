@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import BackLink from '../../components/BackLink.jsx'
 import ContactPicker from '../contacts/ContactPicker.jsx'
 import { useContacts } from '../contacts/useContacts.js'
+import { formatUser } from '../../utils/format.js'
 import { changePermission, createGroup, fetchGroups, inviteMember, leaveGroup } from './groupsApi.js'
 import './groups.css'
 
@@ -38,8 +39,8 @@ function MemberForm({ group, contacts, busy, run }) {
     }
     const name = group?.name ?? new FormData(form).get('name').trim()
     const people = [
-      ...picked.map((p) => `${p.displayName}（@${p.userCode}）`),
-      ...codes.filter(Boolean).map((code) => '@' + code),
+      ...picked.map(formatUser),
+      ...codes.filter(Boolean).map((code) => `@${code} さん`),
     ].join('、')
     if (!window.confirm(`「${name}」に${invitees.length}人を追加しますか？\n${people}\n相手の承認なしですぐに参加します。`)) return
     const success = await run(
@@ -87,7 +88,7 @@ function MemberForm({ group, contacts, busy, run }) {
           onClick={() => setCodes([...codes, ''])}>＋ もう1人招待する</button>
       )}
       <small>招待した人は承認なしですぐに参加します。</small>
-      <button className="button" disabled={busy}>{group ? 'メンバーを追加' : 'グループを作成'}</button>
+      <button className="button" disabled={busy}>{group ? 'メンバーを追加する' : 'グループを作成する'}</button>
     </form>
   )
 }
@@ -130,7 +131,7 @@ function GroupCard({ group, contacts, busy, run }) {
         ))}
       </ul>
       {me.canInvite && <MemberForm group={group} contacts={contacts} busy={busy} run={run} />}
-      <button className="button button-danger" disabled={busy} onClick={leave}>グループを退会</button>
+      <button className="button button-danger" disabled={busy} onClick={leave}>グループを退会する</button>
     </details>
   )
 }
@@ -176,11 +177,11 @@ export default function GroupsPage() {
 
   return (
     <section className="page groups-page">
-      <Link to="/payment">‹ 請求方法の選択に戻る</Link>
+      <BackLink to="/payment">請求方法の選択に戻る</BackLink>
       <h1>グループ</h1>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert" className="error">{error}</p>}
-      {!groups ? !error && <p>読み込み中…</p> : (
+      {!groups ? !error && <p className="muted">読み込み中…</p> : (
         <>
           <button className="button" disabled={busy} aria-expanded={creating}
             onClick={() => { setCreating(!creating); setNotice(''); setError('') }}>
@@ -189,7 +190,7 @@ export default function GroupsPage() {
           {creating ? <MemberForm contacts={contacts} busy={busy} run={run} /> : (
             <>
               <h2>参加中のグループ（{groups.length}）</h2>
-              {!groups.length && <p className="muted">参加しているグループはありません。</p>}
+              {!groups.length && <p className="muted">参加しているグループはありません</p>}
               {groups.map((group) => <GroupCard key={group.id} group={group} contacts={contacts} busy={busy} run={run} />)}
             </>
           )}

@@ -2,7 +2,7 @@
 import { useId, useState } from 'react'
 import './contacts.css'
 
-// はじめに並べる人数（4人 × 2段）。残りは「ほかの人も見る」で出す
+// はじめに並べる人数（4人 × 2段）。残りは「ほかの人も表示する」で出す
 const INITIAL_COUNT = 8
 
 /**
@@ -48,10 +48,10 @@ export default function ContactPicker({ label, contacts, selectedCodes, onSelect
       </ul>
       {visible.length < contacts.length && (
         <button type="button" className="contact-picker__more" onClick={() => setShowAll(true)}>
-          ほかの人も見る（あと{contacts.length - visible.length}人）
+          ほかの人も表示する（あと{contacts.length - visible.length}人）
         </button>
       )}
-      <p className="contact-picker__hint">ここにいない人は、下にユーザーIDを入力します</p>
+      <p className="contact-picker__hint">ここにいない人は、下にユーザーIDを入力します。</p>
     </div>
   )
 }

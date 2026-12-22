@@ -1,7 +1,7 @@
 // 担当: 山崎（使いすぎ機能） 仕様: docs/budget.md
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { fetchMe } from '../../api/authApi.js'
+import BackLink from '../../components/BackLink.jsx'
 import { formatYen } from '../../utils/format.js'
 import BudgetAvatar from './BudgetAvatar.jsx'
 import BudgetMeter from './BudgetMeter.jsx'
@@ -54,10 +54,8 @@ export default function BudgetPage() {
 
   return (
     <section className="page">
+      <BackLink />
       <h1>使いすぎチェック</h1>
-      <Link className="history-back" to="/">
-        ← ホームに戻る
-      </Link>
       {error && (
         <p className="error" role="alert">
           {error}
@@ -101,14 +99,14 @@ export default function BudgetPage() {
             </p>
           </div>
 
-          <h2 className="budget-heading">上限</h2>
+          <h2 className="section-title">上限</h2>
           <LimitForm monthlyLimit={budget.monthlyLimit} onSaved={setBudget} />
 
-          <h2 className="budget-heading">買い物・その他を記録</h2>
+          <h2 className="section-title">買い物・その他を記録</h2>
           <p className="muted budget-note">送金は自動で入ります。ここで記録しても残高は減りません。</p>
           <ExpenseForm onAdded={load} />
 
-          <h2 className="budget-heading">今月の記録</h2>
+          <h2 className="section-title">今月の記録</h2>
           {expenses.length === 0 ? (
             <p className="muted">まだ記録はありません</p>
           ) : (

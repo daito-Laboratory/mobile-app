@@ -137,14 +137,32 @@ h1 {
   text-align: center;
 }
 
-.history-back {
-  align-self: flex-start;
+/* 画面のいちばん上の「‹ 〇〇に戻る」（components/BackLink.jsx）
+   上下に余白を取って押しやすくし、その分だけ外側を詰めて、見出しの位置が下がりすぎないようにする */
+.back-link {
+  width: fit-content;
+  margin: -12px 0 -10px;
+  padding: 10px 8px 10px 0;
+  font-size: 0.95rem;
   font-weight: 600;
   text-decoration: none;
 }
 
-.history-back:hover {
+.back-link:hover {
   text-decoration: underline;
+}
+
+/* 画面の中の区切りの見出し（h2） */
+.section-title {
+  margin: 12px 0 0;
+  font-size: 1rem;
+}
+
+/* 完了の画面の「〇〇しました」 */
+.done-message {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
 }
 
 .history-error {

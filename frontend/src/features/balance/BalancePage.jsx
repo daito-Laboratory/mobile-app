@@ -1,20 +1,10 @@
 // 担当: 山崎（残高機能） 仕様: docs/balance.md
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import BackLink from '../../components/BackLink.jsx'
 import { fetchBalance, MAX_BALANCE, MAX_CHARGE_AMOUNT } from './balanceApi.js'
-import { formatYen } from '../../utils/format.js'
+import { formatDateTime, formatYen } from '../../utils/format.js'
 import './balance.css'
-
-// 日時を「2026/12/21 15:00」の形にする
-function formatDateTime(iso) {
-  return new Date(iso).toLocaleString('ja-JP', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
 
 // 残高画面（/balance）：残高の確認と、チャージ・送金への入口
 export default function BalancePage() {
@@ -48,6 +38,7 @@ export default function BalancePage() {
 
   return (
     <section className="page">
+      <BackLink />
       <h1>残高</h1>
 
       <div className="balance-card">

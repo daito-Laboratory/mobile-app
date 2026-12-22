@@ -21,7 +21,7 @@ export default function CopyLinkButtons({ url }) {
       <input className="payment-link-url" readOnly value={url} aria-label="請求リンクのURL"
         onFocus={(e) => e.target.select()} />
       <button className="button" type="button" onClick={handleCopy}>
-        {copied ? 'コピーしました' : 'リンクをコピー'}
+        {copied ? 'コピーしました' : 'リンクをコピーする'}
       </button>
       {typeof navigator.share === 'function' && (
         <button className="button button-outline" type="button" onClick={handleShare}>共有する</button>

@@ -2,11 +2,6 @@
   overflow-wrap: anywhere;
 }
 
-.groups-page > a {
-  color: var(--color-muted);
-  text-decoration: none;
-}
-
 .groups-page h2 {
   margin: 12px 0 0;
   font-size: 1rem;

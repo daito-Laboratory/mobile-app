@@ -1,11 +1,4 @@
-const dateTimeFormatter = new Intl.DateTimeFormat('ja-JP', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'Asia/Tokyo',
-})
+import { formatDateTime, formatYen } from '../../utils/format.js'
 
 // 履歴の1行（送った / 受け取った、相手、日時、金額）
 export default function TransactionItem({ transaction }) {
@@ -18,11 +11,11 @@ export default function TransactionItem({ transaction }) {
         </span>
         <span className="transaction-partner">{transaction.partnerName}</span>
         <time className="transaction-date" dateTime={transaction.createdAt}>
-          {dateTimeFormatter.format(new Date(transaction.createdAt))}
+          {formatDateTime(transaction.createdAt)}
         </time>
       </div>
       <span className={sent ? 'transaction-amount sent' : 'transaction-amount received'}>
-        {sent ? '-' : '+'}{Number(transaction.amount).toLocaleString('ja-JP')}円
+        {sent ? '-' : '+'}{formatYen(transaction.amount)}
       </span>
     </li>
   )

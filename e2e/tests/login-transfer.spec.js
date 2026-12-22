@@ -43,7 +43,7 @@ test('ログインして送金する', async ({ page, request }) => {
   await shot(page, '14-transfer-complete', '送金の完了（送金後の残高 ¥2,500）', { mask: [receiverRow(page), dateRow(page)] })
 
   // ホームの残高が減っている
-  await page.getByRole('link', { name: 'ホームへ戻る' }).click()
+  await page.getByRole('link', { name: 'ホームに戻る' }).click()
   await expect(balance(page)).toHaveText('¥2,500')
   await shot(page, '15-home-after', '送金後のホーム（残高 ¥2,500）', { mask: [partnerList(page)] })
 
@@ -52,9 +52,9 @@ test('ログインして送金する', async ({ page, request }) => {
   const item = page.locator('.transaction-item').first()
   await expect(item).toContainText('送った')
   await expect(item).toContainText('E2E受取')
-  await expect(item).toContainText('-500円')
+  await expect(item).toContainText('-¥500')
   // 日時の数字は幅が時刻によって変わるので、撮るときだけ箱の幅を固定してから隠す
-  await shot(page, '16-history', '履歴（-500円）', {
+  await shot(page, '16-history', '履歴（-¥500）', {
     mask: [page.locator('time')],
     style: 'time { display: inline-block; min-width: 12em; }',
   })

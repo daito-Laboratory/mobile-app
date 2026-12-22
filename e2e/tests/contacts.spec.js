@@ -59,8 +59,8 @@ test('取引した相手と同じグループの人を、IDを入力せずに選
   await shot(page, '51-contacts-payment', '請求の相手を一覧から選ぶ', {
     mask: [codes(page), page.getByLabel('相手のユーザーID')],
   })
-  await page.getByRole('button', { name: '次へ' }).click()
-  await expect(page.getByText(`請求先：取引相手（@${partner.userCode}） さん`)).toBeVisible()
+  await page.getByRole('button', { name: '確認へ' }).click()
+  await expect(page.getByText(`請求先：取引相手（@${partner.userCode}）さん`)).toBeVisible()
   await page.getByRole('button', { name: '相手に請求する' }).click()
   await expect(page.getByRole('status')).toHaveText('相手に請求しました')
 
@@ -72,7 +72,7 @@ test('取引した相手と同じグループの人を、IDを入力せずに選
   await contact(page, '取引相手').click()
   await contact(page, 'グループ仲間').click()
   await shot(page, '52-contacts-group', 'グループに招待する人を一覧から選ぶ', { mask: [codes(page)] })
-  await page.getByRole('button', { name: 'グループを作成', exact: true }).click()
+  await page.getByRole('button', { name: 'グループを作成する', exact: true }).click()
   await expect(page.getByText('食事会（3人）')).toBeVisible()
 
   // 参加中のグループへの追加：まだ参加していない人だけが並ぶ
@@ -80,6 +80,6 @@ test('取引した相手と同じグループの人を、IDを入力せずに選
   const travel = page.locator('.group-card').filter({ hasText: '旅行（2人）' })
   await expect(travel.locator('.contact')).toHaveCount(1)
   await travel.locator('.contact').filter({ hasText: '取引相手' }).click()
-  await travel.getByRole('button', { name: 'メンバーを追加' }).click()
+  await travel.getByRole('button', { name: 'メンバーを追加する' }).click()
   await expect(page.getByText('旅行（3人）')).toBeVisible()
 })
