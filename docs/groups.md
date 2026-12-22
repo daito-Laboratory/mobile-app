@@ -1,6 +1,7 @@
 # グループ
 
-ホームの「取引履歴を見る」の直下から「グループ」を開く。名前（1〜20文字）と相手のユーザーIDを指定して作成する。
+ホームの「取引履歴を見る」の直下から「グループ」を開く。名前（1〜20文字）と1人以上のユーザーIDを指定して作成する。
+作成前に招待先を追加・削除できる。重複・自分自身・存在しないIDがあれば、グループもメンバーも登録しない。
 承認は不要で、入力した人はすぐに参加する。相手はグループ一覧を開くと確認できる。
 作成者が管理者になり、各メンバーの招待権限を個別に付与・解除できる。初期値はオフ。
 全員が自分で退会できる。管理者が退会すると最も早く参加した残りの人に引き継ぐ。最後の1人が退会すると削除する。
@@ -13,7 +14,7 @@
 | 操作 | 入力・応答 |
 | --- | --- |
 | GET /api/groups | 自分の所属一覧。各グループは id、name、members（参加順の userCode、displayName、owner、self、canInvite） |
-| POST /api/groups | name、userCode（最初の相手） |
+| POST /api/groups | name、userCodes（1件以上のユーザーID配列） |
 | POST /api/groups/{id}/members | userCode。管理者または招待権限を持つ人のみ |
 | PUT /api/groups/{id}/permission | userCode、canInvite。管理者のみ |
 | DELETE /api/groups/{id}/membership | 本人の退会 |

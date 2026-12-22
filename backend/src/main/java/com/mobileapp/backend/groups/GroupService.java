@@ -1,5 +1,6 @@
 package com.mobileapp.backend.groups;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,11 +24,16 @@ public class GroupService {
     }
 
     @Transactional
-    public void create(long user, String name, String code) {
-        long other = otherUser(user, code);
+    public void create(long user, String name, List<String> codes) {
+        var invitees = new LinkedHashSet<Long>();
+        for (String code : codes) {
+            if (!invitees.add(otherUser(user, code))) {
+                throw new ResponseStatusException(BAD_REQUEST, "同じメンバーを複数回指定できません");
+            }
+        }
         long group = groups.create(name.strip(), user);
         groups.add(group, user);
-        groups.add(group, other);
+        invitees.forEach(id -> groups.add(group, id));
     }
 
     private long otherUser(long user, String code) {

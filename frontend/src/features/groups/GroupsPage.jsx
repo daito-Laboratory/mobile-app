@@ -4,18 +4,24 @@ import { changePermission, createGroup, fetchGroups, inviteMember, leaveGroup } 
 import './groups.css'
 
 function MemberForm({ group, busy, run }) {
+  const [codes, setCodes] = useState([''])
+  const [duplicate, setDuplicate] = useState(false)
+
   async function submit(event) {
     event.preventDefault()
     const form = event.currentTarget
-    const data = new FormData(form)
-    const code = data.get('code').trim()
-    const name = group?.name ?? data.get('name').trim()
-    if (!window.confirm(`「${name}」に @${code} さんを追加しますか？\n相手の承認なしですぐに参加します。`)) return
+    if (new Set(codes).size !== codes.length) {
+      setDuplicate(true)
+      return
+    }
+    const name = group?.name ?? new FormData(form).get('name').trim()
+    const people = codes.map(code => '@' + code).join('、')
+    if (!window.confirm(`「${name}」に${codes.length}人を追加しますか？\n${people}\n相手の承認なしですぐに参加します。`)) return
     const success = await run(
-      () => group ? inviteMember(group.id, code) : createGroup(name, code),
-      `「${name}」に @${code} さんを追加しました`,
+      () => group ? inviteMember(group.id, codes[0]) : createGroup(name, codes),
+      `「${name}」に${codes.length}人を追加しました`,
     )
-    if (success) form.reset()
+    if (success) setCodes([''])
   }
 
   return (
@@ -25,10 +31,30 @@ function MemberForm({ group, busy, run }) {
           <input name="name" maxLength={20} required pattern=".*\S.*" placeholder="例：旅行メンバー" disabled={busy} />
         </label>
       )}
-      <label className="field">招待する人のユーザーID
-        <input name="code" required maxLength={30} pattern="[a-z0-9_]{3,30}" autoCapitalize="none"
-          autoComplete="off" placeholder="例：bob" disabled={busy} />
-      </label>
+      {codes.map((code, index) => (
+        <div className="group-invite-row" key={index}>
+          <label className="field">招待する人のユーザーID{!group && `（${index + 1}人目）`}
+            <input required maxLength={30} pattern="[a-z0-9_]{3,30}" autoCapitalize="none"
+              autoComplete="off" placeholder="例：bob" disabled={busy} value={code}
+              onChange={(event) => {
+                setDuplicate(false)
+                setCodes(codes.map((value, i) => i === index ? event.target.value.trim() : value))
+              }} />
+          </label>
+          {codes.length > 1 && (
+            <button type="button" className="button button-danger" disabled={busy}
+              aria-label={`${index + 1}人目を削除`} onClick={() => {
+                setDuplicate(false)
+                setCodes(codes.filter((_, i) => i !== index))
+              }}>削除</button>
+          )}
+        </div>
+      ))}
+      {duplicate && <p role="alert" className="error">同じユーザーIDが複数入力されています。</p>}
+      {!group && (
+        <button type="button" className="button button-outline" disabled={busy}
+          onClick={() => setCodes([...codes, ''])}>＋ もう1人招待する</button>
+      )}
       <small>招待した人は承認なしですぐに参加します。</small>
       <button className="button" disabled={busy}>{group ? 'メンバーを追加' : 'グループを作成'}</button>
     </form>

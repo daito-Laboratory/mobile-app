@@ -3,6 +3,7 @@ package com.mobileapp.backend.groups;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
@@ -23,15 +24,24 @@ class GroupServiceTest {
     void 作成者と相手を同時に登録する() {
         when(users.getUserByCode("bob")).thenReturn(new UserProfile(2, "bob", "ボブ"));
         when(repo.create("旅行", 1)).thenReturn(9L);
-        service.create(1, " 旅行 ", "bob");
+        when(users.getUserByCode("carol")).thenReturn(new UserProfile(3, "carol", "キャロル"));
+        service.create(1, " 旅行 ", List.of("bob", "carol"));
         verify(repo).add(9, 1);
         verify(repo).add(9, 2);
+        verify(repo).add(9, 3);
+    }
+
+    @Test
+    void 招待先が重複したらグループを作成しない() {
+        when(users.getUserByCode("bob")).thenReturn(new UserProfile(2, "bob", "ボブ"));
+        assertThrows(ResponseStatusException.class, () -> service.create(1, "旅行", List.of("bob", "bob")));
+        verifyNoInteractions(repo);
     }
 
     @Test
     void 自分だけのグループを作れない() {
         when(users.getUserByCode("bob")).thenReturn(new UserProfile(2, "bob", "ボブ"));
-        assertThrows(ResponseStatusException.class, () -> service.create(2, "旅行", "bob"));
+        assertThrows(ResponseStatusException.class, () -> service.create(2, "旅行", List.of("bob")));
         verifyNoInteractions(repo);
     }
 

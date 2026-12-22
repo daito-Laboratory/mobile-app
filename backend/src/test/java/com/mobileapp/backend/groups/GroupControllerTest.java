@@ -29,7 +29,16 @@ class GroupControllerTest {
     void 空白のグループ名を拒否する() throws Exception {
         mvc.perform(post("/api/groups").sessionAttr(CurrentUser.SESSION_KEY, 1L)
                 .contentType(MediaType.APPLICATION_JSON).content("""
-                        {"name":"  ","userCode":"bob"}
+                        {"name":"  ","userCodes":["bob"]}
+                        """)).andExpect(status().isBadRequest());
+        verifyNoInteractions(groups);
+    }
+
+    @Test
+    void 招待先が空の場合は作成できない() throws Exception {
+        mvc.perform(post("/api/groups").sessionAttr(CurrentUser.SESSION_KEY, 1L)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"name":"旅行","userCodes":[]}
                         """)).andExpect(status().isBadRequest());
         verifyNoInteractions(groups);
     }

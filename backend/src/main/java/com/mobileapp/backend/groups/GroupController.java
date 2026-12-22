@@ -3,6 +3,7 @@ package com.mobileapp.backend.groups;
 import java.util.List;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
@@ -23,7 +24,8 @@ public class GroupController {
     public record CreateRequest(
             @NotBlank(message = "グループ名を入力してください")
             @Size(max = 20, message = "グループ名は20文字以内で入力してください") String name,
-            @NotBlank(message = "相手のユーザーIDを入力してください") String userCode) {}
+            @NotEmpty(message = "招待する人を1人以上指定してください")
+            List<@NotBlank(message = "相手のユーザーIDを入力してください") String> userCodes) {}
 
     public record InviteRequest(@NotBlank(message = "相手のユーザーIDを入力してください") String userCode) {}
 
@@ -39,7 +41,7 @@ public class GroupController {
     @PostMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void create(@Valid @RequestBody CreateRequest request) {
-        groups.create(currentUser.id(), request.name(), request.userCode());
+        groups.create(currentUser.id(), request.name(), request.userCodes());
     }
 
     @PostMapping("/{id}/members")
