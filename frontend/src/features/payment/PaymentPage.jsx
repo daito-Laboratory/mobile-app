@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { formatYen } from '../../utils/format.js'
 import { MAX_TRANSFER_AMOUNT } from '../transfer/transferApi.js'
 import { createRequest } from './paymentApi.js'
+import PaymentLinkCreator from '../payment-link/PaymentLinkCreator.jsx'
 import './payment.css'
 
 export default function PaymentPage() {
@@ -81,6 +82,9 @@ export default function PaymentPage() {
         </article>
       )}
       {error && <p role="alert" className="error">{error}</p>}
+
+      {/* 相手のIDがわからないときは、リンクで請求する（請求リンク機能（加茂）の部品） */}
+      {step === 'input' && <PaymentLinkCreator />}
     </section>
   )
 }
