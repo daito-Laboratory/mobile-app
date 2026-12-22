@@ -80,6 +80,7 @@ erDiagram
 | `users` | 利用者。`id` は内部用、`user_code` は送金相手に伝える公開 ID |
 | `accounts` | 残高 |
 | `transfers` | 送金の記録。履歴画面にも使う |
+| `payment_requests` | 1対1の請求。transfer_id が空なら承認待ち、記録済みなら支払い済み |
 
 JPA はテーブルを作らない。Entity とテーブルが合わないと、バックエンドは起動時にエラーになる（`ddl-auto: validate`）。
 

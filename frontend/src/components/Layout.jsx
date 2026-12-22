@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 const tabs = [
   { to: '/', label: 'ホーム', end: true },
   { to: '/transfer', label: '送金' },
+  { to: '/payment', label: '請求' },
   { to: '/history', label: '履歴' },
   { to: '/settings', label: '設定' },
 ]

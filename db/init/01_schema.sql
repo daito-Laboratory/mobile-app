@@ -37,3 +37,15 @@ CREATE TABLE transfers (
 -- 履歴画面用（自分が送った / 受け取った送金を新しい順に取得）
 CREATE INDEX idx_transfers_sender_created   ON transfers (sender_id, created_at DESC);
 CREATE INDEX idx_transfers_receiver_created ON transfers (receiver_id, created_at DESC);
+
+CREATE TABLE payment_requests (
+    id BIGSERIAL PRIMARY KEY,                          -- 請求ID
+    requester_id BIGINT NOT NULL REFERENCES users(id), -- 請求者
+    payer_id BIGINT NOT NULL REFERENCES users(id),     -- 支払う人
+    amount BIGINT NOT NULL CHECK (amount BETWEEN 1 AND 100000), -- 請求額（円）
+    request_id UUID NOT NULL,                          -- 作成の重複防止
+    transfer_id BIGINT UNIQUE REFERENCES transfers(id), -- 未払いならNULL
+    UNIQUE (requester_id, request_id),
+    CHECK (requester_id <> payer_id)
+);
+CREATE INDEX idx_pending_requests ON payment_requests (payer_id, id DESC) WHERE transfer_id IS NULL;
