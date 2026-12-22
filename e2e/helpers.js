@@ -40,7 +40,7 @@ export async function shot(page, name, caption, { mask = [], style = '' } = {}) 
   fs.writeFileSync(path.join(SHOT_DIR, `${name}.txt`), caption)
 }
 
-/** 画面下のタブ（ホーム・送金・履歴・設定）。本文の中の同じ名前のリンクと区別するため */
+/** 画面下のタブ（ホーム・送金・請求・履歴）。本文の中の同じ名前のリンクと区別するため */
 export const tab = (page, name) => page.locator('.tab-bar').getByRole('link', { name, exact: true })
 
 /** ログイン画面から、ID とパスワードでログインする（ログインの結果は呼び出し側で確かめる）。 */
