@@ -148,8 +148,43 @@ docker compose down      # 停止
 - pgAdmin から DB に接続するときのホスト名は `db`
 - 初回起動時（DB が空のとき）に `db/init/` の SQL が自動で実行され、テーブルとデモ用データが作られる
 - デモユーザー（alice / bob / carol）のパスワードは3人とも `password123`。アプリを開くとログイン画面が出るので、これでログインする（新規登録もできる。設計は `docs/user-settings.md`）
-- DB を初期化したいときは `docker compose down -v`（データが消えます）
+- DB を初期化したいときは `docker compose down -v`（**手元の DB のデータがすべて消えます**。pgAdmin の設定も消えます）。統合や動作確認で作ったデータを残したいときは実行しない。データを残したまま DB の変更を取り込む方法は、下の「手元のデータを残したまま、DB の変更を取り込む」
 - VS Code でリポジトリを開くと推奨拡張機能の案内が出るので「インストール」を選ぶ
+
+### 手元のデータを残したまま、DB の変更を取り込む
+
+`db/init/` の SQL は、DB が**空のときしか実行されない**。そのため、誰かの PR が `db/init/` にテーブルや列を足しても、すでにデータの入っている手元の DB には、自動では入らない。足りないままだと、その機能の API がエラーになる（たとえば、送金の中で書き込むテーブルがないと、送金が失敗する）。`docker compose down -v` で作り直せば入るが、データは消える。データを残したいときは、**足された部分の SQL だけ**を流す。
+
+1. 念のため、バックアップを取る（`backup.sql` はコミットしない）：
+
+   ```bash
+   docker exec mobile-app-db pg_dump -U mobileapp mobileapp > backup.sql
+   ```
+
+2. PR の `db/init/01_schema.sql` の差分から、**足された部分だけ**を流す（`CREATE TABLE`・`CREATE INDEX`・`ALTER TABLE ... ADD COLUMN` など。足すだけの変更なら、今のデータには触らない）。
+   例：お知らせ機能（PR #23）が足す `notifications` テーブル（流す前に、PR の `db/init/01_schema.sql` の定義と同じか確認する）：
+
+   ```bash
+   docker exec -i mobile-app-db psql -U mobileapp -d mobileapp <<'SQL'
+   CREATE TABLE notifications (
+       id          BIGSERIAL   PRIMARY KEY,
+       user_id     BIGINT      NOT NULL REFERENCES users (id),
+       type        VARCHAR(30) NOT NULL DEFAULT 'TRANSFER_RECEIVED'
+                   CHECK (type IN ('TRANSFER_RECEIVED')),
+       transfer_id BIGINT      NOT NULL UNIQUE REFERENCES transfers (id),
+       read_at     TIMESTAMPTZ,
+       created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+   );
+   CREATE INDEX idx_notifications_user_created ON notifications (user_id, created_at DESC);
+   CREATE INDEX idx_notifications_user_unread  ON notifications (user_id) WHERE read_at IS NULL;
+   SQL
+   ```
+
+3. バックエンドを再起動して、起動ログに ERROR がないことを確認する。
+
+- ユーザー名・DB名は、`.env` の値に合わせる。
+- 列を `NOT NULL` で足す、列を消す、型を変える、といった変更は、足すだけでは済まない（既存の行にどんな値を入れるかを決める必要がある）。その PR を出した人に聞く。
+- デモ用データ（`02_seed.sql`）は、新しい DB にしか入らない。
 
 ### アプリの起動
 
