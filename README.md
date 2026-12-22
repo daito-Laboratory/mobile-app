@@ -94,7 +94,7 @@
 
 ## 技術スタック・構成
 
-全体の構成と理由は [docs/architecture.md](docs/architecture.md)、Claude 向けの決まりは [CLAUDE.md](CLAUDE.md) を参照。
+全体の構成と理由は [docs/architecture.md](docs/architecture.md)、AI ツール向けの決まりは [AGENTS.md](AGENTS.md) を参照。
 
 | 区分 | 技術 |
 | --- | --- |
@@ -211,6 +211,20 @@ PR を出したときと `main` に入ったときに、GitHub Actions（`.githu
 
 - ✗ になったら、PR 画面の「Details」から失敗した行を見て直し、同じブランチに push する（自動でやり直される）。
 - 「DB・バックエンドの起動確認」が落ちたら、`db/init/` の SQL とバックエンドのコードがずれていないか確認する（例：新しい列を `NOT NULL` で足したのに、デモデータに入れていない）。
+
+### AI ツールを使うとき
+
+決まりは `AGENTS.md`、手順書は `.agents/skills/` に1つだけ置き、どのツールでも同じものを使う。
+
+| ツール | 使い方 |
+| --- | --- |
+| Claude Code | リポジトリのフォルダで開けば自動で読む（`CLAUDE.md` と `.claude/skills/` は、上のファイルへの案内だけ） |
+| Codex（ChatGPT のコード用ツール） | リポジトリのフォルダで開けば自動で読む |
+| 通常のチャット（ChatGPT、Claude など） | 自動では読まないので、最初に `AGENTS.md` と `docs/architecture.md` を添付する。API や DB を変えるときは、該当する `SKILL.md` も添付する |
+
+- 決まりを変えるときは `AGENTS.md` を、手順を変えるときは `.agents/skills/` を編集する
+- 手順書の `name` か `description` を変えたら、`.claude/skills/` の同じ項目もそろえる
+- `.env` やパスワードは AI に渡さない
 
 ### 注意
 
