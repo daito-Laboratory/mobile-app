@@ -208,7 +208,7 @@ PR を出したときと `main` に入ったときに、GitHub Actions（`.githu
 | --- | --- | --- |
 | バックエンド（テスト） | Java 21 で全テストを実行 | `cd backend && ./mvnw test` |
 | フロントエンド（lint・ビルド） | `npm run lint` と `npm run build` | `cd frontend && npm ci && npm run lint && npm run build` |
-| DB・バックエンドの起動確認 | 空の DB に `db/init/*.sql` を流し、バックエンドを起動して、ログイン・新規登録・残高・履歴を呼ぶ | `docker compose down -v && docker compose up -d` のあと `set -a; . ./.env; set +a; bash .github/scripts/smoke-test.sh` |
+| DB・バックエンドの起動確認 | 空の DB に `db/init/*.sql` を流し、バックエンドを起動して、ログイン・新規登録・残高・履歴を呼ぶ | 空の DB が必要。`docker compose down -v && docker compose up -d`（**手元の DB のデータがすべて消える**）のあと `set -a; . ./.env; set +a; bash .github/scripts/smoke-test.sh` |
 
 - ✗ になったら、PR 画面の「Details」から失敗した行を見て直し、同じブランチに push する（自動でやり直される）。
 - 「DB・バックエンドの起動確認」が落ちたら、`db/init/` の SQL とバックエンドのコードがずれていないか確認する（例：新しい列を `NOT NULL` で足したのに、デモデータに入れていない）。
@@ -238,14 +238,15 @@ PR を出したときと `main` に入ったときに、GitHub Actions（`.githu
 **手元で動かす**（API と画面は自動で起動する。DB だけ先に起動しておく）：
 
 ```bash
-docker compose down -v && docker compose up -d          # 空の DB（テーブルとデモデータは自動で入る）
+docker compose up -d                                    # DB を起動（起動済みなら不要。テーブルとデモデータは、DB が空のときだけ自動で入る）
 cd e2e
 npm install && npx playwright install chromium          # 初回だけ
 npx playwright test                                     # 実行。撮った画面は e2e/screenshots/ に保存される
 npx playwright test --headed                            # ブラウザの動きを見ながら実行
 ```
 
-- テストは毎回、新しいユーザーを API で作ってから動かす。何度実行しても同じ結果になり、デモユーザーの残高も変わらない。
+- テストは毎回、新しいユーザーを API で作ってから動かす。何度実行しても同じ結果になり、デモユーザーの残高も変わらない。DB を作り直す（`down -v`）必要はない。
+- **統合などで使っているデータの入った DB に向けて動かさない。** テストが作るユーザー（`E2Eテスト`・`E2E受取` など）と送金が、実行のたびに増える（データを消しはしない）。テスト専用の空の DB が必要なときだけ、`docker compose down -v && docker compose up -d` で作り直す。**手元の DB のデータがすべて消える**ので、残したいデータがあるときは実行しない。
 - 画面の文言（ボタンの名前など）を変えると、テストが失敗することがある。意図した変更なら、`e2e/tests/` の文言を合わせる。
 - 画面を撮りたいところは、テストに `await shot(page, '17-xxx', '説明')` を足す（番号の順に PR に並ぶ）。
 - **毎回変わる値（日時・ランダムなID）は、灰色で隠して撮る**（`shot` の `mask`）。隠さないと、変更がなくても「変更あり」になってしまう。日時やIDが出る画面を撮るときは、`e2e/tests/login-transfer.spec.js` の例のように隠す。
