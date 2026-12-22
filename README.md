@@ -59,6 +59,7 @@
 | 履歴 | 送った・受け取った取引の一覧（相手・金額・日時） |
 | お知らせ | 送金を受け取るとお知らせ。ホームのベルに未読の件数、押すと一覧 |
 | 請求 | 相手のユーザーIDと金額を入れて請求。届いた人はホームで承認して払う |
+| グループ | 下部の「請求」→「グループ」で作成し、メンバーを招待・管理する（請求とはまだつながっていない） |
 | 請求リンク | 請求画面でリンク（`/pay/番号`）を作って送る。開いた人は（アカウントがなければ登録してから）そのまま払える。何人でも1人1回 |
 
 送金時のチェック：残高不足 / 存在しないID / 自分宛て / 二重送金
@@ -77,13 +78,14 @@
 | 履歴 | `frontend/src/pages/HistoryPage.jsx`、`pages/history/` | `transfer/`（TransferHistory〜） | [transfer.md](docs/transfer.md) |
 | お知らせ | `frontend/src/features/notification/` | `notification/` | [notification.md](docs/notification.md) |
 | 請求 | `frontend/src/features/payment/` | `payment/` | [payment-request.md](docs/payment-request.md) |
+| グループ | `frontend/src/features/groups/` | `groups/` | [groups.md](docs/groups.md) |
 | 請求リンク | `frontend/src/features/payment-link/` | `paymentlink/` | [payment-link.md](docs/payment-link.md) |
 
 ## 画面
 
 基本の8画面：ログイン / 新規登録 / ホーム（残高） / 送金 / 送金確認 / 送金完了 / 履歴 / 設定
 
-ほかに、残高・チャージ・使いすぎチェック・請求・請求リンクを開いた画面・お知らせ一覧（ホームのベルから開く）がある。
+ほかに、残高・チャージ・使いすぎチェック・請求・グループ・請求リンクを開いた画面・お知らせ一覧（ホームのベルから開く）がある。
 
 ## データベース
 
