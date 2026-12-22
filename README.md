@@ -143,7 +143,7 @@ docker compose down      # 停止
 
 - pgAdmin から DB に接続するときのホスト名は `db`
 - 初回起動時（DB が空のとき）に `db/init/` の SQL が自動で実行され、テーブルとデモ用データが作られる
-- デモユーザー（alice / bob / carol）のパスワードは3人とも `password123`
+- デモユーザー（alice / bob / carol）のパスワードは3人とも `password123`。アプリを開くとログイン画面が出るので、これでログインする（新規登録もできる。設計は `docs/user-settings.md`）
 - DB を初期化したいときは `docker compose down -v`（データが消えます）
 - VS Code でリポジトリを開くと推奨拡張機能の案内が出るので「インストール」を選ぶ
 

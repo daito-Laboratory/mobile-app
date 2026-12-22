@@ -1,20 +1,15 @@
 // バックエンドAPIを呼び出す共通関数
 // 開発中は vite.config.js の proxy により /api → http://localhost:8080 に転送される
+//
+// ログイン状態は Cookie（セッション）に持つ。同じ場所（localhost:5173）への通信なので、ブラウザが自動で送る。
 
-// 【仮】ログイン機能ができるまで、ログイン中ユーザーの ID（users.id）を X-User-Id ヘッダーで送る。
-// 別ユーザーで試すときはブラウザのコンソールで localStorage.setItem('userId', '2') など。
-// ログイン機能ができたら、ここをセッション/トークンの送信に置き換える。
-function currentUserId() {
-  return localStorage.getItem('userId') ?? '1'
-}
+// ログインが切れた（401）ときに送るイベント。components/RequireAuth.jsx がログイン画面に戻す。
+export const AUTH_EXPIRED_EVENT = 'auth:expired'
 
 async function request(method, path, body) {
-  const headers = { 'X-User-Id': currentUserId() }
-  if (body) headers['Content-Type'] = 'application/json'
-
   const res = await fetch(`/api${path}`, {
     method,
-    headers,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   })
 
@@ -23,7 +18,13 @@ async function request(method, path, body) {
     : null
 
   if (!res.ok) {
-    throw new Error(data?.message ?? `APIエラー (${res.status})`)
+    // ログイン・新規登録のエラー（IDやパスワードの間違い）は、その画面に出すので戻さない
+    if (res.status === 401 && !path.startsWith('/auth/')) {
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT))
+    }
+    const error = new Error(data?.message ?? `APIエラー (${res.status})`)
+    error.status = res.status
+    throw error
   }
   return data
 }

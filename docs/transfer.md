@@ -67,7 +67,7 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 
 ## 4. API
 
-ユーザーは `X-User-Id` ヘッダーで識別する（仮。残高機能と同じ `common/CurrentUser`）。
+ユーザーはログイン情報（Cookie のセッション）で識別する（残高機能と同じ `common/CurrentUser`）。
 
 ### GET /api/transfers/recipient?userCode=bob — 送金相手の確認
 
@@ -98,7 +98,7 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 | --- | --- | --- |
 | 400 | 入力なし・金額が範囲外 | `送金先のユーザーIDを入力してください` / `1回の送金は100,000円までです` など |
 | 400 | 自分宛て | `自分には送金できません` |
-| 401 | `X-User-Id` がない | `ログインしてください` |
+| 401 | ログインしていない（セッションがない） | `ログインしてください` |
 | 404 | 相手がいない | `ユーザーIDが見つかりません` |
 | 409 | 他人の `requestId` を使った | `この送金リクエストは使用できません` |
 | 422 | 残高不足 | `残高が不足しています` |
@@ -107,7 +107,7 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 
 ```
 [React] frontend/src/features/transfer/（TransferPage → TransferConfirmPage → TransferCompletePage）
-   │  features/transfer/transferApi.js → api/client.js（X-User-Id を付与）
+   │  features/transfer/transferApi.js → api/client.js（ログインの Cookie は自動で付く）
    ▼  /api/transfers...
 [Spring Boot] backend/src/main/java/com/mobileapp/backend/transfer/
    ├─ TransferController   … URL と入力チェック（TransferRequest）、同時再送時の結果返却
