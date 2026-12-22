@@ -9,6 +9,7 @@ import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
 import SignupPage from './pages/SignupPage.jsx'
+import NotificationsPage from './features/notification/NotificationsPage.jsx'
 import TransferCompletePage from './features/transfer/TransferCompletePage.jsx'
 import TransferConfirmPage from './features/transfer/TransferConfirmPage.jsx'
 import TransferPage from './features/transfer/TransferPage.jsx'
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="/payment" element={<PaymentPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
         </Route>
       </Route>
 

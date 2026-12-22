@@ -21,3 +21,12 @@ FROM (VALUES
 ) AS sample(sender_code, receiver_code, amount, sent_ago)
 JOIN users sender ON sender.user_code = sample.sender_code
 JOIN users receiver ON receiver.user_code = sample.receiver_code;
+
+-- デモ取引の受け取り通知（受け取った人へ1件ずつ）
+-- 12時間より前のものは既読、それより新しいものは未読にする（alice は未読1件・既読1件になる）
+INSERT INTO notifications (user_id, transfer_id, read_at, created_at)
+SELECT receiver_id,
+       id,
+       CASE WHEN created_at < CURRENT_TIMESTAMP - INTERVAL '12 hours' THEN created_at + INTERVAL '10 minutes' END,
+       created_at
+FROM transfers;
