@@ -131,7 +131,7 @@ test('新規登録するとユーザーIDが自動で発行され、そのIDで�
 
   // ログアウトして、発行されたIDでもう一度ログインできる
   page.once('dialog', (dialog) => dialog.accept())
-  await tab(page, '設定').click()
+  await page.getByRole('link', { name: '設定', exact: true }).click() // ホーム右上の歯車
   await page.getByRole('button', { name: 'ログアウト' }).click()
   await expect(page.getByText('ユーザーIDとパスワードでログイン')).toBeVisible()
   await login(page, userCode, 'password123')
