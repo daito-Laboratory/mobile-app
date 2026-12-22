@@ -1,0 +1,228 @@
+# 画面の E2E テスト（Playwright）
+# DB・API・画面をつないだ状態で、ブラウザを動かして「ログインして送金する」などを通しで試す。
+#
+# PR のときは、同じテストを「変更前（main）」と「変更後（この PR）」の両方で動かして、
+# 見た目が変わった画面だけを、変更前・変更後の2枚を並べて、PR のコメントに自動で貼る。
+# 変わらなかった画面は貼らない（件数だけ書く）。コメントは1つだけで、PR を更新するたびに更新される。
+#
+# 仕事は4つ。
+#   e2e     ：テストを動かす（変更後・変更前の2つ。PR のコードを実行するので、権限は読み取りだけ）
+#   compare ：変更前と変更後の画面を比べる（読み取りだけ）
+#   comment ：変わった画面を PR に貼る（書き込みの権限。PR のアプリやテストのコードは動かさず、画像を渡すだけ）
+
+name: E2E
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: 画面のE2Eテスト（${{ matrix.variant == 'before' && '変更前 main' || '変更後' }}）
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # PR のときは、変更後（after）と変更前（before）の両方。main に入ったときは変更後だけ
+        variant: ${{ fromJSON(github.event_name == 'pull_request' && '["after","before"]' || '["after"]') }}
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: mobileapp
+          POSTGRES_USER: mobileapp
+          POSTGRES_PASSWORD: mobileapp
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mobileapp -d mobileapp"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: mobileapp
+      POSTGRES_USER: mobileapp
+      POSTGRES_PASSWORD: mobileapp
+      # API の起動には、実行環境に入っている mvn を使う。
+      # ./mvnw は、実行のたびに Maven 本体をダウンロードするので、ネットワークの一時的な失敗で起動できないことがあった
+      E2E_BACKEND_COMMAND: mvn -B -q spring-boot:run
+    steps:
+      # PR を main に取り込んだ状態（github.sha）を取得する。変更後はこれ。
+      # 親を1つ前まで取得しておく（変更前で使う）
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+
+      # 変更前：同じコミットの「取り込み先の main」（1つ目の親）に切り替える。
+      # ※ PR の情報にある base.sha は使わない。PR を作ったときの main で、あとで main が進んでも更新されないため、
+      #    変更後（最新の main を取り込んだもの）と比べると、PR と関係のない違いまで出てしまう。
+      # テストだけは PR のものを使う（同じテストで、アプリだけを main のものにして比べるため）。
+      # main に e2e/ がまだない PR でも、PR のテストを main のアプリに対して動かせる
+      - name: 変更前：main の状態に切り替え、テストだけ PR のものにする
+        if: matrix.variant == 'before'
+        run: |
+          cp -r e2e "$RUNNER_TEMP/pr-e2e"
+          git checkout -q --detach HEAD^1
+          rm -rf e2e
+          cp -r "$RUNNER_TEMP/pr-e2e" e2e
+          git log -1 --format='変更前（main）: %h %s'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm ci
+        working-directory: e2e
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+
+      # 空の DB に、テーブルとデモデータを作る
+      - name: DB の初期化
+        run: |
+          command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          export PGPASSWORD="$POSTGRES_PASSWORD"
+          for f in db/init/*.sql; do
+            echo "$f"
+            psql -h "$DB_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+
+      # API（Spring Boot）と画面（Vite）は、Playwright が自動で起動する（e2e/playwright.config.js）。
+      # 変更前は、PR で足した機能がまだ main になくて失敗することがある。それは問題ではない（撮れた画面だけを使う）
+      - name: E2E テストの実行
+        run: npx playwright test ${{ matrix.variant == 'before' && '--retries=0' || '' }}
+        working-directory: e2e
+        continue-on-error: ${{ matrix.variant == 'before' }}
+
+      # 変更後だけ：テストが失敗したときの画面も集めて、結果を記録する（コメントが読む）
+      - name: 失敗した画面を集めて、結果を記録する
+        if: always() && matrix.variant == 'after'
+        working-directory: e2e
+        run: |
+          mkdir -p screenshots
+          n=0
+          while read -r f; do
+            n=$((n + 1))
+            cp "$f" "screenshots/failed-$n.png"
+            echo "失敗したときの画面（$(basename "$(dirname "$f")")）" > "screenshots/failed-$n.txt"
+          done < <(find test-results -name 'test-failed-*.png' 2>/dev/null | sort)
+          echo "${{ job.status }}" > screenshots/_result.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screenshots-${{ matrix.variant }}
+          path: e2e/screenshots
+          retention-days: 14
+          if-no-files-found: ignore
+      # 失敗の調査用（HTML のレポートと、やり直したときの記録）。変更後だけ
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.variant == 'after'
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  compare:
+    name: 変更前と変更後の画面を比べる（どの画面が変わったか）
+    needs: e2e
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm ci
+        working-directory: e2e
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-screenshots-after
+          path: shots/after
+        continue-on-error: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-screenshots-before
+          path: shots/before
+        continue-on-error: true
+      # 変更前の画面が1枚もないとき（変更前の実行が失敗した）は、比べない
+      - name: 画面を比べる
+        run: |
+          if ls shots/before/*.png >/dev/null 2>&1; then
+            node e2e/scripts/compare-screenshots.js shots/before shots/after shots/diff
+          else
+            echo "変更前の画面がないので、比べません"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e2e-compare
+          path: shots/diff
+          if-no-files-found: ignore
+
+  comment:
+    name: 変わった画面を PR に貼る
+    needs: [e2e, compare]
+    # PR のときだけ。このリポジトリのブランチから出した PR だけ（フォークの PR は書き込みの権限がない）。
+    # テストが失敗したときも貼る（失敗した画面を見られるように）。中止されたときは貼らない
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # 画像を専用ブランチ（e2e-screenshots）に保存する
+      pull-requests: write # PR にコメントする
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-screenshots-after
+          path: shots/after
+        continue-on-error: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-screenshots-before
+          path: shots/before
+        continue-on-error: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-compare
+          path: shots/diff
+        continue-on-error: true
+      - name: 変わった画面を PR に貼る
+        run: python3 .github/scripts/post_e2e_screenshots.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          AFTER_DIR: shots/after
+          BEFORE_DIR: shots/before
+          DIFF_DIR: shots/diff
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
