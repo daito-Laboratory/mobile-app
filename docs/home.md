@@ -1,0 +1,53 @@
+# ホーム機能 設計メモ
+
+担当：加茂
+
+| 置き場所 | パス |
+| --- | --- |
+| フロントエンド | `frontend/src/pages/HomePage.jsx`、`frontend/src/pages/home/`（部品）、`frontend/src/api/homeApi.js` |
+| バックエンド | `backend/src/main/java/com/mobileapp/backend/home/` |
+| テスト | `backend/src/test/java/com/mobileapp/backend/home/` |
+
+## 1. 画面
+
+| 部品 | ファイル | 内容 |
+| --- | --- | --- |
+| ホーム画面 | `pages/HomePage.jsx` | データを取ってきて、下の部品を並べる |
+| ヘッダー | `pages/home/HomeHeader.jsx` | 「〇〇 さん」と設定ボタン |
+| 残高 | `features/balance/BalanceCard.jsx` | 残高機能（山崎）の部品をそのまま使う |
+| かんたん送金 | `pages/home/QuickSend.jsx` | 金額と相手を選んで送金確認画面へ |
+| 金額選択 | `pages/home/AmountSelect.jsx` | 残高を超える金額は選べない |
+| 相手一覧 | `pages/home/PartnerList.jsx` | よく取引する相手（1人だけ選べる） |
+
+かんたん送金は `/transfer/confirm` に `{ receiverUserCode, receiverDisplayName, amount }` を渡す（`docs/transfer.md`）。
+
+## 2. API
+
+### GET /api/home — ホーム画面の内容
+
+```json
+200 OK
+{
+  "user": { "userCode": "alice", "displayName": "Alice" },
+  "frequentPartners": [
+    { "userCode": "bob", "displayName": "Bob", "transferCount": 3 }
+  ]
+}
+```
+
+- `frequentPartners`：自分と送金した回数（送った + 受け取った、`COMPLETED` のみ）が多い順。同じ回数なら最近取引した順。最大5人
+- 残高は残高機能の `GET /api/balance` を使うので、ここには入れない
+- 内部の `users.id` は返さない
+
+| ステータス | 場面 | message |
+| --- | --- | --- |
+| 401 | `X-User-Id` がない | `ログインしてください` |
+| 404 | ユーザーがいない | `ユーザーが見つかりません` |
+
+## 3. アーキテクチャ
+
+```
+HomeController   … URL
+HomeService      … 自分の情報（user/UserService）と、よく取引する相手をまとめる
+HomeRepository   … transfers と users を相手ごとに数える（SQL）
+```

@@ -76,6 +76,9 @@
 | --- | --- | --- | --- | --- |
 | 残高 | 山崎 | `frontend/src/features/balance/` | `backend/src/main/java/com/mobileapp/backend/balance/` | `docs/balance.md` |
 | 送金 | 植木 | `frontend/src/features/transfer/` | `backend/src/main/java/com/mobileapp/backend/transfer/` | `docs/transfer.md` |
+| 履歴 | 小林 | `frontend/src/pages/HistoryPage.jsx`、`pages/history/` | `backend/src/main/java/com/mobileapp/backend/transfer/`（TransferHistory〜） | `docs/transfer.md` |
+| ユーザー設定 | 岩城 | `frontend/src/pages/`（Login・Signup・Settings） | `backend/src/main/java/com/mobileapp/backend/user/` | `docs/user.md` |
+| ホーム | 加茂 | `frontend/src/pages/HomePage.jsx`、`pages/home/` | `backend/src/main/java/com/mobileapp/backend/home/` | `docs/home.md` |
 
 ## 画面
 
@@ -104,9 +107,10 @@ mobile-app/
 ├── backend/             # Spring Boot 4 / Java 21
 │   └── src/main/java/com/mobileapp/backend/
 │       ├── common/      #   共通処理（動作確認用 /api/health など）
-│       ├── user/        #   ユーザー設定（作成予定）
-│       ├── account/     #   残高（作成予定）
-│       └── transfer/    #   送金
+│       ├── user/        #   ユーザー設定
+│       ├── balance/     #   残高
+│       ├── transfer/    #   送金・履歴
+│       └── home/        #   ホーム
 ├── db/init/             # テーブル定義・デモデータ（DB 初回起動時に自動実行）
 ├── .vscode/             # VS Code 推奨拡張・共通設定
 ├── docker-compose.yml   # PostgreSQL / pgAdmin

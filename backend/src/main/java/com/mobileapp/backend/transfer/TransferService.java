@@ -9,7 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.mobileapp.backend.balance.BalanceService;
-import com.mobileapp.backend.transfer.UserLookup.Recipient;
+import com.mobileapp.backend.user.User;
+import com.mobileapp.backend.user.UserService;
 
 /**
  * 送金の業務ロジック。仕様は docs/transfer.md を参照。
@@ -25,17 +26,17 @@ public class TransferService {
 
     private final BalanceService balanceService;
     private final TransferRepository transferRepository;
-    private final UserLookup userLookup;
+    private final UserService userService;
 
     public TransferService(BalanceService balanceService, TransferRepository transferRepository,
-            UserLookup userLookup) {
+            UserService userService) {
         this.balanceService = balanceService;
         this.transferRepository = transferRepository;
-        this.userLookup = userLookup;
+        this.userService = userService;
     }
 
     /** 送金結果（画面の完了表示に使う）。balance は送金後の自分の残高。 */
-    public record TransferResult(Transfer transfer, Recipient receiver, long balance) {
+    public record TransferResult(Transfer transfer, User receiver, long balance) {
     }
 
     /**
@@ -43,11 +44,9 @@ public class TransferService {
      * 送金画面で「次へ」を押したときと、送金実行時の両方で使う。
      */
     @Transactional(readOnly = true)
-    public Recipient findRecipient(long senderId, String userCode) {
-        String code = userCode == null ? "" : userCode.trim();
-        Recipient recipient = userLookup.findByUserCode(code)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ユーザーIDが見つかりません"));
-        if (recipient.id() == senderId) {
+    public User findRecipient(long senderId, String userCode) {
+        User recipient = userService.getUserByCode(userCode);
+        if (recipient.getId() == senderId) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "自分には送金できません");
         }
         return recipient;
@@ -72,20 +71,20 @@ public class TransferService {
         if (amount > MAX_TRANSFER_AMOUNT) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "1回の送金は100,000円までです");
         }
-        Recipient receiver = findRecipient(senderId, receiverUserCode);
+        User receiver = findRecipient(senderId, receiverUserCode);
 
         // 2人が同時にお互いへ送金してもデッドロックしないよう、口座はユーザーIDの小さい順に更新する。
         // 残高不足なら withdraw が 422 を投げ、先に入金していても全体が取り消される。
-        if (senderId < receiver.id()) {
+        if (senderId < receiver.getId()) {
             balanceService.withdraw(senderId, amount);
-            balanceService.deposit(receiver.id(), amount);
+            balanceService.deposit(receiver.getId(), amount);
         } else {
-            balanceService.deposit(receiver.id(), amount);
+            balanceService.deposit(receiver.getId(), amount);
             balanceService.withdraw(senderId, amount);
         }
 
         // 同じ requestId の送金が同時に来た場合は、ここで UNIQUE 制約違反になり全体が取り消される
-        Transfer saved = transferRepository.saveAndFlush(new Transfer(senderId, receiver.id(), amount, requestId));
+        Transfer saved = transferRepository.saveAndFlush(new Transfer(senderId, receiver.getId(), amount, requestId));
         return new TransferResult(saved, receiver, balanceService.getAccount(senderId).getBalance());
     }
 
@@ -103,8 +102,7 @@ public class TransferService {
         if (transfer.getSenderId() != senderId) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "この送金リクエストは使用できません");
         }
-        Recipient receiver = userLookup.findById(transfer.getReceiverId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ユーザーIDが見つかりません"));
+        User receiver = userService.getUser(transfer.getReceiverId());
         return Optional.of(new TransferResult(transfer, receiver, balanceService.getAccount(senderId).getBalance()));
     }
 }

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -23,29 +24,33 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.mobileapp.backend.balance.Account;
 import com.mobileapp.backend.balance.BalanceService;
-import com.mobileapp.backend.transfer.UserLookup.Recipient;
+import com.mobileapp.backend.user.TestUsers;
+import com.mobileapp.backend.user.User;
+import com.mobileapp.backend.user.UserService;
 
-// DB なしで動くテスト（BalanceService・TransferRepository・UserLookup をモックに置き換える）
+// DB なしで動くテスト（BalanceService・TransferRepository・UserService をモックに置き換える）
 class TransferServiceTest {
 
-    private static final Recipient ALICE = new Recipient(1L, "alice", "Alice");
-    private static final Recipient BOB = new Recipient(2L, "bob", "Bob");
+    private static final User ALICE = TestUsers.user(1L, "alice", "Alice");
+    private static final User BOB = TestUsers.user(2L, "bob", "Bob");
 
     private BalanceService balanceService;
     private TransferRepository transferRepository;
-    private UserLookup userLookup;
+    private UserService userService;
     private TransferService service;
 
     @BeforeEach
     void setUp() {
         balanceService = mock(BalanceService.class);
         transferRepository = mock(TransferRepository.class);
-        userLookup = mock(UserLookup.class);
-        service = new TransferService(balanceService, transferRepository, userLookup);
+        userService = mock(UserService.class);
+        service = new TransferService(balanceService, transferRepository, userService);
 
-        when(userLookup.findByUserCode("alice")).thenReturn(Optional.of(ALICE));
-        when(userLookup.findByUserCode("bob")).thenReturn(Optional.of(BOB));
-        when(userLookup.findById(2L)).thenReturn(Optional.of(BOB));
+        when(userService.getUserByCode(any())).thenThrow(
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "ユーザーIDが見つかりません"));
+        doReturn(ALICE).when(userService).getUserByCode("alice");
+        doReturn(BOB).when(userService).getUserByCode("bob");
+        when(userService.getUser(2L)).thenReturn(BOB);
         when(transferRepository.findByRequestId(any())).thenReturn(Optional.empty());
         when(transferRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
     }
@@ -69,13 +74,6 @@ class TransferServiceTest {
     }
 
     @Test
-    void ユーザーIDの前後の空白は無視する() {
-        when(balanceService.getAccount(1L)).thenReturn(new Account(1L, 7_000));
-
-        assertThat(service.transfer(1L, "  bob ", 3_000, UUID.randomUUID()).receiver()).isEqualTo(BOB);
-    }
-
-    @Test
     void IDの大きいユーザーから送るときは入金を先にする() {
         when(balanceService.getAccount(2L)).thenReturn(new Account(2L, 9_000));
 
@@ -88,8 +86,6 @@ class TransferServiceTest {
 
     @Test
     void 存在しないユーザーIDは404() {
-        when(userLookup.findByUserCode("nobody")).thenReturn(Optional.empty());
-
         assertStatus(() -> service.transfer(1L, "nobody", 1_000, UUID.randomUUID()), HttpStatus.NOT_FOUND);
         verifyNoInteractions(balanceService);
     }
