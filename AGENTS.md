@@ -39,6 +39,7 @@ Windows では `./mvnw` の代わりに `mvnw.cmd` を使う。
 
 - `main` に直接 push しない。ブランチ（`feature/`、`fix/`、`docs/`）を切って PR を出す。
 - 変えた側のチェックを通してから PR を出す（バックエンドは `./mvnw test`、画面は `npm run lint` と `npm run build`）。
+- PR を出すと自動チェック（CI）が動く。✗ のものがあるうちは `main` にマージしない（見方と手元での実行方法は `README.md` の「自動チェック（CI）」）。
 - 仕様を変えたら、同じ PR で `docs/` も直す。
 - 公開リポジトリなので、`.env`、パスワード、個人情報をコミットしない。
 - 決まっていないこと（`docs/architecture.md` の【チームで記入】）は推測で決めず、確認する。

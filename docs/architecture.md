@@ -30,6 +30,7 @@ flowchart LR
 | DB アクセス | Spring Data JPA、一部は SQL（`JdbcTemplate`） | 【チームで記入】使い分けの基準も |
 | ログイン | Cookie のセッション。パスワードは BCrypt でハッシュ化 | 【チームで記入】 |
 | DB の起動 | Docker Compose | 【チームで記入】 |
+| 自動チェック | GitHub Actions（PR と main で、テスト・lint・ビルド・DB の起動確認。`.github/workflows/ci.yml`） | 【チームで記入】 |
 
 ## 3. フォルダと役割
 
