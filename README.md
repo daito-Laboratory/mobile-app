@@ -57,6 +57,7 @@
 | 残高 | 残高表示（ホーム画面）、チャージ（仮想残高を追加） |
 | 送金 | 相手のユーザーIDと金額を入力 → 確認 → 完了 |
 | 履歴 | 送った・受け取った取引の一覧（相手・金額・日時） |
+| お知らせ | 送金を受け取るとお知らせ。ホームのベルに未読の件数、押すと一覧 |
 
 送金時のチェック：残高不足 / 存在しないID / 自分宛て / 二重送金
 
@@ -67,7 +68,7 @@
 | 加茂 | ホーム |
 | 岩城 | ユーザー設定 |
 | 山崎 | 残高 |
-| 植木 | 送金 |
+| 植木 | 送金、お知らせ |
 | 小林 | 履歴 |
 
 各担当のコードの置き場所（担当が決まったものから追記）
@@ -76,6 +77,7 @@
 | --- | --- | --- | --- | --- |
 | 残高 | 山崎 | `frontend/src/features/balance/` | `backend/src/main/java/com/mobileapp/backend/balance/` | `docs/balance.md` |
 | 送金 | 植木 | `frontend/src/features/transfer/` | `backend/src/main/java/com/mobileapp/backend/transfer/` | `docs/transfer.md` |
+| お知らせ | 植木 | `frontend/src/features/notification/` | `backend/src/main/java/com/mobileapp/backend/notification/` | `docs/notification.md` |
 | 履歴 | 小林 | `frontend/src/pages/HistoryPage.jsx`、`pages/history/` | `backend/src/main/java/com/mobileapp/backend/transfer/`（TransferHistory〜） | `docs/transfer.md` |
 | ユーザー設定 | 岩城 | `frontend/src/pages/`（Login・Signup・Settings） | `backend/src/main/java/com/mobileapp/backend/user/` | `docs/user-settings.md` |
 | ホーム | 加茂 | `frontend/src/pages/HomePage.jsx`、`pages/home/` | `backend/src/main/java/com/mobileapp/backend/home/` | `docs/home.md` |
@@ -84,6 +86,8 @@
 
 全8画面：ログイン / 新規登録 / ホーム（残高） / 送金 / 送金確認 / 送金完了 / 履歴 / 設定
 
+ほかに、残高・チャージ・お知らせ一覧（ホームのベルから開く）の画面がある。
+
 ## データベース
 
 | テーブル | 主な項目 |
@@ -91,6 +95,7 @@
 | ユーザー | ユーザーID（自動で発行）、表示名、パスワード（ハッシュ化して保存）、登録日時・更新日時 |
 | 残高 | ユーザーID、金額 |
 | 取引 | 送り手、受け手、金額、日時 |
+| お知らせ | 受け取る人、もとになった送金、既読にした日時 |
 
 ## 技術スタック・構成
 
@@ -207,7 +212,7 @@ PR を出したときと `main` に入ったときに、GitHub Actions（`.githu
 | --- | --- | --- |
 | バックエンド（テスト） | Java 21 で全テストを実行 | `cd backend && ./mvnw test` |
 | フロントエンド（lint・ビルド） | `npm run lint` と `npm run build` | `cd frontend && npm ci && npm run lint && npm run build` |
-| DB・バックエンドの起動確認 | 空の DB に `db/init/*.sql` を流し、バックエンドを起動して、ログイン・新規登録・残高・履歴を呼ぶ | `docker compose down -v && docker compose up -d` のあと `set -a; . ./.env; set +a; bash .github/scripts/smoke-test.sh` |
+| DB・バックエンドの起動確認 | 空の DB に `db/init/*.sql` を流し、バックエンドを起動して、ログイン・新規登録・残高・履歴・お知らせを呼ぶ | `docker compose down -v && docker compose up -d` のあと `set -a; . ./.env; set +a; bash .github/scripts/smoke-test.sh` |
 
 - ✗ になったら、PR 画面の「Details」から失敗した行を見て直し、同じブランチに push する（自動でやり直される）。
 - 「DB・バックエンドの起動確認」が落ちたら、`db/init/` の SQL とバックエンドのコードがずれていないか確認する（例：新しい列を `NOT NULL` で足したのに、デモデータに入れていない）。

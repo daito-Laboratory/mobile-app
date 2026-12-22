@@ -37,3 +37,19 @@ CREATE TABLE transfers (
 -- 履歴画面用（自分が送った / 受け取った送金を新しい順に取得）
 CREATE INDEX idx_transfers_sender_created   ON transfers (sender_id, created_at DESC);
 CREATE INDEX idx_transfers_receiver_created ON transfers (receiver_id, created_at DESC);
+
+-- お知らせ（今は「送金を受け取った」の1種類だけ。1回の送金につき、受け取った人へ1件）
+CREATE TABLE notifications (
+    id          BIGSERIAL   PRIMARY KEY,
+    user_id     BIGINT      NOT NULL REFERENCES users (id),              -- お知らせを受け取る人
+    type        VARCHAR(30) NOT NULL DEFAULT 'TRANSFER_RECEIVED'
+                CHECK (type IN ('TRANSFER_RECEIVED')),                   -- 種類（増やすときは CHECK にも足す）
+    transfer_id BIGINT      NOT NULL UNIQUE REFERENCES transfers (id),   -- 元になった送金（同じ送金で2件作らない）
+    read_at     TIMESTAMPTZ,                                             -- 既読にした日時（未読は NULL）
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- お知らせ一覧用（自分宛てを新しい順に取得）
+CREATE INDEX idx_notifications_user_created ON notifications (user_id, created_at DESC);
+-- 未読数のバッジ用（未読の行だけを索引にする）
+CREATE INDEX idx_notifications_user_unread  ON notifications (user_id) WHERE read_at IS NULL;

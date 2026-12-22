@@ -8,11 +8,12 @@ import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
 import SignupPage from './pages/SignupPage.jsx'
+import NotificationsPage from './features/notification/NotificationsPage.jsx'
 import TransferCompletePage from './features/transfer/TransferCompletePage.jsx'
 import TransferConfirmPage from './features/transfer/TransferConfirmPage.jsx'
 import TransferPage from './features/transfer/TransferPage.jsx'
 
-// 画面とURLの対応表（全8画面 + 残高・チャージ）
+// 画面とURLの対応表（全8画面 + 残高・チャージ・お知らせ）
 export default function App() {
   return (
     <Routes>
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="/transfer/complete" element={<TransferCompletePage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
         </Route>
       </Route>
 

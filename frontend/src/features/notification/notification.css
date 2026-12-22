@@ -1,0 +1,81 @@
+/* お知らせ（担当: 植木） */
+
+/* ホーム右上のベル（設定ボタンと同じ大きさ） */
+.notification-bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--color-text);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.notification-bell:hover {
+  background: var(--color-bg);
+  color: var(--color-primary);
+}
+
+/* 未読の件数 */
+.notification-badge {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 2px solid #fff;
+  border-radius: 9px;
+  background: #d92d20;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  box-sizing: content-box;
+  transform: translateX(25%);
+}
+
+/* 一覧 */
+.notification-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notification-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* 開く前に未読だったもの */
+.notification-item.unread {
+  background: #f0f9f5;
+}
+
+.notification-new {
+  align-self: flex-start;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.notification-text {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.notification-date {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}

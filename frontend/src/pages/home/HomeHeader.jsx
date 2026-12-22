@@ -1,13 +1,17 @@
 import { Link } from 'react-router-dom'
+import NotificationBell from '../../features/notification/NotificationBell.jsx'
 
-// ホームの上部（「〇〇 さん」と設定ボタン）
+// ホームの上部（「〇〇 さん」と、お知らせ・設定ボタン）
 export default function HomeHeader({ displayName }) {
   return (
     <header className="home-header">
       <p className="home-greeting">{displayName} さん</p>
-      <Link to="/settings" className="home-settings" aria-label="設定">
-        <SettingsIcon />
-      </Link>
+      <div className="home-header-actions">
+        <NotificationBell />
+        <Link to="/settings" className="home-settings" aria-label="設定">
+          <SettingsIcon />
+        </Link>
+      </div>
     </header>
   )
 }
