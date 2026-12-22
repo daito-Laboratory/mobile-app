@@ -1,9 +1,10 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { HistoryIcon, HomeIcon, SendIcon, SettingsIcon } from './TabIcons.jsx'
+import { HistoryIcon, HomeIcon, RequestIcon, SendIcon, SettingsIcon } from './TabIcons.jsx'
 
 const tabs = [
   { to: '/', label: 'ホーム', icon: HomeIcon, end: true },
   { to: '/transfer', label: '送金', icon: SendIcon },
+  { to: '/payment', label: '請求', icon: RequestIcon },
   { to: '/history', label: '履歴', icon: HistoryIcon },
   { to: '/settings', label: '設定', icon: SettingsIcon },
 ]

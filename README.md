@@ -208,7 +208,8 @@ npm run dev
 3. いつもどおりバックエンドを起動する（`./mvnw spring-boot:run`、Windows は `mvnw.cmd spring-boot:run`）。`.env.neon` があれば、自動でクラウドの DB につながる
 4. 手元の DB に戻すときは、`.env.neon` の名前を変えるか消して、バックエンドを起動し直す
 
-- 共通の DB はみんなのデータが入っている。`docker compose down -v` のようには作り直さない。テーブルを変える PR をマージしたら、DB の担当者が反映するまで待つ
+- 共通の DB はみんなのデータが入っている。`docker compose down -v` のようには作り直さない
+- テーブルの変更は、マイグレーション（`db/migrations/`）が `main` に入ると自動で共通の DB に反映される（`.github/workflows/migrate.yml`。結果は「Actions」タブの「共通 DB へのマイグレーション」）。接続情報は、リポジトリの Settings → Secrets and variables → Actions の `NEON_DATABASE_URL`（Neon の connection string）に登録しておく（登録できるのはリポジトリの管理者）
 - 試すときは各自が新規登録した自分のユーザーを使うと、ほかの人の確認とぶつかりにくい
 - しばらく使わないと DB が休止し、次の最初の1回だけ1秒ほど遅くなる
 - 画面の E2E テスト（Playwright）を手元で動かすときは、先に `.env.neon` の名前を変える。置いたままだと共通の DB でテストが動き、テスト用のユーザーや送金が入る（起動確認スクリプト `smoke-test.sh` は手元の DB を指定して動くので影響しない）
@@ -247,8 +248,11 @@ PR を出したときと `main` に入ったときに、GitHub Actions（`.githu
 | バックエンド（テスト） | Java 21 で全テストを実行 | `cd backend && ./mvnw test` |
 | フロントエンド（lint・ビルド） | `npm run lint` と `npm run build` | `cd frontend && npm ci && npm run lint && npm run build` |
 | DB・バックエンドの起動確認 | 空の DB に `db/init/*.sql` を流し、バックエンドを起動して、ログイン・新規登録・残高・履歴・お知らせを呼ぶ | `docker compose down -v && docker compose up -d` のあと `set -a; . ./.env; set +a; bash .github/scripts/smoke-test.sh` |
+| マイグレーションの確認 | `db/migrations/` を流した結果が `db/init/01_schema.sql` と同じか。`main` にあるマイグレーションを書き換えていないか | `BASE_REF=origin/main bash .github/scripts/check-migrations.sh`（Docker だけで動く） |
 
 - ✗ になったら、PR 画面の「Details」から失敗した行を見て直し、同じブランチに push する（自動でやり直される）。
+- 「マイグレーションの確認」が落ちたら、`01_schema.sql` とマイグレーションの片方だけを直していないか確認する（手順は `.agents/skills/change-db/SKILL.md`）。
+- `main` に入ると、別のワークフロー「共通 DB へのマイグレーション」（`.github/workflows/migrate.yml`）が、まだ流していないマイグレーションを共通の DB に流す。
 - 「DB・バックエンドの起動確認」が落ちたら、`db/init/` の SQL とバックエンドのコードがずれていないか確認する（例：新しい列を `NOT NULL` で足したのに、デモデータに入れていない）。
 
 ### 画面の E2E テスト（Playwright）

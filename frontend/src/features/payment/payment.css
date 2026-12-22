@@ -1,0 +1,25 @@
+.payment,
+.payment form,
+.payment article {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.payment form,
+.payment article {
+  background: white;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.payment h2,
+.payment p {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.payment strong {
+  font-size: 1.5rem;
+}

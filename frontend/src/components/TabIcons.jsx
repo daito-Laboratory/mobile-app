@@ -36,6 +36,16 @@ export function SendIcon() {
   )
 }
 
+// 請求（請求書の形）
+export function RequestIcon() {
+  return (
+    <Icon>
+      <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
+      <path d="M9 8h6M9 12h6" />
+    </Icon>
+  )
+}
+
 export function HistoryIcon() {
   return (
     <Icon>
