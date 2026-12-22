@@ -2,21 +2,21 @@
 
 個人間で手軽に送金できるモバイルアプリ。
 
-**進捗確認**：[PR 一覧](https://github.com/daito-Laboratory/mobile-app/pulls)（誰が何を出し、レビュー・マージがどこまで進んだか）
+## デモで伝えること
 
-## チームの反省（12/21）
+**旅行のお金を、気まずくならずに精算できるアプリ**
 
-- レビュアーに設定（あいている人が見る）
-- アカウントを作成する
-- 担当を分けて作っていく
-- 送金に方向性を持っていくのかどうか
-- どこにこだわっていくのか
-- GitHub Actions などを実行し、開発の流れを理解する
+| | 伝えること | 要点 | 今の状態 |
+| --- | --- | --- | --- |
+| ストーリー1 | いろんな人からの請求を、一度に精算 | バラバラの請求を、まとめて1回で計算 | 請求と支払いはできる。**差額の自動計算はこれから** |
+| ストーリー2 | 金欠が、ひと目でわかる | お金のピンチを、色で楽しく共有 | 自分のアイコンの色は変わる。**友だちの画面に見せるのはこれから** |
+
+話す順番、画面の操作、事前の準備は **[デモの進め方](docs/demo.md)** にまとめている。
 
 ## 目次
 
 1. [概要](#概要)
-2. [機能・担当](#機能)
+2. [機能](#機能)
 3. [画面](#画面)
 4. [データベース](#データベース)
 5. [技術スタック・構成](#技術スタック構成)
@@ -24,20 +24,6 @@
 7. [開発の進め方](#開発の進め方)
 
 ## 概要
-
-## メモ
-- ホーム画面
-  - ボトムナビの機能を決めたい
-  - デザインの統一(色、ボタンの形等)
-      
-- 送金；下にユーザのホバーが出てくるようにする
-
-- お知らせ機能の追加
-  - 〇〇に送金されたなど
-
-
-
-
 
 ### 解決したい課題
 
@@ -52,14 +38,15 @@
 ### ユーザーストーリー
 
 - **ターゲット**：学生
-- **場面**：飲み会のあとの割り勘
+- **場面**：友だちとの旅行で、何人かが別々に立て替えたお金の精算
 
-| 困りごと | 解決策 | 担当 |
-| --- | --- | --- |
-| 相手がアプリを持っていないと、新規登録してもらうのが面倒 | **請求リンク**を送る。受け取った人の新規登録はシンプルにする | 加茂（請求リンク） |
-| 機能が多すぎると使いづらい | 機能をしぼって**シンプル**にする | 全員 |
-| つい使いすぎてしまう | 使える金額に**制限**をかける | 山崎（使いすぎ） |
-| 割り勘のお金を集める | **請求機能**：自動で請求し、払っていない人に**リマインド**する | 小林（請求）・岩城（リマインド） |
+| 困りごと | 解決策 |
+| --- | --- |
+| 立て替えた人が何人もいて、誰が誰にいくら払うのか分かりにくい | **請求**をアプリで送り、届いた請求はホームで承認すれば払える。差額をまとめる計算はこれから作る |
+| 相手がアプリを持っていないと、新規登録してもらうのが面倒 | **請求リンク**を送る。受け取った人の新規登録はシンプルにする |
+| つい使いすぎてしまう | 自分で決めた**上限**に近づくと、アイコンの色で知らせる |
+| 払い忘れる人がいる | 払っていない人への**リマインド**（これから作る） |
+| 機能が多すぎると使いづらい | 機能をしぼって**シンプル**にする |
 
 ## 機能
 
@@ -71,38 +58,32 @@
 | 送金 | 相手のユーザーIDと金額を入力 → 確認 → 完了 |
 | 履歴 | 送った・受け取った取引の一覧（相手・金額・日時） |
 | お知らせ | 送金を受け取るとお知らせ。ホームのベルに未読の件数、押すと一覧 |
+| 請求 | 相手のユーザーIDと金額を入れて請求。届いた人はホームで承認して払う |
 | 請求リンク | 請求画面でリンク（`/pay/番号`）を作って送る。開いた人は（アカウントがなければ登録してから）そのまま払える。何人でも1人1回 |
 
 送金時のチェック：残高不足 / 存在しないID / 自分宛て / 二重送金
 
-### 担当
+### コードの置き場所
 
-| 担当 | 新しい担当 | 機能 |
-| --- | --- | --- |
-| 加茂 | 請求リンク | ホーム |
-| 岩城 | リマインド | ユーザー設定 |
-| 山崎 | 使いすぎ | 残高 |
-| 植木 | DB | 送金、お知らせ |
-| 小林 | 請求 | 履歴 |
+バックエンドは `backend/src/main/java/com/mobileapp/backend/` の下のフォルダ。
 
-各担当のコードの置き場所（担当が決まったものから追記）
-
-| 機能 | 担当 | フロントエンド | バックエンド | 仕様 |
-| --- | --- | --- | --- | --- |
-| 残高 | 山崎 | `frontend/src/features/balance/` | `backend/src/main/java/com/mobileapp/backend/balance/` | `docs/balance.md` |
-| 使いすぎ | 山崎 | `frontend/src/features/budget/` | `backend/src/main/java/com/mobileapp/backend/budget/` | `docs/budget.md` |
-| 送金 | 植木 | `frontend/src/features/transfer/` | `backend/src/main/java/com/mobileapp/backend/transfer/` | `docs/transfer.md` |
-| お知らせ | 植木 | `frontend/src/features/notification/` | `backend/src/main/java/com/mobileapp/backend/notification/` | `docs/notification.md` |
-| 履歴 | 小林 | `frontend/src/pages/HistoryPage.jsx`、`pages/history/` | `backend/src/main/java/com/mobileapp/backend/transfer/`（TransferHistory〜） | `docs/transfer.md` |
-| ユーザー設定 | 岩城 | `frontend/src/pages/`（Login・Signup・Settings） | `backend/src/main/java/com/mobileapp/backend/user/` | `docs/user-settings.md` |
-| ホーム | 加茂 | `frontend/src/pages/HomePage.jsx`、`pages/home/` | `backend/src/main/java/com/mobileapp/backend/home/` | `docs/home.md` |
-| 請求リンク | 加茂 | `frontend/src/features/payment-link/` | `backend/src/main/java/com/mobileapp/backend/paymentlink/` | `docs/payment-link.md` |
+| 機能 | フロントエンド | バックエンド | 仕様 |
+| --- | --- | --- | --- |
+| ホーム | `frontend/src/pages/HomePage.jsx`、`pages/home/` | `home/` | [home.md](docs/home.md) |
+| ユーザー設定 | `frontend/src/pages/`（Login・Signup・Settings） | `user/` | [user-settings.md](docs/user-settings.md) |
+| 残高 | `frontend/src/features/balance/` | `balance/` | [balance.md](docs/balance.md) |
+| 使いすぎ | `frontend/src/features/budget/` | `budget/` | [budget.md](docs/budget.md) |
+| 送金 | `frontend/src/features/transfer/` | `transfer/` | [transfer.md](docs/transfer.md) |
+| 履歴 | `frontend/src/pages/HistoryPage.jsx`、`pages/history/` | `transfer/`（TransferHistory〜） | [transfer.md](docs/transfer.md) |
+| お知らせ | `frontend/src/features/notification/` | `notification/` | [notification.md](docs/notification.md) |
+| 請求 | `frontend/src/features/payment/` | `payment/` | [payment-request.md](docs/payment-request.md) |
+| 請求リンク | `frontend/src/features/payment-link/` | `paymentlink/` | [payment-link.md](docs/payment-link.md) |
 
 ## 画面
 
-全8画面：ログイン / 新規登録 / ホーム（残高） / 送金 / 送金確認 / 送金完了 / 履歴 / 設定
+基本の8画面：ログイン / 新規登録 / ホーム（残高） / 送金 / 送金確認 / 送金完了 / 履歴 / 設定
 
-ほかに、残高・チャージ・お知らせ一覧（ホームのベルから開く）の画面がある。
+ほかに、残高・チャージ・使いすぎチェック・請求・請求リンクを開いた画面・お知らせ一覧（ホームのベルから開く）がある。
 
 ## データベース
 
@@ -218,7 +199,7 @@ npm run dev
 
 ## 開発の進め方
 
-- 期間 4日・5人、アジャイル形式で進める
+- 進み具合は [PR 一覧](https://github.com/daito-Laboratory/mobile-app/pulls) で確認する
 - `main` は常に動く状態を保つ。作業はブランチを切って行う
 
 ### ブランチ → PR → マージ

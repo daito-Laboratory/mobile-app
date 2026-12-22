@@ -3,7 +3,7 @@
 アプリ全体の構成と、その理由をまとめる。人とAI（Claude、ChatGPT など）の両方が読む前提で書く。
 
 - 機能ごとの詳しい仕様は [balance.md](balance.md)・[transfer.md](transfer.md)・[user-settings.md](user-settings.md)・[home.md](home.md)・[notification.md](notification.md)
-- 起動方法、担当、ブランチの使い方は [README](../README.md)
+- 起動方法、コードの置き場所、ブランチの使い方は [README](../README.md)
 - 関数ごとの説明や進捗は書かない
 - **【チームで記入】** は、まだ決まっていないか、理由を確認できていないところ。決まったら書き換える
 
