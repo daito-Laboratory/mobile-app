@@ -34,7 +34,7 @@ description: バックエンドに API を追加・変更し、画面から呼�
    - Service：Repository をモックにする（例：`BalanceServiceTest`）
    - Controller：`@WebMvcTest` と `@Import(CurrentUser.class)`。ログイン済みの状態は `.sessionAttr(CurrentUser.SESSION_KEY, 1L)` で作る（例：`BalanceControllerTest`）
    - 成功だけでなく、エラーになる場合も確かめる
-6. **画面側の関数を作る**：`frontend/src/features/<機能>/<機能>Api.js` に、`api/client.js` の `api` を使って書く。
+6. **画面側の関数を作る**：その機能の `〜Api.js`（`frontend/src/features/<機能>/` か `frontend/src/api/`）に、`api/client.js` の `api` を使って書く。
 7. **確認する**
    - `cd backend && ./mvnw test`
    - `cd frontend && npm run lint && npm run build`

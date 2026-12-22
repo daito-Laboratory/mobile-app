@@ -2,7 +2,7 @@
 
 アプリ全体の構成と、その理由をまとめる。人とAI（Claude など）の両方が読む前提で書く。
 
-- 機能ごとの詳しい仕様は [balance.md](balance.md)・[transfer.md](transfer.md)・[user-settings.md](user-settings.md)
+- 機能ごとの詳しい仕様は [balance.md](balance.md)・[transfer.md](transfer.md)・[user-settings.md](user-settings.md)・[home.md](home.md)
 - 起動方法、担当、ブランチの使い方は [README](../README.md)
 - 関数ごとの説明や進捗は書かない
 - **【チームで記入】** は、まだ決まっていないか、理由を確認できていないところ。決まったら書き換える
@@ -47,19 +47,20 @@ flowchart LR
 | --- | --- |
 | `balance/` | 残高の表示とチャージ。残高を変える処理はすべてここに置く |
 | `transfer/` | 送金と履歴。残高は直接変えず、`balance/` の `BalanceService` を呼ぶ |
-| `user/` | 新規登録、ログイン、プロフィール。登録時に残高0円の口座も作る |
+| `user/` | 新規登録、ログイン、プロフィール。登録時に残高0円の口座も作る。ほかの機能が利用者を探すときは `UserService` を呼ぶ |
+| `home/` | ホーム画面に出す情報（自分の名前、よく取引する相手）。残高は `balance/` の API を使う |
 | `common/` | 全機能で使うもの（ログイン中のユーザー、入力エラーの返し方、動作確認用 API） |
 
-履歴（`TransferHistoryController`）は今、Service を通さず Controller から直接 SQL を実行している。
+ほかの機能のデータを変えるときは、その機能の Service を呼ぶ。ホームと履歴は、集計や結合のために `transfers` と `users` を SQL で直接読んでいる（読み取りだけ）。
 
 ### フロントエンド（`frontend/src/`）
 
 | フォルダ | 内容 |
 | --- | --- |
 | `App.jsx` | URL と画面の対応表 |
-| `api/` | API を呼ぶ共通の関数（`client.js`）と、ログイン・ホームの API 呼び出し |
+| `api/` | API を呼ぶ共通の関数（`client.js`）と、ログイン・ホーム・履歴の API 呼び出し |
 | `features/<機能>/` | 機能ごとの画面・API 呼び出し・CSS（残高、送金） |
-| `pages/` | そのほかの画面（ホーム、履歴、ログイン、新規登録、設定） |
+| `pages/` | そのほかの画面（ホーム、履歴、ログイン、新規登録、設定）。ホームと履歴の部品は `pages/home/`、`pages/history/` |
 | `components/`、`utils/` | 複数の画面で使う部品と関数 |
 
 ## 4. データ
@@ -93,8 +94,6 @@ JPA はテーブルを作らない。Entity とテーブルが合わないと、
 | エラーは `message` に日本語で入れる | 画面がそのまま表示できるようにするため |
 
 ログインしていない人は、API では 401、画面ではログイン画面に戻される（`components/RequireAuth.jsx`）。仕組みは [user-settings.md](user-settings.md) を参照。
-
-**今は仮の部分**：ホームの「よく取引する相手」は API がなく、仮データ（`api/mockDb.js`）を表示している。
 
 ## 6. まだ決まっていないこと
 
