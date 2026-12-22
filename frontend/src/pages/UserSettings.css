@@ -41,21 +41,10 @@
   font-weight: 600;
 }
 
+/* 枠線・角丸・フォーカス・エラー時の赤枠は index.css の入力欄と共通 */
 .user-field input {
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
   font-size: 1rem;
   font-weight: 400;
-}
-
-.user-field input:focus {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -1px;
-}
-
-.user-field input[aria-invalid='true'] {
-  border-color: #c62828;
 }
 
 .user-hint {
@@ -67,7 +56,7 @@
 
 .user-error {
   margin: 0;
-  color: #c62828;
+  color: var(--color-danger);
   font-size: 0.8rem;
   font-weight: 400;
 }
@@ -75,8 +64,8 @@
 .user-notice {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 8px;
-  background: #e8f5ef;
+  border-radius: var(--radius-control);
+  background: var(--color-primary-soft);
   color: var(--color-primary);
   font-size: 0.9rem;
 }
@@ -88,7 +77,7 @@
   gap: 14px;
   padding: 16px;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
 }
 
 .profile-avatar {
@@ -127,7 +116,7 @@
 .profile-list {
   margin: 0;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
 }
 
 .profile-row {
@@ -152,20 +141,7 @@
   word-break: break-all;
 }
 
-/* 白地に緑文字のボタン（編集・キャンセルなど） */
-.button-outline {
-  border: 1px solid var(--color-primary);
-  background: #fff;
-  color: var(--color-primary);
-}
-
-/* ログアウトなど取り消せない操作 */
-.button-danger {
-  border: 1px solid #c62828;
-  background: #fff;
-  color: #c62828;
-}
-
+/* ボタンの種類（button-outline・button-danger）は index.css */
 .button-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -179,8 +155,8 @@
   gap: 12px;
   padding: 20px 16px;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: #e8f5ef;
+  border-radius: var(--radius-card);
+  background: var(--color-primary-soft);
 }
 
 .created-id-value {

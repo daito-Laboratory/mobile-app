@@ -17,7 +17,7 @@ npm run build   # 本番ビルド（dist/）
 src/
 ├── main.jsx         # エントリーポイント
 ├── App.jsx          # 画面と URL の対応表（ルーティング）
-├── index.css        # 共通スタイル
+├── index.css        # 共通スタイル（色・角丸・ボタン・入力欄。決まりは docs/design.md）
 ├── api/client.js    # バックエンド API 呼び出し（api.get / api.post など）
 ├── utils/format.js  # 金額表示（formatYen）
 ├── components/      # 複数画面で使う部品（Layout = 下部タブ）

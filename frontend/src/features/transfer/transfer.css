@@ -12,10 +12,8 @@
   font-size: 0.9rem;
 }
 
+/* 枠線・角丸・フォーカスは index.css の入力欄と共通 */
 .transfer-field input {
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
   font-size: 1.1rem;
 }
 
@@ -30,7 +28,7 @@
   flex-direction: column;
   margin: 0;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
 }
 
 .summary > div {
@@ -60,6 +58,4 @@
   font-size: 1.4rem;
 }
 
-.button-outline {
-  border: 1px solid var(--color-primary);
-}
+/* ボタンの種類（button-outline など）は index.css */
