@@ -37,7 +37,7 @@ export default function App() {
           <Route path="/transfer/complete" element={<TransferCompletePage />} />
           <Route path="/payment" element={<PaymentPage />} />
           {/* 請求リンクを開いた画面。ログインしていなければ、新規登録のあとにここへ戻る */}
-          <Route path="/pay" element={<PaymentLinkPage />} />
+          <Route path="/pay/:id" element={<PaymentLinkPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />

@@ -79,6 +79,9 @@ erDiagram
   users ||--o{ transfers : "送る・受け取る"
   users ||--o{ notifications : "受け取る"
   transfers ||--o| notifications : "受け取りのお知らせ"
+  users ||--o{ payment_links : "リンクで請求"
+  payment_links ||--o{ payment_link_payments : "1人1回払う"
+  transfers ||--o| payment_link_payments : "払ったときの送金"
 ```
 
 | テーブル | 内容 |
@@ -90,6 +93,8 @@ erDiagram
 | `transfers` | 送金の記録。履歴画面にも使う |
 | `notifications` | お知らせ（送金を受け取った人宛て）。`read_at` が NULL なら未読 |
 | `payment_requests` | 1対1の請求。transfer_id が空なら承認待ち、記録済みなら支払い済み |
+| `payment_links` | 請求リンク。番号（URL の `/pay/<id>`）、請求した人、1人あたりの金額 |
+| `payment_link_payments` | 請求リンクをだれが払ったか。同じ人は1つのリンクを1回だけ払える |
 
 ふだんは各自の PC の DB（Docker）を使う。メンバー同士のやり取りを試すときは、共通のクラウド DB（Neon）に `.env.neon` でつなぐ（手順は README の「共通の DB につなぐ」）。
 

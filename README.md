@@ -71,7 +71,7 @@
 | 送金 | 相手のユーザーIDと金額を入力 → 確認 → 完了 |
 | 履歴 | 送った・受け取った取引の一覧（相手・金額・日時） |
 | お知らせ | 送金を受け取るとお知らせ。ホームのベルに未読の件数、押すと一覧 |
-| 請求リンク | 請求画面でリンク（ID と金額入り）を作って送る。開いた人は（アカウントがなければ登録してから）そのまま払える |
+| 請求リンク | 請求画面でリンク（`/pay/番号`）を作って送る。開いた人は（アカウントがなければ登録してから）そのまま払える。何人でも1人1回 |
 
 送金時のチェック：残高不足 / 存在しないID / 自分宛て / 二重送金
 
@@ -96,7 +96,7 @@
 | 履歴 | 小林 | `frontend/src/pages/HistoryPage.jsx`、`pages/history/` | `backend/src/main/java/com/mobileapp/backend/transfer/`（TransferHistory〜） | `docs/transfer.md` |
 | ユーザー設定 | 岩城 | `frontend/src/pages/`（Login・Signup・Settings） | `backend/src/main/java/com/mobileapp/backend/user/` | `docs/user-settings.md` |
 | ホーム | 加茂 | `frontend/src/pages/HomePage.jsx`、`pages/home/` | `backend/src/main/java/com/mobileapp/backend/home/` | `docs/home.md` |
-| 請求リンク | 加茂 | `frontend/src/features/payment-link/` | なし（送金の API を使う） | `docs/payment-link.md` |
+| 請求リンク | 加茂 | `frontend/src/features/payment-link/` | `backend/src/main/java/com/mobileapp/backend/paymentlink/` | `docs/payment-link.md` |
 
 ## 画面
 

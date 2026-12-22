@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { createUser, login, tab } from '../helpers.js'
 
-// 請求リンク（docs/payment-link.md）：リンク（/pay?to=ID&amount=金額）を作る → アカウントのない人が開く → 新規登録 → そのまま払う
+// 請求リンク（docs/payment-link.md）：リンク（/pay/<番号>）を作る → アカウントのない人が開く → 新規登録 → そのまま払う
 test('請求リンクを、アカウントのない人が登録してから払う', async ({ page, browser, baseURL }) => {
   // 請求する人がリンクを作る
   const requester = await createUser(page.request, { displayName: 'E2E幹事' })
@@ -12,7 +12,7 @@ test('請求リンクを、アカウントのない人が登録してから払�
   await page.getByRole('button', { name: 'リンクを作る' }).click()
   await expect(page.getByText('請求リンクができました')).toBeVisible()
   const url = await page.getByLabel('請求リンクのURL').inputValue()
-  expect(url).toMatch(new RegExp(`/pay\\?to=${requester.userCode}&amount=700$`))
+  expect(url).toMatch(/\/pay\/\d+$/) // 金額などは URL に入らず、番号だけ
 
   // 別のブラウザ（ログインしていない人）でリンクを開くと、新規登録の画面になる
   const guestContext = await browser.newContext({ baseURL })
@@ -27,7 +27,7 @@ test('請求リンクを、アカウントのない人が登録してから払�
   await guest.getByRole('button', { name: '登録する' }).click()
   await guest.getByRole('button', { name: '請求の画面へ進む' }).click()
 
-  // 登録のあとは、請求の画面に戻ってくる
+  // 登録のあとは、請求の画面に戻ってくる。だれに・いくらかは DB から読む
   await expect(guest).toHaveURL(url)
   await expect(guest.getByText(`E2E幹事（${requester.userCode}）さんから`)).toBeVisible()
   await expect(guest.getByText('¥700', { exact: true })).toBeVisible()
@@ -43,6 +43,10 @@ test('請求リンクを、アカウントのない人が登録してから払�
   await guest.getByRole('button', { name: '承認して送金' }).click()
   await expect(guest.getByRole('status')).toHaveText('送金しました')
 
+  // もう一度開くと支払い済みで、2回は払えない
+  await guest.reload()
+  await expect(guest.getByText('この請求は支払い済みです')).toBeVisible()
+  await expect(guest.getByRole('button', { name: '承認して送金' })).toHaveCount(0)
   await guestContext.close()
 
   // 請求した人の残高が増えている
@@ -52,7 +56,9 @@ test('請求リンクを、アカウントのない人が登録してから払�
 
 test('請求リンクを、アカウントを持っている人がログインしてから払う', async ({ page, browser, baseURL }) => {
   const requester = await createUser(page.request, { displayName: 'E2E幹事' })
-  const link = `/pay?to=${requester.userCode}&amount=300`
+  const created = await page.request.post('/api/payment-links', { data: { amount: 300 } })
+  expect(created.status(), '請求リンクを作る').toBe(201)
+  const { id } = await created.json()
 
   // 払う人は、先にアカウントを持っている（別のブラウザで作り、チャージしておく）
   const payerContext = await browser.newContext({ baseURL })
@@ -61,7 +67,7 @@ test('請求リンクを、アカウントを持っている人がログイン�
   const payerPage = await payerContext.newPage()
 
   // 新規登録の画面から「ログイン」を選び、ログインすると請求の画面に戻ってくる
-  await payerPage.goto(link)
+  await payerPage.goto(`/pay/${id}`)
   await expect(payerPage).toHaveURL(/\/signup$/)
   await payerPage.getByRole('link', { name: 'ログイン' }).click()
   await expect(payerPage.getByText('ログインすると、届いた請求の画面に進みます')).toBeVisible()
@@ -69,19 +75,19 @@ test('請求リンクを、アカウントを持っている人がログイン�
   await payerPage.getByLabel('パスワード').fill(payer.password)
   await payerPage.getByRole('button', { name: 'ログイン' }).click()
 
-  await expect(payerPage).toHaveURL(new RegExp(`/pay\\?to=${requester.userCode}&amount=300$`))
+  await expect(payerPage).toHaveURL(new RegExp(`/pay/${id}$`))
   await expect(payerPage.getByText(`E2E幹事（${requester.userCode}）さんから`)).toBeVisible()
   await payerPage.getByRole('button', { name: '承認して送金' }).click()
   await expect(payerPage.getByRole('status')).toHaveText('送金しました')
   await payerContext.close()
 })
 
-test('請求リンクの金額が正しくなければ、払えない', async ({ page }) => {
+test('ない番号の請求リンクは、払えない', async ({ page }) => {
   const user = await createUser(page.request, { displayName: 'E2E参加者' })
   await login(page, user.userCode, user.password)
   await expect(page.getByText('E2E参加者 さん')).toBeVisible()
 
-  await page.goto('/pay?to=alice&amount=1.5')
-  await expect(page.getByRole('alert')).toHaveText('このリンクは正しくありません。請求した人に、もう一度送ってもらってください')
+  await page.goto('/pay/abc')
+  await expect(page.getByRole('alert')).toHaveText('請求リンクが見つかりません')
   await expect(page.getByRole('button', { name: '承認して送金' })).toHaveCount(0)
 })

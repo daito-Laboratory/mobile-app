@@ -1,0 +1,113 @@
+package com.mobileapp.backend.paymentlink;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import java.util.Optional;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.mobileapp.backend.transfer.Transfer;
+import com.mobileapp.backend.transfer.TransferService;
+import com.mobileapp.backend.user.UserProfile;
+import com.mobileapp.backend.user.UserService;
+
+class PaymentLinkServiceTest {
+
+    private final PaymentLinkRepository links = mock(PaymentLinkRepository.class);
+    private final UserService users = mock(UserService.class);
+    private final TransferService transfers = mock(TransferService.class);
+    private final PaymentLinkService service = new PaymentLinkService(links, users, transfers);
+
+    private final UserProfile alice = new UserProfile(1, "alice", "Alice");
+    /** alice（id=1）が作った 500円のリンク（番号 9） */
+    private final PaymentLinkRepository.Link link = new PaymentLinkRepository.Link(9, 1, 500);
+
+    @Test
+    void リンクを作ると番号を返す() {
+        when(links.create(1, 500)).thenReturn(9L);
+
+        assertEquals(9, service.create(1, 500).id());
+    }
+
+    @Test
+    void リンクの内容と自分が払ったかを返す() {
+        when(links.find(9)).thenReturn(Optional.of(link));
+        when(users.getUser(1)).thenReturn(alice);
+        when(links.hasPaid(9, 2)).thenReturn(true);
+
+        var response = service.get(2, "9");
+
+        assertEquals(new PaymentLinkResponse("alice", "Alice", 500, false, true), response);
+    }
+
+    @Test
+    void 作った本人が開くと自分のリンクだとわかる() {
+        when(links.find(9)).thenReturn(Optional.of(link));
+        when(users.getUser(1)).thenReturn(alice);
+
+        assertTrue(service.get(1, "9").mine());
+    }
+
+    @Test
+    void ないリンクや数字でない番号は404() {
+        when(links.find(10)).thenReturn(Optional.empty());
+
+        var missing = assertThrows(ResponseStatusException.class, () -> service.get(2, "10"));
+        var broken = assertThrows(ResponseStatusException.class, () -> service.pay(2, "abc"));
+
+        assertEquals(HttpStatus.NOT_FOUND, missing.getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, broken.getStatusCode());
+        verifyNoInteractions(transfers);
+    }
+
+    @Test
+    void リンクの金額を作った人へ送金して記録する() {
+        when(links.lock(9)).thenReturn(Optional.of(link));
+        when(users.getUser(1)).thenReturn(alice);
+        var transfer = mock(Transfer.class);
+        when(transfer.getId()).thenReturn(7L);
+        when(transfers.transfer(eq(2L), eq("alice"), eq(500L), any()))
+                .thenReturn(new TransferService.TransferResult(transfer, alice, 1000));
+
+        service.pay(2, "9");
+
+        verify(links).savePayment(9, 2, 7);
+    }
+
+    @Test
+    void もう払った人がもう一度払っても送金しない() {
+        when(links.lock(9)).thenReturn(Optional.of(link));
+        when(links.hasPaid(9, 2)).thenReturn(true);
+
+        service.pay(2, "9");
+
+        verifyNoInteractions(transfers);
+        verify(links, never()).savePayment(anyLong(), anyLong(), anyLong());
+    }
+
+    @Test
+    void 自分が作ったリンクは払えない() {
+        when(links.lock(9)).thenReturn(Optional.of(link));
+
+        var e = assertThrows(ResponseStatusException.class, () -> service.pay(1, "9"));
+
+        assertEquals(HttpStatus.BAD_REQUEST, e.getStatusCode());
+        verifyNoInteractions(transfers);
+    }
+
+    @Test
+    void 残高不足なら払っていないままにする() {
+        when(links.lock(9)).thenReturn(Optional.of(link));
+        when(users.getUser(1)).thenReturn(alice);
+        when(transfers.transfer(eq(2L), eq("alice"), eq(500L), any()))
+                .thenThrow(new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, "残高が不足しています"));
+
+        assertThrows(ResponseStatusException.class, () -> service.pay(2, "9"));
+
+        verify(links, never()).savePayment(anyLong(), anyLong(), anyLong());
+    }
+}
