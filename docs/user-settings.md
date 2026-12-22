@@ -45,7 +45,8 @@
 - **`X-User-Id` ヘッダーは廃止**した。ログインしていなければ 401 になる。
 - **履歴 API**（`GET /api/transfers`）：`userCode` パラメータをやめ、ログイン中の本人の履歴を返す形にした。
 - **テスト**：「ログイン済み」の作り方は `.sessionAttr(CurrentUser.SESSION_KEY, 1L)`。
-- **ホーム**：ログイン中のユーザー名は `GET /api/users/me` から取る。「よく取引する相手」はまだ仮データ（`mockDb.js`）なので、新規登録したユーザーでは空になる。
+- **ホーム**：ホーム API（`GET /api/home`、`docs/home.md`）がログイン中のユーザー名と「よく取引する相手」を返す。
+- **他の機能から利用者を探す**：`UserService` の `getUser(id)` / `getUserByCode(userCode)` を使う（`UserRepository` を直接使わない）。返すのは `UserProfile`（パスワードのハッシュは含まない）。いなければ 404。送金とホームが使っている。
 - **curl で試す**：ログインして Cookie を保存する（`docs/balance.md` に例がある）。
 
 ## テスト

@@ -1,25 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '../api/client.js'
+import { fetchHistory } from '../api/historyApi.js'
+import TransactionItem from './history/TransactionItem.jsx'
 
-const dateTimeFormatter = new Intl.DateTimeFormat('ja-JP', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'Asia/Tokyo',
-})
-
-// 履歴画面。ログイン中の本人の送受信だけが返ってくる（GET /api/transfers）
+// 履歴画面（ログイン中ユーザーが送った・受け取った送金の一覧）
 export default function HistoryPage() {
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    api
-      .get('/transfers')
+    fetchHistory()
       .then(setTransactions)
       .catch((requestError) => setError(requestError.message))
       .finally(() => setLoading(false))
@@ -36,25 +27,9 @@ export default function HistoryPage() {
       )}
       {!loading && !error && transactions.length > 0 && (
         <ul className="transaction-list">
-          {transactions.map((transaction) => {
-            const sent = transaction.direction === 'SENT'
-            return (
-              <li className="transaction-item" key={transaction.id}>
-                <div className="transaction-details">
-                  <span className={sent ? 'transaction-direction sent' : 'transaction-direction received'}>
-                    {sent ? '送った' : '受け取った'}
-                  </span>
-                  <span className="transaction-partner">{transaction.partnerName}</span>
-                  <time className="transaction-date" dateTime={transaction.createdAt}>
-                    {dateTimeFormatter.format(new Date(transaction.createdAt))}
-                  </time>
-                </div>
-                <span className={sent ? 'transaction-amount sent' : 'transaction-amount received'}>
-                  {sent ? '-' : '+'}{Number(transaction.amount).toLocaleString('ja-JP')}円
-                </span>
-              </li>
-            )
-          })}
+          {transactions.map((transaction) => (
+            <TransactionItem key={transaction.id} transaction={transaction} />
+          ))}
         </ul>
       )}
     </section>

@@ -92,6 +92,20 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 
 `balance` は送金後の自分の残高。同じ `requestId` で再送した場合も、200 で1回目と同じ内容を返す。
 
+### GET /api/transfers — 履歴（担当：小林）
+
+ログイン中ユーザーが送った・受け取った送金を、新しい順に返す。
+
+```json
+200 OK
+[
+  { "id": 4, "direction": "SENT", "partnerName": "Carol", "amount": 300, "createdAt": "2026-12-22T10:55:00+09:00" },
+  { "id": 2, "direction": "RECEIVED", "partnerName": "Bob", "amount": 2500, "createdAt": "2026-12-22T09:54:00+09:00" }
+]
+```
+
+`direction` は `SENT`（送った）か `RECEIVED`（受け取った）。利用者はログイン情報（`currentUser.id()`）で決める（以前の `?userCode=alice` は廃止）。
+
 ### エラー
 
 | ステータス | 場面 | message |
@@ -112,18 +126,21 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 [Spring Boot] backend/src/main/java/com/mobileapp/backend/transfer/
    ├─ TransferController   … URL と入力チェック（TransferRequest）、同時再送時の結果返却
    ├─ TransferService      … 業務ルール（相手・自分宛て・上限・二重送金）、トランザクション
-   │     └─ balance/BalanceService.withdraw / deposit（残高機能）
+   │     ├─ balance/BalanceService.withdraw / deposit（残高機能）
+   │     └─ user/UserService.getUserByCode / getUser（相手を探す。ユーザー機能）
    ├─ TransferRepository   … transfers テーブル（JPA）
    ├─ Transfer             … transfers テーブルの Entity
-   └─ UserLookup           … users テーブルから相手を探す（SQL で読み取りのみ）
+   ├─ TransferHistoryController … 履歴 API の URL
+   ├─ TransferHistoryService    … 履歴の業務ロジック
+   └─ TransferHistoryRepository … 履歴の読み取り（transfers と users をつなぐ SQL）
    ▼
 [PostgreSQL] transfers / accounts / users
 ```
 
 ### 他の機能との連携
 
-- **履歴（小林）**：送金1回につき `transfers` に1行入る（`status` は常に `COMPLETED`。失敗した送金は取り消されるので行は残らない）。`Transfer` / `TransferRepository` はそのまま使ってよい。相手の名前は `UserLookup.findById` で取れる。
-- **ユーザー設定（岩城）**：`users` の Entity と Repository ができたら、`UserLookup` をそれに置き換えてよい（`TransferService` 以外は変更不要）。
+- **履歴（小林）**：送金1回につき `transfers` に1行入る（`status` は常に `COMPLETED`。失敗した送金は取り消されるので行は残らない）。履歴 API は「4. API」の `GET /api/transfers` を参照。
+- **ユーザー設定（岩城）**：相手を探すのは `user/UserService`（`docs/user-settings.md`）。
 - **残高（山崎）**：`BalanceService.withdraw` / `deposit` / `getAccount` を使っている。
 - **ホーム（加茂）**：かんたん送金は `/transfer/confirm` に `{ receiverUserCode, receiverDisplayName, amount }` を渡せば、そのまま送金確認画面になる。
 
