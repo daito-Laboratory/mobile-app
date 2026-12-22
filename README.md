@@ -189,15 +189,28 @@ git add . && git commit -m "送金画面を追加"
 git push -u origin feature/transfer-screen
 ```
 
-1. GitHub で Pull Request（PR）を作成
+1. GitHub で Pull Request（PR）を作成（作ると自動チェックが動く。下記）
 2. 1人以上がレビューして承認
-3. `main` にマージし、ブランチを削除
+3. 自動チェックがすべて ✓ になっているのを確認して、`main` にマージし、ブランチを削除
 
 | ブランチ名（英小文字・ハイフン区切り） | 用途 |
 | --- | --- |
 | `feature/xxx` | 機能追加 |
 | `fix/xxx` | バグ修正 |
 | `docs/xxx` | ドキュメント |
+
+### 自動チェック（CI）
+
+PR を出したときと `main` に入ったときに、GitHub Actions（`.github/workflows/ci.yml`）が次のチェックを自動で行う。結果は PR 画面の「Checks」に出る。**✗ のものがあるうちは `main` にマージしない。**
+
+| チェック | 内容 | 手元で同じことをするには |
+| --- | --- | --- |
+| バックエンド（テスト） | Java 21 で全テストを実行 | `cd backend && ./mvnw test` |
+| フロントエンド（lint・ビルド） | `npm run lint` と `npm run build` | `cd frontend && npm ci && npm run lint && npm run build` |
+| DB・バックエンドの起動確認 | 空の DB に `db/init/*.sql` を流し、バックエンドを起動して、ログイン・新規登録・残高・履歴を呼ぶ | `docker compose down -v && docker compose up -d` のあと `set -a; . ./.env; set +a; bash .github/scripts/smoke-test.sh` |
+
+- ✗ になったら、PR 画面の「Details」から失敗した行を見て直し、同じブランチに push する（自動でやり直される）。
+- 「DB・バックエンドの起動確認」が落ちたら、`db/init/` の SQL とバックエンドのコードがずれていないか確認する（例：新しい列を `NOT NULL` で足したのに、デモデータに入れていない）。
 
 ### AI ツールを使うとき
 
