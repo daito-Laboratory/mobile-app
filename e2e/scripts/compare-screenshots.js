@@ -2,13 +2,12 @@
 //
 // 使い方：node scripts/compare-screenshots.js <変更前の画面の置き場所> <変更後の画面の置き場所> <結果の出力先>
 //
-// 出力先に、次の2つを作る。
-//   result.json … 画面ごとの結果
-//                  same    変更なし（1ピクセルも違わない）
-//                  changed 変更あり（diffPercent に、違うピクセルの割合 %）
-//                  new     新しい画面（変更前にはない）
-//                 ほかに removed：変更前にあって、変更後にない画面の名前
-//   <名前>.png  … 変更ありの画面の差分（違う場所を赤で示した画像）
+// 出力先に result.json を作る。画面ごとの結果：
+//   same    変更なし（1ピクセルも違わない）
+//   changed 変更あり（diffPercent に、違うピクセルの割合 %）
+//   new     新しい画面（変更前にはない）
+// ほかに removed：変更前にあって、変更後にない画面の名前。
+// 「どの画面が変わったか」を判定するだけで、差分の画像は作らない（コードの差分は PR の Files changed で見られる）。
 //
 // CI（.github/workflows/e2e.yml の compare）が使う。比べるだけで、何も書き換えない。
 
@@ -52,18 +51,15 @@ for (const name of after) {
     screens[name] = { status: 'changed', diffPercent: 100, note: '画面の大きさが違う' }
     continue
   }
-  const diff = new PNG({ width: a.width, height: a.height })
-  const count = pixelmatch(a.data, b.data, diff.data, a.width, a.height, {
+  // 差分の画像は使わないので、出力先に null を渡す（数えるだけ）
+  const count = pixelmatch(a.data, b.data, null, a.width, a.height, {
     threshold: 0.1, // 文字のふちのわずかな違いは、同じとみなす
-    alpha: 0.3, // 変わっていない部分は薄く表示して、違う場所（赤）を目立たせる
-    diffColor: [255, 0, 0],
   })
   if (count === 0) {
     screens[name] = { status: 'same', diffPercent: 0 }
   } else {
     const percent = (count / (a.width * a.height)) * 100
     screens[name] = { status: 'changed', diffPercent: Math.max(0.01, Math.round(percent * 100) / 100) }
-    fs.writeFileSync(path.join(outDir, `${name}.png`), PNG.sync.write(diff))
   }
 }
 

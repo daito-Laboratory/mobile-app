@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """E2E テストで撮った画面を、PR のコメントに貼る（CI 用）。
 
-貼るのは「見た目が変わった画面」だけ。変更前（main）と変更後（この PR）を並べ、違う場所を赤で示した差分も付ける。
+貼るのは「見た目が変わった画面」だけ。変更前（main）と変更後（この PR）の2枚を並べる。
 変わらなかった画面は貼らず、件数だけを書く。テストが失敗したときは、失敗した画面も貼る。
+（コードの差分は、PR の「Files changed」で見られるので、画像の差分は作らない）
 
 GitHub には、コメントへ画像を直接アップロードする API がないので、次の形にしている。
   1. 貼る画像を、専用ブランチ（e2e-screenshots）の pr-<PR番号>/ に保存する。コミットごとに別のアドレスになるので、
@@ -14,7 +15,7 @@ GitHub には、コメントへ画像を直接アップロードする API が�
   PR             PR の番号
   AFTER_DIR      変更後の画面の置き場所（<名前>.png と、説明を書いた <名前>.txt、_result.txt）
   BEFORE_DIR     変更前の画面の置き場所（なくてもよい）
-  DIFF_DIR       比べた結果の置き場所（compare-screenshots.js の出力。result.json と、変更ありの差分画像）
+  DIFF_DIR       比べた結果の置き場所（compare-screenshots.js の出力。result.json）
   GH_TOKEN       GitHub のトークン（contents: write と pull-requests: write が必要）
   E2E_RESULT     テストの結果（success / failure / cancelled）。なければ AFTER_DIR/_result.txt を読む
   RUN_URL        実行結果の URL（任意）
@@ -39,7 +40,7 @@ MARKER = "<!-- e2e-screenshots -->"
 BRANCH = "e2e-screenshots"
 NAME_RE = re.compile(r"^[0-9A-Za-z_-]+$")  # 画像のファイル名は、半角英数・ハイフン・アンダーバーだけを受け付ける
 FAILED_PREFIX = "failed-"  # テストが失敗したときの画面（CI が failed-1.png のような名前で集める）
-IMG_WIDTH = 200
+IMG_WIDTH = 280
 
 
 def env(name, default=""):
@@ -130,7 +131,7 @@ def publish(files, repo, pr, remote_url):
 def build_body(ctx):
     """ctx：貼る画面や結果をまとめた辞書。本文（Markdown + HTML）を返す。"""
     url = lambda kind, name: f"{ctx['image_base']}/{kind}/{name}.png"
-    after_dir, before_dir, diff_dir = ctx["after_dir"], ctx["before_dir"], ctx["diff_dir"]
+    after_dir = ctx["after_dir"]
     screens = ctx["screens"]
 
     icons = {"success": ("✅", "E2E テストはすべて成功しました。"),
@@ -166,25 +167,20 @@ def build_body(ctx):
             out += ["⚪ 変更後になくなった画面：" + "、".join(f"`{n}`" for n in ctx["removed"]), ""]
 
         if ctx["shown"]:
-            out += ["<table>", "<tr><th>画面</th><th>変更前（main）</th><th>変更後（この PR）</th><th>差分（赤が違う場所）</th></tr>"]
+            out += ["<table>", "<tr><th>画面</th><th>変更前（main）</th><th>変更後（この PR）</th></tr>"]
             for n in ctx["shown"]:
                 info = screens[n]
                 cap = esc(caption_of(after_dir, n))
                 if info["status"] == "new":
                     label, before_cell = "🆕 新しい画面", "<sub>（変更前にはない画面）</sub>"
                 else:
-                    label = f"🟡 変更あり（{info['diffPercent']}%）"
+                    label = "🟡 変更あり"
                     before_cell = f'<img src="{url("before", n)}" width="{IMG_WIDTH}" alt="変更前：{cap}">'
-                diff_cell = "—"
-                if info["status"] == "changed" and (diff_dir / f"{n}.png").is_file():
-                    diff_cell = f'<img src="{url("diff", n)}" width="{IMG_WIDTH}" alt="差分：{cap}">'
-                elif info.get("note"):
-                    diff_cell = f"<sub>{esc(info['note'])}</sub>"
+                note = f"<br><sub>{esc(info['note'])}</sub>" if info.get("note") else ""
                 out.append(
-                    f'<tr><td valign="top"><b>{cap}</b><br>{label}</td>'
+                    f'<tr><td valign="top"><b>{cap}</b><br>{label}{note}</td>'
                     f'<td align="center" valign="top">{before_cell}</td>'
-                    f'<td align="center" valign="top"><img src="{url("after", n)}" width="{IMG_WIDTH}" alt="変更後：{cap}"></td>'
-                    f'<td align="center" valign="top">{diff_cell}</td></tr>')
+                    f'<td align="center" valign="top"><img src="{url("after", n)}" width="{IMG_WIDTH}" alt="変更後：{cap}"></td></tr>')
             out += ["</table>", ""]
 
     # 比べられなかったときは、変更後の画面をすべて並べる
@@ -251,11 +247,8 @@ def main():
     files = []
     for n in shown:
         files.append(("after", n, after / f"{n}.png"))
-        if screens is not None:
-            if screens[n]["status"] == "changed":
-                files.append(("before", n, before / f"{n}.png"))
-                if (diff / f"{n}.png").is_file():
-                    files.append(("diff", n, diff / f"{n}.png"))
+        if screens is not None and screens[n]["status"] == "changed":
+            files.append(("before", n, before / f"{n}.png"))
     files += [("after", n, after / f"{n}.png") for n in failed]
 
     sha = "DRYRUN"
@@ -263,7 +256,7 @@ def main():
         sha = publish(files, repo, pr, env("REMOTE_URL", f"https://github.com/{repo}.git"))
 
     ctx = {
-        "after_dir": after, "before_dir": before, "diff_dir": diff or Path("/nonexistent"),
+        "after_dir": after,
         "screens": screens, "shown": shown, "failed": failed, "same": same, "removed": removed,
         "result": result, "run_url": env("RUN_URL"), "head_sha": env("HEAD_SHA"),
         "image_base": env("IMAGE_BASE_URL") or f"https://raw.githubusercontent.com/{repo}/{sha}/pr-{pr}",
