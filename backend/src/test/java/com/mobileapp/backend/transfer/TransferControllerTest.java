@@ -23,14 +23,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.mobileapp.backend.common.CurrentUser;
 import com.mobileapp.backend.transfer.TransferService.TransferResult;
-import com.mobileapp.backend.transfer.UserLookup.Recipient;
+import com.mobileapp.backend.user.UserProfile;
 
 // DB なしで動くテスト（TransferService をモックに置き換える）
 @WebMvcTest(TransferController.class)
 @Import(CurrentUser.class)
 class TransferControllerTest {
 
-    private static final Recipient BOB = new Recipient(2L, "bob", "Bob");
+    private static final UserProfile BOB = new UserProfile(2L, "bob", "Bob");
     private static final UUID REQUEST_ID = UUID.fromString("11111111-2222-3333-4444-555555555555");
 
     @Autowired

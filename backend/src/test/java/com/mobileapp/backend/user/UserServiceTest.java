@@ -1,0 +1,49 @@
+package com.mobileapp.backend.user;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+// DB なしで動くテスト（UserRepository をモックに置き換える）
+class UserServiceTest {
+
+    private UserRepository repository;
+    private UserService service;
+
+    @BeforeEach
+    void setUp() {
+        repository = mock(UserRepository.class);
+        service = new UserService(repository);
+        when(repository.findById(1L)).thenReturn(Optional.of(new UserAccount(1L, "alice", "Alice", "hash")));
+        when(repository.findByUserCode("bob")).thenReturn(Optional.of(new UserAccount(2L, "bob", "Bob", "hash")));
+        when(repository.findByUserCode("nobody")).thenReturn(Optional.empty());
+        when(repository.findByUserCode("")).thenReturn(Optional.empty());
+    }
+
+    @Test
+    void IDでユーザーを取得できる_いなければ404() {
+        assertThat(service.getUser(1L)).isEqualTo(new UserProfile(1L, "alice", "Alice"));
+        assertStatus(() -> service.getUser(99L), HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void ユーザーIDで探せる_前後の空白は無視_いなければ404() {
+        assertThat(service.getUserByCode("  bob ")).isEqualTo(new UserProfile(2L, "bob", "Bob"));
+        assertStatus(() -> service.getUserByCode("nobody"), HttpStatus.NOT_FOUND);
+        assertStatus(() -> service.getUserByCode(null), HttpStatus.NOT_FOUND);
+    }
+
+    private static void assertStatus(Runnable action, HttpStatus expected) {
+        assertThatThrownBy(action::run)
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(expected));
+    }
+}
