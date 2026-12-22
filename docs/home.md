@@ -13,6 +13,7 @@
 | 部品 | ファイル | 内容 |
 | --- | --- | --- |
 | ホーム画面 | `pages/HomePage.jsx` | データを取ってきて、下の部品を並べる |
+| [グループ](groups.md) | `features/groups/GroupsPage.jsx` | 取引履歴の直下から一覧・作成・招待・退会へ |
 | ヘッダー | `pages/home/HomeHeader.jsx` | 「〇〇 さん」とお知らせのベル（設定は画面下のタブから） |
 | 残高 | `features/balance/BalanceCard.jsx` | 残高機能（山崎）の部品をそのまま使う |
 | かんたん送金 | `pages/home/QuickSend.jsx` | 金額と相手を選んで送金確認画面へ |

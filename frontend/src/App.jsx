@@ -7,6 +7,7 @@ import BudgetPage from './features/budget/BudgetPage.jsx'
 import PaymentPage from './features/payment/PaymentPage.jsx'
 import PaymentLinkPage from './features/payment-link/PaymentLinkPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
+import GroupsPage from './features/groups/GroupsPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
@@ -39,6 +40,7 @@ export default function App() {
           {/* 請求リンクを開いた画面。ログインしていなければ、新規登録のあとにここへ戻る */}
           <Route path="/pay/:id" element={<PaymentLinkPage />} />
           <Route path="/history" element={<HistoryPage />} />
+          <Route path="/groups" element={<GroupsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
         </Route>
