@@ -197,6 +197,29 @@ npm run dev
 - しばらく使わないと DB が休止し、次の最初の1回だけ1秒ほど遅くなる
 - 画面の E2E テスト（Playwright）を手元で動かすときは、先に `.env.neon` の名前を変える。置いたままだと共通の DB でテストが動き、テスト用のユーザーや送金が入る（起動確認スクリプト `smoke-test.sh` は手元の DB を指定して動くので影響しない）
 
+### 開発環境（Render）
+
+PC で起動しなくても、ブラウザ（スマホも可）からアプリを触れる場所。チームの合言葉を知っている人だけが開ける。DB は上の共通の DB（Neon）なので、データはみんなで共有。
+
+- **アドレスと合言葉**はチームの Slack で共有する（公開リポジトリには書かない）。開くとブラウザが ID とパスワードを聞くので合言葉を入れ、そのあとはいつものログイン画面（alice など）
+- **更新**：`main` に入って CI が ✓ になると、自動で作り直される（`.github/workflows/deploy.yml`。テーブルの変更があるときは、共通の DB へのマイグレーションが終わってから）。作り直しには5〜10分かかる。手で作り直すときは「Actions」タブの「開発環境へのデプロイ」→「Run workflow」
+- **しばらく使わないと止まる**（無料プラン）。次に開くときは起動に1分ほどかかる。発表の前には一度開いておく
+
+| しくみ | 中身 |
+| --- | --- |
+| 箱（Docker イメージ） | `Dockerfile`。画面（React）をビルドして Spring Boot に入れ、1つのサーバーで画面と API を返す |
+| 画面の URL | `/login`、`/pay/1` などを直接開いても画面を返す（`common/SpaFallbackConfig`） |
+| 合言葉 | 環境変数 `DEV_ACCESS_USER`・`DEV_ACCESS_PASSWORD` を設定したときだけ Basic 認証をかける（`common/DevAccessFilter`）。各自の PC・CI では設定しないので今までどおり。`/api/health`（Render の起動確認）だけは合言葉なし |
+| Render の環境変数 | `.env.neon` と同じ5つ ＋ `DB_SSLMODE=require`、合言葉の2つ、`SERVER_SERVLET_SESSION_COOKIE_SECURE=true`（ログインの Cookie を HTTPS のときだけ送る） |
+| 自動で作り直す合図 | Render の Settings → Deploy Hook の URL を、リポジトリの Secrets の `RENDER_DEPLOY_HOOK_URL` に登録する（登録できるのはリポジトリの管理者）。登録していなければ作り直さない |
+
+手元で同じ箱を試すとき（手元の DB につなぐ。http://localhost:18080 で開く）：
+
+```bash
+docker build -t mobile-app .
+docker run --rm -p 18080:8080 -e DB_HOST=host.docker.internal -e POSTGRES_PORT=5432 -e DB_SSLMODE=disable mobile-app
+```
+
 ## 開発の進め方
 
 - 進み具合は [PR 一覧](https://github.com/daito-Laboratory/mobile-app/pulls) で確認する
@@ -235,7 +258,7 @@ PR を出したときと `main` に入ったときに、GitHub Actions（`.githu
 
 - ✗ になったら、PR 画面の「Details」から失敗した行を見て直し、同じブランチに push する（自動でやり直される）。
 - 「マイグレーションの確認」が落ちたら、`01_schema.sql` とマイグレーションの片方だけを直していないか確認する（手順は `.agents/skills/change-db/SKILL.md`）。
-- `main` に入ると、別のワークフロー「共通 DB へのマイグレーション」（`.github/workflows/migrate.yml`）が、まだ流していないマイグレーションを共通の DB に流す。
+- `main` に入ると、別のワークフロー「共通 DB へのマイグレーション」（`.github/workflows/migrate.yml`）が、まだ流していないマイグレーションを共通の DB に流す。`main` の CI が ✓ になると、「開発環境へのデプロイ」（`.github/workflows/deploy.yml`）が開発環境を作り直す。
 - 「DB・バックエンドの起動確認」が落ちたら、`db/init/` の SQL とバックエンドのコードがずれていないか確認する（例：新しい列を `NOT NULL` で足したのに、デモデータに入れていない）。
 
 ### 画面の E2E テスト（Playwright）
