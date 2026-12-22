@@ -11,7 +11,7 @@ description: DB のテーブルや列、デモデータを変える手順。db/i
 
 1. **テーブルを変える**：`db/init/01_schema.sql` を直接編集する。列の意味をコメントに書く。
 2. **デモデータを合わせる**：`db/init/02_seed.sql` のすべての `INSERT` を確認する。`NOT NULL` の列を足したら、ここにも値を入れる。
-3. **Entity を合わせる**：対応する Entity（`Account`、`Transfer`）を直す。Entity がないテーブルは、`JdbcTemplate` で書いた SQL を検索して直す。
+3. **Entity を合わせる**：対応する Entity（`Account`、`Transfer`）を直す。`users` には Entity がない。`JdbcTemplate` で書いた SQL（`UserRepository` など）も検索して直す。
 4. **仮データを合わせる**：`users` か `transfers` の列を変えたら、`frontend/src/api/mockDb.js` も確認する。
 5. **DB を作り直して確認する**：`db/init/` の SQL は、DB が空のときしか実行されない。
 

@@ -18,7 +18,7 @@ description: バックエンドに API を追加・変更し、画面から呼�
 3. **バックエンドを書く**（`backend/.../<機能>/`）
    - `XxxRequest`：入力の record。`@NotNull(message = "…")` などで日本語のメッセージを付ける
    - `XxxResponse`：返事の record。`users.id` は入れない
-   - `XxxController`：`@Valid` で入力をチェックし、利用者は `currentUser.id()` で取る
+   - `XxxController`：`@Valid` で入力をチェックし、本人は `currentUser.id()` で取る
    - `XxxService`：業務ルール。DB を変えるメソッドには `@Transactional` を付ける
    - `XxxRepository`：テーブルの読み書き
 4. **エラーを返す**：`ResponseStatusException` を使う。
@@ -32,10 +32,16 @@ description: バックエンドに API を追加・変更し、画面から呼�
 
 5. **テストを書く**（どちらも DB なしで動く形）
    - Service：Repository をモックにする（例：`BalanceServiceTest`）
-   - Controller：`@WebMvcTest` と `@Import(CurrentUser.class)`（例：`BalanceControllerTest`）
+   - Controller：`@WebMvcTest` と `@Import(CurrentUser.class)`。ログイン済みの状態は `.sessionAttr(CurrentUser.SESSION_KEY, 1L)` で作る（例：`BalanceControllerTest`）
    - 成功だけでなく、エラーになる場合も確かめる
 6. **画面側の関数を作る**：`frontend/src/features/<機能>/<機能>Api.js` に、`api/client.js` の `api` を使って書く。
 7. **確認する**
    - `cd backend && ./mvnw test`
    - `cd frontend && npm run lint && npm run build`
-   - DB と API を起動して実際に呼ぶ：`curl http://localhost:8080/api/balance -H "X-User-Id: 1"`
+   - DB と API を起動し、ログインして実際に呼ぶ（デモユーザーを使う）
+
+   ```bash
+   curl -c /tmp/cookie.txt -H "Content-Type: application/json" \
+     -d '{"userCode":"alice","password":"password123"}' http://localhost:8080/api/auth/login
+   curl -b /tmp/cookie.txt http://localhost:8080/api/balance
+   ```

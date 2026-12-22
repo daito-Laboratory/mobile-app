@@ -5,7 +5,7 @@
 ## 先に読むもの
 
 - 全体の構成と決まり：`docs/architecture.md`
-- 機能の仕様：`docs/balance.md`、`docs/transfer.md`（その機能を触るとき）
+- 機能の仕様：`docs/balance.md`、`docs/transfer.md`、`docs/user-settings.md`（その機能を触るとき）
 - 担当と画面の一覧：`README.md`
 
 ## コマンド
@@ -23,7 +23,7 @@ Windows では `./mvnw` の代わりに `mvnw.cmd` を使う。
 ## コードの決まり
 
 - バックエンドは機能ごとにフォルダを分け、Controller / Service / Repository に分ける。
-- 利用者の ID は `currentUser.id()` で取る。`X-User-Id` を各機能で直接読まない（ログイン実装時に差し替える仮の仕組みのため）。
+- 操作している本人の ID は `currentUser.id()` で取り、URL や入力では受け取らない。セッションも各機能で直接読まない。
 - 金額は円の整数（`long` / `BIGINT`）。小数は使わない。
 - 残高の増減は `BalanceService` を使う。`accounts` を直接更新しない。
 - API の返事に `users.id` や `password_hash` を入れない。相手は `userCode` と `displayName` で表す。

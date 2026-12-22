@@ -2,7 +2,7 @@
 
 アプリ全体の構成と、その理由をまとめる。人とAI（Claude など）の両方が読む前提で書く。
 
-- 機能ごとの詳しい仕様は [balance.md](balance.md)・[transfer.md](transfer.md)
+- 機能ごとの詳しい仕様は [balance.md](balance.md)・[transfer.md](transfer.md)・[user-settings.md](user-settings.md)
 - 起動方法、担当、ブランチの使い方は [README](../README.md)
 - 関数ごとの説明や進捗は書かない
 - **【チームで記入】** は、まだ決まっていないか、理由を確認できていないところ。決まったら書き換える
@@ -28,6 +28,7 @@ flowchart LR
 | API | Java 21 / Spring Boot 4 / Maven | 【チームで記入】 |
 | DB | PostgreSQL 16 | 【チームで記入】 |
 | DB アクセス | Spring Data JPA、一部は SQL（`JdbcTemplate`） | 【チームで記入】使い分けの基準も |
+| ログイン | Cookie のセッション。パスワードは BCrypt でハッシュ化 | 【チームで記入】 |
 | DB の起動 | Docker Compose | 【チームで記入】 |
 
 ## 3. フォルダと役割
@@ -46,6 +47,7 @@ flowchart LR
 | --- | --- |
 | `balance/` | 残高の表示とチャージ。残高を変える処理はすべてここに置く |
 | `transfer/` | 送金と履歴。残高は直接変えず、`balance/` の `BalanceService` を呼ぶ |
+| `user/` | 新規登録、ログイン、プロフィール。登録時に残高0円の口座も作る |
 | `common/` | 全機能で使うもの（ログイン中のユーザー、入力エラーの返し方、動作確認用 API） |
 
 履歴（`TransferHistoryController`）は今、Service を通さず Controller から直接 SQL を実行している。
@@ -55,7 +57,7 @@ flowchart LR
 | フォルダ | 内容 |
 | --- | --- |
 | `App.jsx` | URL と画面の対応表 |
-| `api/client.js` | API を呼ぶ共通の関数 |
+| `api/` | API を呼ぶ共通の関数（`client.js`）と、ログイン・ホームの API 呼び出し |
 | `features/<機能>/` | 機能ごとの画面・API 呼び出し・CSS（残高、送金） |
 | `pages/` | そのほかの画面（ホーム、履歴、ログイン、新規登録、設定） |
 | `components/`、`utils/` | 複数の画面で使う部品と関数 |
@@ -87,20 +89,19 @@ JPA はテーブルを作らない。Entity とテーブルが合わないと、
 | 残高の増減は `BalanceService` を通す | 残高不足などのチェックを1か所にまとめるため |
 | 送金の出金・入金・記録は1つのトランザクションで行う | 「引いたのに足されない」を防ぐため |
 | 送金には確認画面ごとの `requestId` を付け、同じ値は1回しか処理しない | 二重送金を防ぐため（詳細は [transfer.md](transfer.md)） |
-| 利用者は `currentUser.id()` で取る | ログインの方式が変わっても、各機能を直さずに済むようにするため |
+| 操作している本人は `currentUser.id()` で取り、URL や入力では受け取らない | 他人の残高や履歴を操作・表示できないようにするため。ログインの方式が変わっても各機能を直さずに済む |
 | エラーは `message` に日本語で入れる | 画面がそのまま表示できるようにするため |
 
-**今は仮の部分**
+ログインしていない人は、API では 401、画面ではログイン画面に戻される（`components/RequireAuth.jsx`）。仕組みは [user-settings.md](user-settings.md) を参照。
 
-- `currentUser.id()` の中身は仮で、`X-User-Id` ヘッダーの値をそのまま信用している。他人にもなりすませるので、このまま公開しない。
-- 履歴 API だけは `currentUser.id()` を使わず、URL の `userCode` で利用者を決めている。
+**今は仮の部分**：ホームの「よく取引する相手」は API がなく、仮データ（`api/mockDb.js`）を表示している。
 
 ## 6. まだ決まっていないこと
 
 | 項目 | 決まったこと |
 | --- | --- |
-| ログインの方式 | 【チームで記入】 |
 | 公開先（どこで動かすか） | 【チームで記入】 |
+| 公開する場合のログインの安全対策（[user-settings.md](user-settings.md) の「まだやっていないこと」） | 【チームで記入】 |
 | 画面のファイルの置き場所（`features/` と `pages/` のどちらにそろえるか） | 【チームで記入】 |
 | チャージの上限 10万円、残高の上限 100万円、送金の上限 10万円（いずれも仮の値） | 【チームで記入】 |
 | チャージも履歴に残すか | 【チームで記入】 |
