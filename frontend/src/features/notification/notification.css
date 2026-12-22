@@ -1,6 +1,6 @@
 /* お知らせ（担当: 植木）。色は index.css の変数を使う（docs/design.md） */
 
-/* ホーム右上のベル（設定ボタンと同じ大きさ） */
+/* ホーム右上のベル */
 .notification-bell {
   position: relative;
   display: grid;
