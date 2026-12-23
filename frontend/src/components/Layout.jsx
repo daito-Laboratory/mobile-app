@@ -9,7 +9,7 @@ const tabs = [
 ]
 
 // 下部タブを出す画面か。タブにある機能（送金・請求・履歴）は、その中の画面（送金の確認・完了、請求の個人・グループなど）にも出す。
-// ホームから入る機能（残高・チャージ・使いすぎ・設定・お知らせ）では出さない（docs/architecture.md の「画面の共通ルール」）
+// ホームから入る機能（残高・チャージ・設定・お知らせ）では出さない（docs/architecture.md の「画面の共通ルール」）
 function isTabPage(pathname) {
   return tabs.some((tab) => pathname === tab.to || (!tab.end && pathname.startsWith(`${tab.to}/`)))
 }

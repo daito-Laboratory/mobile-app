@@ -104,7 +104,6 @@
 | --- | --- | --- |
 | 相手がアプリを持っていないと、新規登録してもらうのが面倒 | **請求リンク**を送る。受け取った人の新規登録はシンプルにする | 加茂（請求リンク） |
 | 機能が多すぎると使いづらい | 機能をしぼって**シンプル**にする | 全員 |
-| つい使いすぎてしまう | 使える金額に**制限**をかける | 山崎（使いすぎ） |
 | 割り勘のお金を集める | **請求機能**：自動で請求し、払っていない人に**リマインド**する | 小林（請求）・岩城（リマインド） |
 
 ## 機能
@@ -113,7 +112,6 @@
 | --- | --- |
 | ユーザー設定 | 新規登録（表示名・パスワード。ユーザーIDは自動で発行）、ログイン / ログアウト、プロフィール確認・編集 |
 | 残高 | 残高表示（ホーム画面）、チャージ（仮想残高を追加） |
-| 使いすぎ | 今月の使用金額（送金の合計）を表示。自分で決めた上限に近づくと、アイコンの色と文字で知らせる |
 | 送金 | 相手のユーザーIDと金額を入力 → 確認 → 完了 |
 | 履歴 | 送った・受け取った取引の一覧（相手・金額・日時） |
 | お知らせ | 送金を受け取るとお知らせ。ホームのベルに未読の件数、押すと一覧 |
@@ -127,7 +125,7 @@
 | --- | --- | --- |
 | 加茂 | 請求リンク | ホーム |
 | 岩城 | リマインド | ユーザー設定 |
-| 山崎 | 使いすぎ | 残高 |
+| 山崎 | － | 残高 |
 | 植木 | DB | 送金、お知らせ |
 | 小林 | 請求 | 履歴 |
 
@@ -136,7 +134,6 @@
 | 機能 | 担当 | フロントエンド | バックエンド | 仕様 |
 | --- | --- | --- | --- | --- |
 | 残高 | 山崎 | `frontend/src/features/balance/` | `backend/src/main/java/com/mobileapp/backend/balance/` | `docs/balance.md` |
-| 使いすぎ | 山崎 | `frontend/src/features/budget/` | `backend/src/main/java/com/mobileapp/backend/budget/` | `docs/budget.md` |
 | 送金 | 植木 | `frontend/src/features/transfer/` | `backend/src/main/java/com/mobileapp/backend/transfer/` | `docs/transfer.md` |
 | お知らせ | 植木 | `frontend/src/features/notification/` | `backend/src/main/java/com/mobileapp/backend/notification/` | `docs/notification.md` |
 | 履歴 | 小林 | `frontend/src/pages/HistoryPage.jsx`、`pages/history/` | `backend/src/main/java/com/mobileapp/backend/transfer/`（TransferHistory〜） | `docs/transfer.md` |
