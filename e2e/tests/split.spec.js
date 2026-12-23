@@ -17,8 +17,8 @@ test('グループで割り勘を作り、支払いを入力すると精算が�
   await page.getByRole('link', { name: '割り勘', exact: true }).click()
   await expect(page.getByRole('heading', { name: '旅行メンバーの割り勘' })).toBeVisible()
   await expect(page.getByText('まだ割り勘はありません')).toBeVisible()
-  await page.getByLabel('割り勘の名前').fill('京都旅行')
-  await page.getByRole('button', { name: '割り勘を作る' }).click()
+  await page.getByLabel('イベント名').fill('京都旅行')
+  await page.getByRole('button', { name: 'イベント追加' }).click()
   await expect(page.getByRole('heading', { name: '京都旅行' })).toBeVisible()
 
   // 1つめ：幹事が3人の夕食 3,000円 を立て替え（初期値のまま：立て替えた人は自分、割る人は全員）
