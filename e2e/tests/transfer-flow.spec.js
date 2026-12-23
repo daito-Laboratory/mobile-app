@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { createUser, login, shot, tab } from '../helpers.js'
 
-// 送金画面の流れ（docs/transfer.md）：送金先を「請求が来てる人・友達・検索」から選ぶ
+// 送金画面の流れ（docs/transfer.md）：上に検索、真ん中に取引した相手の一覧、下に「請求一覧」のボタン
 
-test('請求が来てる人を選ぶと、金額は決まったまま確認画面に進み、払うと請求が消える', async ({ page, browser, baseURL }) => {
+test('請求一覧で請求を選ぶと、金額は決まったまま確認画面に進み、払うと請求が消える', async ({ page, browser, baseURL }) => {
   // 請求する人（別のログイン状態）が、払う人に 800円を請求しておく
   const requesterContext = await browser.newContext({ baseURL })
   const payer = await createUser(page.request, { displayName: 'E2E払う人', charge: 2000 })
@@ -18,9 +18,11 @@ test('請求が来てる人を選ぶと、金額は決まったまま確認画�
   await expect(page.getByText('E2E払う人 さん')).toBeVisible()
   await tab(page, '送金（届いた請求 1 件）').click() // 送金タブに請求の件数が出ている
 
-  // 請求が届いているので、はじめは「請求が来てる人」が選ばれている
-  await expect(page.getByRole('tab', { name: /請求が来てる人/ })).toHaveAttribute('aria-selected', 'true')
-  await shot(page, '60-transfer-requests', '送金：請求が来てる人')
+  // 下の「請求一覧」に件数が出ている。押すと届いた請求の一覧になる
+  await shot(page, '59-transfer-select', '送金：送金先を選ぶ（検索・取引した相手・請求一覧）')
+  await page.getByRole('button', { name: '請求一覧（1 件）' }).click()
+  await expect(page.getByRole('heading', { name: '請求一覧' })).toBeVisible()
+  await shot(page, '60-transfer-requests', '送金：請求一覧')
   await page.getByRole('button', { name: /E2E請求者/ }).click()
 
   // 金額を入れる画面は出さず、確認画面へ
@@ -36,19 +38,19 @@ test('請求が来てる人を選ぶと、金額は決まったまま確認画�
 
   // 払った請求は、もう出てこない
   await page.getByRole('link', { name: '続けて送金する' }).click()
-  await page.getByRole('tab', { name: /請求が来てる人/ }).click()
+  await page.getByRole('button', { name: '請求一覧', exact: true }).click()
   await expect(page.getByText('届いている請求はありません')).toBeVisible()
 })
 
-test('友達（取引したことがある相手）を選ぶと、金額を入れてから確認画面に進む', async ({ page, browser, baseURL }) => {
-  const friendContext = await browser.newContext({ baseURL })
-  const friend = await createUser(friendContext.request, { displayName: 'E2E友達' })
-  await friendContext.close()
+test('取引した相手を選ぶと、金額を入れてから確認画面に進む', async ({ page, browser, baseURL }) => {
+  const partnerContext = await browser.newContext({ baseURL })
+  const partner = await createUser(partnerContext.request, { displayName: 'E2E取引相手' })
+  await partnerContext.close()
   const user = await createUser(page.request, { displayName: 'E2E送る人', charge: 2000 })
 
-  // 1回送金しておくと、友達に出る
+  // 1回送金しておくと、取引した相手に出る
   const sent = await page.request.post('/api/transfers', {
-    data: { receiverUserCode: friend.userCode, amount: 100, requestId: crypto.randomUUID() },
+    data: { receiverUserCode: partner.userCode, amount: 100, requestId: crypto.randomUUID() },
   })
   expect(sent.ok(), '1回目の送金').toBeTruthy()
 
@@ -56,24 +58,88 @@ test('友達（取引したことがある相手）を選ぶと、金額を入�
   await expect(page.getByText('E2E送る人 さん')).toBeVisible()
   await tab(page, '送金').click()
 
-  // 請求が届いていないので、はじめは「友達」が選ばれている
-  await expect(page.getByRole('tab', { name: '友達' })).toHaveAttribute('aria-selected', 'true')
-  await shot(page, '61-transfer-friends', '送金：友達')
-  await page.getByRole('button', { name: 'E2E友達' }).click()
+  const partners = page.getByRole('region', { name: '取引した相手' })
+  await expect(partners.getByRole('button', { name: 'E2E取引相手' })).toBeVisible()
+  await shot(page, '61-transfer-partners', '送金：取引した相手')
+  await page.getByRole('button', { name: 'E2E取引相手' }).click()
 
   // 金額を入れる。「‹」で送金先の選択に戻れる
   await expect(page.getByRole('heading', { name: '金額を入力' })).toBeVisible()
   await page.getByRole('button', { name: '送金先の選択に戻る' }).click()
   await expect(page.getByRole('heading', { name: '送金', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'E2E友達' }).click()
+  await page.getByRole('button', { name: 'E2E取引相手' }).click()
 
   await page.getByLabel('金額（円）').fill('300')
   await page.getByRole('button', { name: '確認へ' }).click()
   await expect(page.getByRole('heading', { name: '送金確認' })).toBeVisible()
-  await expect(page.locator('dl.summary')).toContainText('E2E友達')
+  await expect(page.locator('dl.summary')).toContainText('E2E取引相手')
   await expect(page.locator('dl.summary')).toContainText('300円')
 
   // 「戻って修正する」で、相手と金額を保ったまま金額の画面に戻る
   await page.getByRole('button', { name: '戻って修正する' }).click()
   await expect(page.getByLabel('金額（円）')).toHaveValue('300')
+})
+
+test('取引した相手が増えても、一覧の枠の中だけがスクロールし、下の「請求一覧」はいつも見える', async ({ page, browser, baseURL }) => {
+  const user = await createUser(page.request, { displayName: 'E2E多い人', charge: 5000 })
+  // 12人に1回ずつ送金しておく（相手は別のログイン状態で作る）
+  const others = await browser.newContext({ baseURL })
+  for (let i = 1; i <= 12; i++) {
+    const other = await createUser(others.request, { displayName: `E2E相手${i}` })
+    const sent = await page.request.post('/api/transfers', {
+      data: { receiverUserCode: other.userCode, amount: 10, requestId: crypto.randomUUID() },
+    })
+    expect(sent.ok(), `${i}人目への送金`).toBeTruthy()
+  }
+  await others.close()
+
+  await login(page, user.userCode, user.password)
+  await expect(page.getByText('E2E多い人 さん')).toBeVisible()
+  await tab(page, '送金').click()
+
+  const box = page.locator('.partner-box')
+  await expect(box.getByRole('button')).toHaveCount(12)
+  // 枠の中身が枠より高く、枠の中でスクロールできる
+  expect(await box.evaluate((el) => el.scrollHeight > el.clientHeight)).toBeTruthy()
+  // 画面全体はスクロールせず、上の検索と下の「請求一覧」が見えている
+  await expect(page.getByLabel('ユーザーIDまたは電話番号')).toBeInViewport()
+  await expect(page.getByRole('button', { name: '請求一覧', exact: true })).toBeInViewport()
+  await shot(page, '62-transfer-partners-many', '送金：取引した相手が多いときは、枠の中でスクロール')
+
+  // いちばん古い相手（最後）まで枠の中でスクロールして選べる
+  await box.getByRole('button', { name: 'E2E相手1', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '金額を入力' })).toBeVisible()
+})
+
+test('検索欄に入力すると、ボタンを押さなくても相手が出る（電話番号は全部そろったときだけ）', async ({ page, browser, baseURL }) => {
+  const otherContext = await browser.newContext({ baseURL })
+  const other = await createUser(otherContext.request, { displayName: 'E2E検索される人' })
+  await otherContext.close()
+  const user = await createUser(page.request, { displayName: 'E2E探す人', charge: 1000 })
+
+  await login(page, user.userCode, user.password)
+  await expect(page.getByText('E2E探す人 さん')).toBeVisible()
+  await tab(page, '送金').click()
+  const input = page.getByLabel('ユーザーIDまたは電話番号')
+  const results = page.getByRole('region', { name: '検索の結果' })
+
+  // ユーザーIDは、途中まで入れると、その文字で始まる人が出る
+  await input.fill(other.userCode.slice(0, 6))
+  await expect(results.getByRole('button', { name: new RegExp(other.userCode) })).toBeVisible()
+  await shot(page, '63-transfer-search-live', '送金：入力すると、ボタンを押さなくても候補が出る', { mask: [input, results] })
+
+  // 電話番号は、途中までの数字では出ない。全部入れると出る
+  await input.fill(other.phoneNumber.slice(0, 7))
+  await expect(results).toHaveText('見つかりません')
+  await input.fill(other.phoneNumber)
+  await expect(results.getByRole('button', { name: /E2E検索される人/ })).toBeVisible()
+
+  // 消すと結果も消える
+  await input.fill('')
+  await expect(results).toHaveCount(0)
+
+  // 選ぶと金額の入力へ
+  await input.fill(other.userCode)
+  await results.getByRole('button', { name: /E2E検索される人/ }).click()
+  await expect(page.getByRole('heading', { name: '金額を入力' })).toBeVisible()
 })

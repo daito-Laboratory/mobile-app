@@ -57,7 +57,7 @@ public class TransferHistoryRepository {
                         rs.getObject("created_at", OffsetDateTime.class)));
     }
 
-    /** 取引したことがある相手を、最近取引した順に最大 limit 人返す（送金画面の「友達」）。 */
+    /** 取引したことがある相手を、最近取引した順に最大 limit 人返す（送金画面の「取引した相手」）。 */
     public List<RecipientResponse> findPartners(long userId, int limit) {
         return jdbcTemplate.query(PARTNERS_QUERY, Map.of("userId", userId, "limit", limit), (rs, i) ->
                 new RecipientResponse(rs.getString("user_code"), rs.getString("display_name")));

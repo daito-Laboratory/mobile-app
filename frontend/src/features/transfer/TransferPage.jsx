@@ -4,19 +4,15 @@ import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import PageHeader from '../../components/PageHeader.jsx'
 import { formatYen } from '../../utils/format.js'
 import { fetchBalance } from '../balance/balanceApi.js'
-import RecipientField from './RecipientField.jsx'
-import { fetchPartners, fetchRecipient, MAX_TRANSFER_AMOUNT } from './transferApi.js'
+import { isPhoneNumber } from '../../utils/userValidation.js'
+import { fetchPartners, fetchRecipient, fetchRecipientSuggestions, MAX_TRANSFER_AMOUNT } from './transferApi.js'
 import './transfer.css'
 
-// 送金先の選び方（docs/transfer.md の「画面の流れ」）
-const TABS = [
-  { key: 'requests', label: '請求が来てる人' },
-  { key: 'friends', label: '友達' },
-  { key: 'search', label: '検索' },
-]
+// 入力してから検索するまで待つ時間（ミリ秒）。1文字ごとに問い合わせないようにする
+const SEARCH_DELAY = 250
 
-// 相手1人分の行（頭文字のアイコン・表示名、右に金額）
-function PersonButton({ person, amount, focused, buttonRef, onClick }) {
+// 相手1人分の行（頭文字のアイコン・表示名、右に金額）。showCode なら名前の下にユーザーIDも出す（検索の結果）
+function PersonButton({ person, amount, showCode, focused, buttonRef, onClick }) {
   return (
     <button
       type="button"
@@ -27,16 +23,19 @@ function PersonButton({ person, amount, focused, buttonRef, onClick }) {
       <span className="person__avatar" aria-hidden="true">
         {person.displayName.charAt(0)}
       </span>
-      <span className="person__name">{person.displayName}</span>
+      <span className="person__name">
+        {person.displayName}
+        {showCode && <span className="person__code">@{person.userCode}</span>}
+      </span>
       {amount !== undefined && <span className="person__amount">{formatYen(amount)}</span>}
     </button>
   )
 }
 
-// 送金画面
-//   1. 送金先を選ぶ：「請求が来てる人」「友達（取引したことがある相手）」「検索（ユーザーIDか電話番号）」の3つから
-//   2. 請求が来てる人を選ぶと、金額は請求の金額に決まり、そのまま確認画面へ
-//      友達・検索で選んだときは、金額を入れてから確認画面へ
+// 送金画面（docs/transfer.md の「画面の流れ」）
+//   1. 送金先を選ぶ：上から「検索（ユーザーIDか電話番号）」「取引した相手の一覧（枠の中でスクロール）」「請求一覧」のボタン
+//   2. 検索・取引した相手で選んだときは、金額を入れてから確認画面へ
+//      「請求一覧」では届いた請求の一覧を出し、選ぶと金額は請求の金額に決まり、そのまま確認画面へ
 export default function TransferPage() {
   const navigate = useNavigate()
   // 確認画面から「戻って修正する」で来たときは、選んだ相手と金額を復元する
@@ -49,30 +48,27 @@ export default function TransferPage() {
 
   const [recipient, setRecipient] = useState(back?.recipient ?? null) // 選んだ相手。null の間は送金先を選ぶ段階
   const [amount, setAmount] = useState(back?.amount ? String(back.amount) : '')
-  // 選んでいる分け方。null の間は、お知らせから来たときか請求があれば「請求が来てる人」、なければ「友達」
-  const [tab, setTab] = useState(null)
+  // 届いた請求の一覧を開いているか。お知らせの請求を押して来たときは、はじめから開く
+  const [showRequests, setShowRequests] = useState(focusId !== undefined)
   const [balance, setBalance] = useState(null)
-  const [friends, setFriends] = useState(null) // 取引したことがある相手。null は読み込み中
+  const [partners, setPartners] = useState(null) // 取引したことがある相手。null は読み込み中
   const [loadError, setLoadError] = useState('')
 
   const [query, setQuery] = useState('')
-  const [searching, setSearching] = useState(false)
-  const [searchError, setSearchError] = useState('')
-  const [found, setFound] = useState(null)
+  // 検索の結果。query は結果がどの入力に対するものか（入力が変わったら古い結果は出さない）
+  const [search, setSearch] = useState({ query: '', results: [], error: '' })
 
   useEffect(() => {
     fetchBalance()
       .then((data) => setBalance(data.balance))
       .catch((e) => setLoadError(e.message))
     fetchPartners()
-      .then(setFriends)
+      .then(setPartners)
       .catch((e) => {
-        setFriends([])
+        setPartners([])
         setLoadError(e.message)
       })
   }, [])
-
-  const activeTab = tab ?? (focusId !== undefined || requests.length > 0 ? 'requests' : 'friends')
 
   // お知らせから来たときは、その請求まで動かして目立たせる
   const focusRef = useRef(null)
@@ -81,7 +77,7 @@ export default function TransferPage() {
     if (focusLoaded) focusRef.current?.scrollIntoView({ block: 'center' })
   }, [focusLoaded])
 
-  // 請求が来てる人：金額は請求の金額に決まっているので、そのまま確認画面へ
+  // 請求一覧：金額は請求の金額に決まっているので、そのまま確認画面へ
   function chooseRequest(item) {
     navigate('/transfer/confirm', {
       state: {
@@ -92,35 +88,41 @@ export default function TransferPage() {
     })
   }
 
-  // 友達・検索：相手を選んだら、金額を入れる段階へ
+  // 検索・取引した相手：相手を選んだら、金額を入れる段階へ
   function choosePerson(person) {
     setRecipient(person)
     setAmount('')
   }
 
-  function changeQuery(value) {
-    setQuery(value)
-    setFound(null)
-    setSearchError('')
-  }
-
-  async function handleSearch(e) {
-    e.preventDefault()
-    if (query.trim() === '' || searching) return
-    setSearching(true)
-    setSearchError('')
-    setFound(null)
-    try {
-      // 相手がいるか・自分でないかをサーバーで確かめる（電話番号は返ってこない）
-      setFound(await fetchRecipient(query))
-    } catch (err) {
-      setSearchError(err.message)
-    } finally {
-      setSearching(false)
+  // 入力したら、少し待ってから相手を探す（検索ボタンはない）
+  //   ユーザーID：入力した文字で始まる人（最大10人。自分は出ない）
+  //   電話番号：10〜11桁そろったときだけ、その番号の人（途中の数字では探さない。他人の番号を探れないようにする）
+  const trimmed = query.trim()
+  useEffect(() => {
+    if (trimmed === '') return undefined
+    let active = true
+    const timer = setTimeout(async () => {
+      let next = { query: trimmed, results: [], error: '' }
+      try {
+        if (isPhoneNumber(trimmed)) {
+          next.results = [await fetchRecipient(trimmed)]
+        } else {
+          next.results = await fetchRecipientSuggestions(trimmed)
+        }
+      } catch (err) {
+        // いない番号は「見つからない」と同じ表示にする。自分の番号などはそのメッセージを出す
+        if (err.status !== 404) next.error = err.message
+      }
+      if (active) setSearch(next)
+    }, SEARCH_DELAY)
+    return () => {
+      active = false
+      clearTimeout(timer)
     }
-  }
+  }, [trimmed])
+  const searched = trimmed !== '' && search.query === trimmed // 今の入力の結果が出ている
 
-  // ---- 2. 金額を入れる（友達・検索で相手を選んだあと） ----
+  // ---- 2. 金額を入れる（検索・取引した相手で選んだあと） ----
   if (recipient) {
     const value = Number(amount)
     const amountError =
@@ -177,32 +179,13 @@ export default function TransferPage() {
     )
   }
 
-  // ---- 1. 送金先を選ぶ ----
-  return (
-    <section className="page">
-      <h1>送金</h1>
-      <p className="muted">現在の残高：{balance === null ? '…' : formatYen(balance)}</p>
-      {loadError && <p className="error">{loadError}</p>}
-
-      <div className="transfer-tabs" role="tablist" aria-label="送金先の選び方">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === t.key}
-            className={'transfer-tab' + (activeTab === t.key ? ' is-active' : '')}
-            onClick={() => setTab(t.key)}
-          >
-            {t.label}
-            {t.key === 'requests' && requests.length > 0 && <span className="transfer-tab__count">{requests.length}</span>}
-          </button>
-        ))}
-      </div>
-
-      {activeTab === 'requests' && (
-        <div className="person-list" role="tabpanel" aria-label="請求が来てる人">
-          {requestsError && <p className="error">請求を取得できません。{requestsError}</p>}
+  // ---- 1b. 請求一覧（届いた請求の一覧） ----
+  if (showRequests) {
+    return (
+      <section className="page">
+        <PageHeader title="請求一覧" onBack={() => setShowRequests(false)} backLabel="送金先の選択に戻る" />
+        {requestsError && <p className="error">請求を取得できません。{requestsError}</p>}
+        <div className="person-list">
           {requests.length === 0 ? (
             <p className="muted">届いている請求はありません</p>
           ) : (
@@ -218,34 +201,70 @@ export default function TransferPage() {
             ))
           )}
         </div>
-      )}
+      </section>
+    )
+  }
 
-      {activeTab === 'friends' && (
-        <div className="person-list" role="tabpanel" aria-label="友達">
-          {friends === null ? (
+  // ---- 1. 送金先を選ぶ（上：検索、真ん中：取引した相手、下：請求一覧） ----
+  return (
+    <section className="page transfer-select">
+      <h1>送金</h1>
+      <p className="muted">現在の残高：{balance === null ? '…' : formatYen(balance)}</p>
+      {loadError && <p className="error">{loadError}</p>}
+
+      <div className="transfer-select__search">
+        <label className="transfer-field">
+          ユーザーIDまたは電話番号で探す
+          <input
+            type="search"
+            autoCapitalize="none"
+            autoComplete="off"
+            placeholder="例：bob / 09012345678"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        {trimmed !== '' && (
+          <div className="person-list search-results" role="region" aria-label="検索の結果" aria-live="polite">
+            {!searched ? (
+              <p className="muted">検索中…</p>
+            ) : search.error ? (
+              <p className="error">{search.error}</p>
+            ) : search.results.length === 0 ? (
+              <p className="muted">見つかりません</p>
+            ) : (
+              search.results.map((person) => (
+                <PersonButton key={person.userCode} person={person} showCode onClick={() => choosePerson(person)} />
+              ))
+            )}
+          </div>
+        )}
+      </div>
+
+      <section className="transfer-select__partners" aria-labelledby="partners-heading">
+        <h2 id="partners-heading" className="transfer-select__heading">取引した相手</h2>
+        <div className="person-list partner-box">
+          {partners === null ? (
             <p className="muted">読み込み中…</p>
-          ) : friends.length === 0 ? (
+          ) : partners.length === 0 ? (
             <p className="muted">まだ取引した相手がいません</p>
           ) : (
-            friends.map((person) => (
+            partners.map((person) => (
               <PersonButton key={person.userCode} person={person} onClick={() => choosePerson(person)} />
             ))
           )}
         </div>
-      )}
+      </section>
 
-      {activeTab === 'search' && (
-        <div className="person-list" role="tabpanel" aria-label="検索">
-          <form className="transfer-search" onSubmit={handleSearch}>
-            <RecipientField label="ユーザーIDまたは電話番号" value={query} onChange={changeQuery} />
-            <button className="button" type="submit" disabled={query.trim() === '' || searching}>
-              {searching ? '検索中…' : '検索'}
-            </button>
-          </form>
-          {searchError && <p className="error">{searchError}</p>}
-          {found && <PersonButton person={found} onClick={() => choosePerson(found)} />}
-        </div>
-      )}
+      <button
+        type="button"
+        className="button button-outline transfer-select__requests"
+        aria-label={requests.length > 0 ? `請求一覧（${requests.length} 件）` : undefined}
+        onClick={() => setShowRequests(true)}
+      >
+        請求一覧
+        {requests.length > 0 && <span className="transfer-tab__count">{requests.length}</span>}
+      </button>
     </section>
   )
 }

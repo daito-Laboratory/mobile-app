@@ -97,7 +97,7 @@ export default function TransferConfirmPage() {
         className="button button-light button-outline"
         type="button"
         disabled={sending}
-        onClick={() => navigate('/transfer', { state: isRequest ? null : input })}
+        onClick={() => navigate('/transfer', { state: isRequest ? { paymentRequestId } : input })}
       >
         {isRequest ? '戻る' : '戻って修正する'}
       </button>

@@ -8,7 +8,7 @@ export function fetchRecipient(userCode) {
   return api.get(`/transfers/recipient?userCode=${encodeURIComponent(userCode.trim())}`)
 }
 
-// 取引したことがある相手（送金画面の「友達」）→ [{ userCode, displayName }]（最近取引した順）
+// 取引したことがある相手（送金画面の「取引した相手」）→ [{ userCode, displayName }]（最近取引した順）
 export function fetchPartners() {
   return api.get('/transfers/partners')
 }

@@ -7,11 +7,9 @@ const balance = (page) => page.locator('.balance-amount')
 // 毎回変わる値（隠して撮る）。ランダムなIDは文字の幅が変わるので、値だけでなく、幅の変わらない行・一覧ごと隠す
 const receiverCard = (page) => page.locator('.person.is-selected') // 金額を入れる画面の、選んだ相手
 
-// 送金画面の「検索」で、ユーザーIDか電話番号から相手を探す
+// 送金画面の上の検索で、ユーザーIDか電話番号から相手を探す（入力すると結果が出る。検索ボタンはない）
 async function searchRecipient(page, query) {
-  await page.getByRole('tab', { name: '検索' }).click()
   await page.getByLabel('ユーザーIDまたは電話番号').fill(query)
-  await page.getByRole('button', { name: '検索', exact: true }).click()
 }
 const receiverRow = (page) => page.locator('dl.summary > div').filter({ hasText: '送金先' }) // 送金先の名前の行
 const dateRow = (page) => page.locator('dl.summary > div').filter({ hasText: '日時' })
@@ -75,7 +73,7 @@ test('送金先のユーザーIDが存在しないと、送金できない', asy
   await tab(page, '送金').click()
   await searchRecipient(page, 'nobody-here')
 
-  await expect(page.getByText('ユーザーIDまたは電話番号が見つかりません')).toBeVisible()
+  await expect(page.getByRole('region', { name: '検索の結果' })).toHaveText('見つかりません')
   await expect(page.getByRole('heading', { name: '送金' })).toBeVisible() // 金額の画面には進まない
   await shot(page, '20-transfer-not-found', '存在しないIDへの送金はエラー')
 })

@@ -49,9 +49,7 @@ test('送金と請求の相手を、電話番号で探せる', async ({ page, re
 
   // 送金：電話番号を入れると、確認画面に相手の名前が出る
   await tab(page, '送金').click()
-  await page.getByRole('tab', { name: '検索' }).click()
   await page.getByLabel('ユーザーIDまたは電話番号').fill(receiver.phoneNumber)
-  await page.getByRole('button', { name: '検索', exact: true }).click()
   await page.getByRole('button', { name: 'E2E電話受取' }).click()
   await page.getByLabel('金額（円）').fill('300')
   await page.getByRole('button', { name: '確認へ' }).click()

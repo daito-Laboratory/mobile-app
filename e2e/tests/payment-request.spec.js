@@ -33,7 +33,7 @@ test('IDの候補から請求し、相手がお知らせから開いて払う', 
   await shot(payerPage, 'payment-request-home', '請求が届いたホーム（ベルと送金タブに件数）')
 
   // ベルを開いて読むと、ベルの件数は消えるが、送金タブの件数は払うまで残る（下で確かめる）
-  // お知らせを押すと、送金画面の「請求が来てる人」へ進み、その請求が目立つ
+  // お知らせを押すと、送金画面の「請求一覧」へ進み、その請求が目立つ
   await payerPage.getByRole('link', { name: 'お知らせ（未読 1 件）' }).click()
   const notice = payerPage.getByRole('link', { name: '請求する人 さんから 500円 の請求' })
   await expect(notice).toBeVisible()
@@ -41,12 +41,12 @@ test('IDの候補から請求し、相手がお知らせから開いて払う', 
   await shot(payerPage, 'payment-request-notice', '請求のお知らせ', fixedTime)
   await notice.click()
   await expect(payerPage).toHaveURL(/\/transfer$/)
-  await expect(payerPage.getByRole('tab', { name: /請求が来てる人/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(payerPage.getByRole('heading', { name: '請求一覧' })).toBeVisible()
   const focused = payerPage.locator('.person.is-focused')
   await expect(focused).toContainText('請求する人')
   await expect(focused).toBeInViewport()
   await expect(badgedTab.locator('.count-badge')).toHaveText('1')
-  await shot(payerPage, 'payment-request-transfer', '送金画面の「請求が来てる人」')
+  await shot(payerPage, 'payment-request-transfer', '送金画面の「請求一覧」')
 
   // 選ぶと金額は決まったまま確認画面へ。送金すると、残高が減り、件数が消える
   await focused.click()
@@ -87,6 +87,7 @@ test('お知らせを開かずに請求を払っても、送金タブとベル�
   await expect(page.getByRole('link', { name: 'お知らせ（未読 1 件）' })).toBeVisible()
   await expect(page.getByRole('button', { name: /請求する人/ })).toHaveCount(0) // ホームには出さない
   await tab(page, '送金（届いた請求 1 件）').click()
+  await page.getByRole('button', { name: '請求一覧（1 件）' }).click()
   await page.getByRole('button', { name: /請求する人/ }).click()
   await page.getByRole('button', { name: '送金する' }).click()
   await expect(page.getByText('請求する人 さんに 300円 を送金しました')).toBeVisible()
