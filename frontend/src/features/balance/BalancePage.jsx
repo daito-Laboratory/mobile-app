@@ -5,7 +5,6 @@ import { Skeleton } from '../../components/Loading.jsx'
 import { fetchBalance, MAX_BALANCE, MAX_CHARGE_AMOUNT } from './balanceApi.js'
 import { formatYen } from '../../utils/format.js'
 import './balance.css'
-import HelpMark from '../../components/HelpMark.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 
 // 日時を「2026/12/21 15:00」の形にする
@@ -54,12 +53,7 @@ export default function BalancePage() {
       <PageHeader title="残高" />
 
       <div className="balance-card">
-        <div className="balance-card__head">
-          <p className="balance-label">利用可能な残高</p>
-          <HelpMark topic="残高">
-            <p>この残高はアプリ内の仮想残高です。実際のお金は動きません。</p>
-          </HelpMark>
-        </div>
+        <p className="balance-label">残高</p>
         {error ? (
           <p className="error">{error}</p>
         ) : (
