@@ -50,8 +50,8 @@ test('請求リンクを、アカウントのない人が登録してから払�
   await expect(guest.getByRole('button', { name: '承認して送金' })).toHaveCount(0)
   await guestContext.close()
 
-  // 請求した人の残高が増えている
-  await tab(page, 'ホーム').click()
+  // 請求した人の残高が増えている（請求の個人の画面には下部タブがないので、ホームを直接開く）
+  await page.goto('/')
   await expect(page.locator('.balance-amount')).toHaveText('¥700')
 })
 
