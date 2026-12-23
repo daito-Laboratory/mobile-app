@@ -9,15 +9,17 @@
 | テスト | `backend/src/test/java/com/mobileapp/backend/transfer/` |
 | DB | `db/init/01_schema.sql` の `transfers`（`request_id` 列を追加） |
 
-相手のユーザーIDと金額を入力し、確認してから送金する。残高の増減は残高機能（`docs/balance.md`）の `BalanceService` を使う。
+送金先を「請求が来てる人」「友達」「検索」の3つから選び、確認してから送金する。残高の増減は残高機能（`docs/balance.md`）の `BalanceService` を使う。
 
 ## 1. 機能要件
 
 | ID | 要件 | 備考 |
 | --- | --- | --- |
-| T-1 | 相手のユーザーID（`users.user_code`）か電話番号と、金額を入力して送金できる | 入力 → 確認 → 完了 の3画面 |
+| T-1 | 送金先を「請求が来てる人」「友達（取引したことがある相手）」「検索（ユーザーIDか電話番号）」から選んで送金できる | 下記「画面の流れ」 |
+| T-1a | 請求が来てる人を選ぶと、金額は請求の金額に決まり、そのまま確認画面へ進む | 払うと請求は支払い済みになる（`POST /api/payment-requests/{id}/pay`） |
+| T-1b | 友達・検索で選んだときは、金額を入れてから確認画面へ進む | 金額の画面の「‹」で送金先の選択に戻れる |
 | T-2 | 確認画面で相手の表示名と金額を確認してから送金する（ユーザーIDは出さない） | 「戻って修正する」で入力値を保ったまま戻れる |
-| T-3 | 存在しないユーザーIDには送金できない | 「次へ」の時点でサーバーに問い合わせてエラー表示 |
+| T-3 | 存在しないユーザーID・電話番号には送金できない | 「検索」を押した時点でサーバーに問い合わせてエラー表示 |
 | T-4 | 自分自身には送金できない | 同上 |
 | T-5 | 残高を超える金額は送金できない | 画面でもチェックし、サーバーでも最終チェック |
 | T-6 | 1回の送金は 1円以上 100,000円以下の整数 | 画面とサーバーの両方でチェック |
@@ -49,9 +51,24 @@
 
 | URL | 画面 | ファイル |
 | --- | --- | --- |
-| `/transfer` | 送金（ユーザーID・金額の入力。現在の残高も表示） | `frontend/src/features/transfer/TransferPage.jsx` |
+| `/transfer` | 送金（送金先を選ぶ → 金額を入れる。現在の残高も表示） | `frontend/src/features/transfer/TransferPage.jsx` |
 | `/transfer/confirm` | 送金確認 | `frontend/src/features/transfer/TransferConfirmPage.jsx` |
 | `/transfer/complete` | 送金完了 | `frontend/src/features/transfer/TransferCompletePage.jsx` |
+
+### 画面の流れ
+
+```
+送金（/transfer）
+├─ 請求が来てる人（届いた請求の一覧。名前と金額）── 選ぶ ──→ 送金確認（金額は請求の金額のまま）
+├─ 友達（取引したことがある相手）─────────── 選ぶ ──→ 金額を入力 ──→ 送金確認
+└─ 検索（ユーザーIDか電話番号を入れて「検索」）── 選ぶ ──→ 金額を入力 ──→ 送金確認
+```
+
+- 3つの分け方はタブで切り替え、送金先の一覧はタブの下に出す。はじめは、請求が届いていれば「請求が来てる人」、なければ「友達」を選んでおく
+- 友達は、送金・受け取りをしたことがある相手（`GET /api/transfers/partners`、最近取引した順に最大50人）。友達を登録する機能はない
+- 検索は完全一致だけ（途中までの入力の候補は出さない）。相手の確認は `GET /api/transfers/recipient` で、いなければ 404、自分なら 400
+- 金額を入れる画面は同じ URL（`/transfer`）の中の2段目。見出しの左の「‹」で送金先の選択に戻る（機能の中で一つ前に戻る「‹」。`docs/architecture.md` の「画面の共通ルール」）
+- 請求に払うときは、送金 API ではなく請求の API（`POST /api/payment-requests/{id}/pay`）で払う。請求が支払い済みになり、通常の送金と同じく履歴に残る。確認画面の「戻る」は送金先の選択に戻る
 
 画面間のデータは React Router の `state` で渡す。確認・完了画面を URL で直接開いた場合は、それぞれ送金画面・ホームに戻す。
 
@@ -59,7 +76,7 @@
 
 | 入口 | 渡すデータ |
 | --- | --- |
-| 送金画面（`/transfer`） | `{ recipient: { userCode, displayName }, amount }` |
+| 送金画面（`/transfer`） | `{ recipient: { userCode, displayName }, amount }`。届いた請求を選んだときは `paymentRequestId`（請求の id）も付く |
 | ホームのかんたん送金（`pages/HomePage.jsx`） | `{ receiverUserCode, receiverDisplayName, amount }` |
 
 ホームから来た場合も、相手の存在・自分宛て・残高不足は送金 API が最終チェックする。
@@ -78,7 +95,18 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 { "userCode": "bob", "displayName": "Bob" }
 ```
 
-### GET /api/transfers/recipients?prefix=b — ユーザーIDの入力補完候補
+### GET /api/transfers/partners — 取引したことがある相手（送金画面の「友達」）
+
+送金・受け取り（`COMPLETED`）をしたことがある相手を、最近取引した順に最大50人返す。電話番号は返さない。
+
+```json
+200 OK
+[
+  { "userCode": "bob", "displayName": "Bob" }
+]
+```
+
+### GET /api/transfers/recipients?prefix=b — ユーザーIDの入力補完候補（今は画面から使っていない）
 
 ユーザーIDの入力中に、先頭が一致する送金相手を最大10件、新しい入力に合わせて表示する。ログイン中の本人は候補から除外する。接頭辞は英小文字・数字・`_`のみ（大文字は小文字に変換）で、1文字以上30文字以内。
 
