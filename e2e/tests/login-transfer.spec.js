@@ -39,9 +39,10 @@ test('ログインして送金する', async ({ page, request }) => {
   await page.getByRole('button', { name: '送金する' }).click()
 
   await expect(page.getByRole('heading', { name: '送金完了' })).toBeVisible()
-  await expect(page.getByText('E2E受取 さんに 500円 を送金しました')).toBeVisible()
+  await expect(page.getByRole('status')).toContainText('500円')
+  await expect(page.getByRole('status')).toContainText('E2E受取 さんに送金しました')
   await expect(page.getByText('2,500円', { exact: true })).toBeVisible() // 送金後の残高
-  await shot(page, '14-transfer-complete', '送金の完了（送金後の残高 2,500円）', { mask: [receiverRow(page), dateRow(page)] })
+  await shot(page, '14-transfer-complete', '送金の完了（送金後の残高 2,500円）', { mask: [dateRow(page)] })
 
   // ホームの残高が減っている
   await page.getByRole('link', { name: 'ホームへ戻る' }).click()

@@ -73,11 +73,6 @@
   margin: 0;
 }
 
-.transfer-done {
-  font-size: 1.2rem;
-  font-weight: 600;
-}
-
 /* 確認・完了画面の内容表示 */
 .summary {
   display: flex;
