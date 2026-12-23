@@ -1,6 +1,7 @@
 // 担当: 山崎（残高機能） 仕様: docs/balance.md
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Skeleton } from '../../components/Loading.jsx'
 import { fetchBalance, MAX_BALANCE, MAX_CHARGE_AMOUNT } from './balanceApi.js'
 import { formatYen } from '../../utils/format.js'
 import './balance.css'
@@ -62,7 +63,7 @@ export default function BalancePage() {
         {error ? (
           <p className="error">{error}</p>
         ) : (
-          <p className="balance-amount">{data ? formatYen(data.balance) : '…'}</p>
+          <p className="balance-amount">{data ? formatYen(data.balance) : <Skeleton width="5em" />}</p>
         )}
         <div className="balance-meta">
           <span>{data ? `最終更新 ${formatDateTime(data.updatedAt)}` : ''}</span>
@@ -84,7 +85,7 @@ export default function BalancePage() {
       <dl className="balance-info">
         <div>
           <dt>あとチャージできる金額</dt>
-          <dd>{chargeable === null ? '…' : formatYen(chargeable)}</dd>
+          <dd>{chargeable === null ? (error ? '—' : <Skeleton width="5em" />) : formatYen(chargeable)}</dd>
         </div>
         <div>
           <dt>1回のチャージ上限</dt>

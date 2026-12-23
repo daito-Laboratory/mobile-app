@@ -47,6 +47,11 @@
   background: var(--color-primary-soft);
 }
 
+/* 背景と同じ色で丸が見えなくなるので、白にする */
+.notification-item.unread .avatar {
+  background: #fff;
+}
+
 .notification-new {
   align-self: flex-start;
   padding: 1px 8px;
@@ -68,7 +73,7 @@
   font-size: 0.8rem;
 }
 
-/* 請求のお知らせ（押すと、送金画面の「届いた請求」へ） */
+/* 押すと進むお知らせ（請求、グループへの追加） */
 .notification-item .notification-link {
   display: flex;
   justify-content: space-between;

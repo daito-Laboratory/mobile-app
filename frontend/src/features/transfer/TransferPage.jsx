@@ -1,6 +1,7 @@
 // 担当: 植木（送金機能） 仕様: docs/transfer.md
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
+import { Skeleton, SkeletonList } from '../../components/Loading.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { formatYen } from '../../utils/format.js'
 import { fetchBalance } from '../balance/balanceApi.js'
@@ -44,7 +45,7 @@ export default function TransferPage() {
   const focusId = back?.paymentRequestId
 
   // 届いた請求は、下部タブの件数と同じものを使う（components/Layout.jsx で取っている）
-  const { items: requests, loadError: requestsError } = useOutletContext().paymentRequests
+  const { items: requests, loadError: requestsError, loaded: requestsLoaded } = useOutletContext().paymentRequests
 
   const [recipient, setRecipient] = useState(back?.recipient ?? null) // 選んだ相手。null の間は送金先を選ぶ段階
   const [amount, setAmount] = useState(back?.amount ? String(back.amount) : '')
@@ -52,6 +53,7 @@ export default function TransferPage() {
   const [showRequests, setShowRequests] = useState(focusId !== undefined)
   const [balance, setBalance] = useState(null)
   const [partners, setPartners] = useState(null) // 取引したことがある相手。null は読み込み中
+  const [balanceError, setBalanceError] = useState(false) // 残高を取れなかった
   const [loadError, setLoadError] = useState('')
 
   const [query, setQuery] = useState('')
@@ -61,7 +63,10 @@ export default function TransferPage() {
   useEffect(() => {
     fetchBalance()
       .then((data) => setBalance(data.balance))
-      .catch((e) => setLoadError(e.message))
+      .catch((e) => {
+        setBalanceError(true)
+        setLoadError(e.message)
+      })
     fetchPartners()
       .then(setPartners)
       .catch((e) => {
@@ -122,6 +127,9 @@ export default function TransferPage() {
   }, [trimmed])
   const searched = trimmed !== '' && search.query === trimmed // 今の入力の結果が出ている
 
+  // 残高：読み込み中はグレーの枠、取れなかったら「—」（docs/design.md の「読み込み中の表示」）
+  const balanceText = balance !== null ? formatYen(balance) : balanceError ? '—' : <Skeleton width="5em" />
+
   // ---- 2. 金額を入れる（検索・取引した相手で選んだあと） ----
   if (recipient) {
     const value = Number(amount)
@@ -135,7 +143,7 @@ export default function TransferPage() {
             : balance !== null && value > balance
               ? '残高が不足しています'
               : ''
-    const canSubmit = amount !== '' && !amountError
+    const canSubmit = amount !== '' && !amountError && (balance !== null || balanceError)
 
     function handleSubmit(e) {
       e.preventDefault()
@@ -146,7 +154,7 @@ export default function TransferPage() {
     return (
       <section className="page">
         <PageHeader title="金額を入力" onBack={() => setRecipient(null)} backLabel="送金先の選択に戻る" />
-        <p className="muted">現在の残高：{balance === null ? '…' : formatYen(balance)}</p>
+        <p className="muted">現在の残高：{balanceText}</p>
 
         <div className="person is-selected" aria-label="送金先">
           <span className="person__avatar" aria-hidden="true">
@@ -186,7 +194,7 @@ export default function TransferPage() {
         <PageHeader title="請求一覧" onBack={() => setShowRequests(false)} backLabel="送金先の選択に戻る" />
         {requestsError && <p className="error">請求を取得できません。{requestsError}</p>}
         <div className="person-list">
-          {requests.length === 0 ? (
+          {!requestsLoaded ? null : requests.length === 0 ? (
             <p className="muted">届いている請求はありません</p>
           ) : (
             requests.map((item) => (
@@ -209,7 +217,7 @@ export default function TransferPage() {
   return (
     <section className="page transfer-select">
       <h1>送金</h1>
-      <p className="muted">現在の残高：{balance === null ? '…' : formatYen(balance)}</p>
+      <p className="muted">現在の残高：{balanceText}</p>
       {loadError && <p className="error">{loadError}</p>}
 
       <div className="transfer-select__search">
@@ -245,7 +253,7 @@ export default function TransferPage() {
         <h2 id="partners-heading" className="transfer-select__heading">取引した相手</h2>
         <div className="person-list partner-box">
           {partners === null ? (
-            <p className="muted">読み込み中…</p>
+            <SkeletonList />
           ) : partners.length === 0 ? (
             <p className="muted">まだ取引した相手がいません</p>
           ) : (

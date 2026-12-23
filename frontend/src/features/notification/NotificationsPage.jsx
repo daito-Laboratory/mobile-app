@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Avatar from '../../components/Avatar.jsx'
+import { SkeletonList } from '../../components/Loading.jsx'
 import { formatYen } from '../../utils/format.js'
 import { fetchNotifications, markAllNotificationsRead } from './notificationApi.js'
 import './notification.css'
@@ -16,8 +17,25 @@ const dateTimeFormatter = new Intl.DateTimeFormat('ja-JP', {
   timeZone: 'Asia/Tokyo',
 })
 
-// お知らせ1件の文。未払いの請求は、押すと送金画面の「届いた請求」へ進む
+// 押すと進むお知らせの文
+function NotificationLink({ to, state, children }) {
+  return (
+    <Link className="notification-link" to={to} state={state}>
+      {children}
+      <span className="notification-arrow" aria-hidden="true">›</span>
+    </Link>
+  )
+}
+
+// お知らせ1件の文。未払いの請求は送金画面の「届いた請求」へ、グループに追加されたときはそのグループへ進む
 function NotificationText({ item }) {
+  if (item.type === 'GROUP_ADDED') {
+    const text = `${item.sender.displayName} さんがグループ「${item.group.name}」に追加しました`
+    // 退会したあとは開けないので、文だけにする
+    if (!item.group.joined) return text
+    return <NotificationLink to="/payment/groups" state={{ groupId: item.group.id }}>{text}</NotificationLink>
+  }
+
   const from = `${item.sender.displayName} さんから ${formatYen(item.amount)}`
   if (!item.paymentRequest) return `${from} を受け取りました`
 
@@ -31,10 +49,7 @@ function NotificationText({ item }) {
     return <>{text} <span className="notification-paid">支払い済み</span></>
   }
   return (
-    <Link className="notification-link" to="/transfer" state={{ paymentRequestId: item.paymentRequest.id }}>
-      {text}
-      <span className="notification-arrow" aria-hidden="true">›</span>
-    </Link>
+    <NotificationLink to="/transfer" state={{ paymentRequestId: item.paymentRequest.id }}>{text}</NotificationLink>
   )
 }
 
@@ -45,22 +60,26 @@ export default function NotificationsPage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
+    // 開発中は StrictMode で2回動く。1回目が既読にしたあとの一覧で「新着」が消えないよう、1回目の結果は使わない
+    let ignore = false
     fetchNotifications()
       .then((items) => {
+        if (ignore) return
         setNotifications(items)
         if (items.some((item) => !item.read)) {
           // 既読にできなくても一覧は見られるので、失敗は画面に出さない（次に開いたときにまた既読にする）
           markAllNotificationsRead().catch(() => {})
         }
       })
-      .catch((requestError) => setError(requestError.message))
-      .finally(() => setLoading(false))
+      .catch((requestError) => { if (!ignore) setError(requestError.message) })
+      .finally(() => { if (!ignore) setLoading(false) })
+    return () => { ignore = true }
   }, [])
 
   return (
     <section className="page">
       <PageHeader title="お知らせ" />
-      {loading && <p className="history-message">お知らせを読み込み中...</p>}
+      {loading && <SkeletonList />}
       {!loading && error && <p className="history-message history-error" role="alert">{error}</p>}
       {!loading && !error && notifications.length === 0 && (
         <p className="history-message">お知らせはありません</p>

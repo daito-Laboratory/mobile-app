@@ -60,7 +60,7 @@ flowchart LR
 | `budget/` | 使いすぎ（今月の使用金額と上限）。`transfers` は読み取りだけ。画面は今はなく、API だけを残してある。仕様は [budget.md](budget.md) |
 | `transfer/` | 送金と履歴。残高は直接変えず、`balance/` の `BalanceService` を呼ぶ |
 | `user/` | 新規登録、ログイン、プロフィール。登録時に残高0円の口座も作る。ほかの機能が利用者を探すときは `UserService` を呼ぶ |
-| `notification/` | お知らせ（送金の受け取り、請求が届いた）。`transfer/` の `TransferService` と `payment/` の `PaymentService` から作られる |
+| `notification/` | お知らせ（送金の受け取り、請求が届いた、グループに追加された）。`TransferService`、`PaymentService`、`GroupService` から作られる |
 | `home/` | ホーム画面に出す情報（自分の名前、よく取引する相手）。残高は `balance/` の API を使う |
 | `common/` | 全機能で使うもの（ログイン中のユーザー、入力エラーの返し方、動作確認用 API） |
 
@@ -92,6 +92,7 @@ erDiagram
   users ||--o{ notifications : "受け取る"
   transfers ||--o| notifications : "受け取りのお知らせ"
   payment_requests ||--o| notifications : "請求のお知らせ"
+  user_groups ||--o{ notifications : "追加のお知らせ"
   users ||--o{ payment_links : "リンクで請求"
   payment_links ||--o{ payment_link_payments : "1人1回払う"
   transfers ||--o| payment_link_payments : "払ったときの送金"
@@ -106,7 +107,7 @@ erDiagram
 | `budgets` | 使いすぎの月の上限。設定した人だけ行がある |
 | `expenses` | 手で記録した支出（買い物・その他）。今は使っていない（記録済みのデータを残してある） |
 | `transfers` | 送金の記録。履歴画面にも使う |
-| `notifications` | お知らせ（送金を受け取った人、請求された人宛て）。`read_at` が NULL なら未読 |
+| `notifications` | お知らせ（送金を受け取った人、請求された人、グループに追加された人宛て）。`read_at` が NULL なら未読 |
 | `payment_requests` | 1対1の請求。transfer_id が空なら承認待ち、記録済みなら支払い済み |
 | `payment_links` | 請求リンク。番号（URL の `/pay/<id>`）、請求した人、1人あたりの金額 |
 | `payment_link_payments` | 請求リンクをだれが払ったか。同じ人は1つのリンクを1回だけ払える |
@@ -145,6 +146,7 @@ JPA はテーブルを作らない。Entity とテーブルが合わないと、
 - 機能の中で一つ前の画面に戻る「‹」（請求の個人・グループから請求方法の選択に戻る、など）は、どちらの種類でも置いてよい。ルールの対象は「ホームに戻る」だけ
 - 機能の説明の文は、基本的に画面に書かない。使う人が知っておく必要があることだけ、「？」のヘルプマークを置き、押したときに見せる。ヘルプマークは画面ごとに作らず、共通部品 `components/HelpMark.jsx` を使う。見出しやラベルのすぐ右に置き、説明は短い文で4つまで（使い方は [design.md](design.md) の「「？」のヘルプマーク」。見本は残高 `BalancePage.jsx`）
 - 説明ではないものは、そのまま画面に出す：エラー、読み込み中、「まだ記録はありません」などの状態、入力のルール（「1円〜100,000円」「8文字以上」）、取り消せないことなどの注意
+- 読み込み中は、画面全体を待たせず、すぐ出せるものを先に出して、データが必要な場所だけグレーの枠にする（シームレス）。何を出すかが届くまで決まらない画面だけ「くるくる」にする。どちらも共通部品 `components/Loading.jsx` を使う（使い分けは [design.md](design.md) の「読み込み中の表示」）
 
 ## 6. まだ決まっていないこと
 

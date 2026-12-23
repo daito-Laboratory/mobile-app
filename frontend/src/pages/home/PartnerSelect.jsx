@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
+import { Skeleton } from '../../components/Loading.jsx'
 import UserLabel from '../../components/UserLabel.jsx'
 
 // かんたん送金の相手選択（よく取引する相手のプルダウン）。選んだ相手はアイコン付きで出す
-// partners: [{ userCode, displayName }]、value: 選んでいる相手の users.user_code（なければ ''）
-export default function PartnerSelect({ partners, value, onChange }) {
+// partners: [{ userCode, displayName }]（未取得なら undefined）、failed: 取れなかったか、value: 選んでいる相手の users.user_code（なければ ''）
+export default function PartnerSelect({ partners, failed, value, onChange }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef(null)
-  const selected = partners.find((p) => p.userCode === value)
-  const empty = partners.length === 0
+  const selected = partners?.find((p) => p.userCode === value)
+  const empty = !partners?.length
+  const placeholder = partners ? (empty ? 'まだ取引がありません' : '選んでください') : failed ? '取得できません' : <Skeleton width="6em" />
 
   // 開いているときは、外を押すか Esc で閉じる
   useEffect(() => {
@@ -49,7 +51,7 @@ export default function PartnerSelect({ partners, value, onChange }) {
         {selected ? (
           <UserLabel user={selected} />
         ) : (
-          <span className="partner-picker__placeholder">{empty ? 'まだ取引がありません' : '選んでください'}</span>
+          <span className="partner-picker__placeholder">{placeholder}</span>
         )}
       </button>
 
