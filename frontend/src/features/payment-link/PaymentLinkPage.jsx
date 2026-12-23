@@ -1,7 +1,6 @@
 // 担当: 加茂（請求リンク） 仕様: docs/payment-link.md
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import Avatar from '../../components/Avatar.jsx'
 import Complete from '../../components/Complete.jsx'
 import { formatYen } from '../../utils/format.js'
 import CopyLinkButtons from './CopyLinkButtons.jsx'
@@ -85,13 +84,13 @@ export default function PaymentLinkPage() {
         ) : link.paid ? (
           <>
             <h2 role="status">この請求は支払い済みです</h2>
-            <span className="payment-link-person"><Avatar name={link.displayName} />{name}へ</span>
+            <span>{name}へ</span>
             <strong className="payment-link-amount">{formatYen(link.amount)}</strong>
           </>
         ) : (
           <>
             <h2>請求が届いています</h2>
-            <span className="payment-link-person"><Avatar name={link.displayName} />{name}から</span>
+            <span>{name}から</span>
             <strong className="payment-link-amount">{formatYen(link.amount)}</strong>
             <p className="muted">「承認して送金」を押すと、{name}へ送金します。送金は取り消せません</p>
             {error && <p role="alert" className="error">{error}</p>}

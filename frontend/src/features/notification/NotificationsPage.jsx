@@ -1,7 +1,6 @@
 // 担当: 植木（お知らせ） 仕様: docs/notification.md
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Avatar from '../../components/Avatar.jsx'
 import { formatYen } from '../../utils/format.js'
 import { fetchNotifications, markAllNotificationsRead } from './notificationApi.js'
 import './notification.css'
@@ -69,16 +68,13 @@ export default function NotificationsPage() {
         <ul className="notification-list">
           {notifications.map((item) => (
             <li key={item.id} className={item.read ? 'notification-item' : 'notification-item unread'}>
-              <Avatar name={item.sender.displayName} />
-              <div className="notification-body">
-                {!item.read && <span className="notification-new">新着</span>}
-                <p className="notification-text">
-                  <NotificationText item={item} />
-                </p>
-                <time className="notification-date" dateTime={item.createdAt}>
-                  {dateTimeFormatter.format(new Date(item.createdAt))}
-                </time>
-              </div>
+              {!item.read && <span className="notification-new">新着</span>}
+              <p className="notification-text">
+                <NotificationText item={item} />
+              </p>
+              <time className="notification-date" dateTime={item.createdAt}>
+                {dateTimeFormatter.format(new Date(item.createdAt))}
+              </time>
             </li>
           ))}
         </ul>

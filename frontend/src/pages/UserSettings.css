@@ -112,6 +112,19 @@
   border-radius: var(--radius-card);
 }
 
+.profile-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
 .profile-name {
   margin: 0;
   font-size: 1.1rem;
