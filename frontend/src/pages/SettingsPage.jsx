@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchMe, logout, updateDisplayName } from '../api/authApi.js'
 import Avatar from '../components/Avatar.jsx'
+import { Skeleton, SkeletonAvatar } from '../components/Loading.jsx'
 import UserField from '../components/UserField.jsx'
 import { DISPLAY_NAME_MAX, validateDisplayName } from '../utils/userValidation.js'
 import './UserSettings.css'
@@ -18,6 +19,7 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false) // 二重送信防止
   const [saveError, setSaveError] = useState('')
   const [notice, setNotice] = useState('')
+  const [loggingOut, setLoggingOut] = useState(false)
 
   useEffect(() => {
     fetchMe()
@@ -54,6 +56,7 @@ export default function SettingsPage() {
 
   async function handleLogout() {
     if (!window.confirm('ログアウトしますか？')) return
+    setLoggingOut(true)
     try {
       await logout()
     } finally {
@@ -61,34 +64,23 @@ export default function SettingsPage() {
     }
   }
 
-  if (loadError) {
-    return (
-      <section className="page">
-        <PageHeader title="設定" />
-        <p className="user-error" role="alert">
-          {loadError}
-        </p>
-      </section>
-    )
-  }
-  if (!user) {
-    return (
-      <section className="page">
-        <PageHeader title="設定" />
-        <p className="muted">読み込み中…</p>
-      </section>
-    )
-  }
+  // 名前とIDの場所に、届くまで出すもの（取れなかったときは「—」）
+  const pending = loadError ? '—' : <Skeleton width="6em" />
 
   return (
     <section className="page">
       <PageHeader title="設定" />
+      {loadError && (
+        <p className="user-error" role="alert">
+          {loadError}
+        </p>
+      )}
 
       <div className="profile-card">
-        <Avatar name={user.displayName} large />
+        {user ? <Avatar name={user.displayName} large /> : !loadError && <SkeletonAvatar large />}
         <div>
-          <p className="profile-name">{user.displayName}</p>
-          <p className="profile-code">@{user.userCode}</p>
+          <p className="profile-name">{user ? user.displayName : pending}</p>
+          <p className="profile-code">{user ? `@${user.userCode}` : pending}</p>
         </div>
       </div>
 
@@ -131,22 +123,22 @@ export default function SettingsPage() {
           <dl className="profile-list">
             <div className="profile-row">
               <dt>ユーザーID</dt>
-              <dd>{user.userCode}</dd>
+              <dd>{user ? user.userCode : pending}</dd>
             </div>
             <div className="profile-row">
               <dt>表示名</dt>
-              <dd>{user.displayName}</dd>
+              <dd>{user ? user.displayName : pending}</dd>
             </div>
           </dl>
-          <button className="button button-outline" type="button" onClick={startEdit}>
+          <button className="button button-outline" type="button" onClick={startEdit} disabled={!user}>
             表示名を編集する
           </button>
         </>
       )}
 
       <h2 className="section-title">アカウント</h2>
-      <button className="button button-danger" type="button" onClick={handleLogout}>
-        ログアウト
+      <button className="button button-danger" type="button" onClick={handleLogout} disabled={loggingOut}>
+        {loggingOut ? 'ログアウト中…' : 'ログアウト'}
       </button>
     </section>
   )

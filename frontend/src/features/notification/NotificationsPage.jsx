@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Avatar from '../../components/Avatar.jsx'
+import { SkeletonList } from '../../components/Loading.jsx'
 import { formatYen } from '../../utils/format.js'
 import { fetchNotifications, markAllNotificationsRead } from './notificationApi.js'
 import './notification.css'
@@ -60,7 +61,7 @@ export default function NotificationsPage() {
   return (
     <section className="page">
       <PageHeader title="お知らせ" />
-      {loading && <p className="history-message">お知らせを読み込み中...</p>}
+      {loading && <SkeletonList />}
       {!loading && error && <p className="history-message history-error" role="alert">{error}</p>}
       {!loading && !error && notifications.length === 0 && (
         <p className="history-message">お知らせはありません</p>

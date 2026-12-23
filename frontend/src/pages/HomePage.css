@@ -1,15 +1,5 @@
 /* ホーム画面だけで使うスタイル（色などは index.css の変数を使う） */
 
-.home-message {
-  margin-top: 30vh;
-  text-align: center;
-  color: var(--color-muted);
-}
-
-.home-message--error {
-  color: var(--color-danger);
-}
-
 .home-header {
   display: flex;
   align-items: center;

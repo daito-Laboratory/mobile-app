@@ -1,6 +1,7 @@
 // 担当: 植木（送金機能） 仕様: docs/transfer.md
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { Skeleton } from '../../components/Loading.jsx'
 import { fetchBalance } from '../balance/balanceApi.js'
 import PaymentRequests from '../payment/PaymentRequests.jsx'
 import RecipientField from './RecipientField.jsx'
@@ -59,7 +60,7 @@ export default function TransferPage() {
   return (
     <section className="page">
       <h1>送金</h1>
-      <p className="muted">現在の残高：{balance === null ? '…' : formatYen(balance)}</p>
+      <p className="muted">現在の残高：{balance === null ? (error ? '—' : <Skeleton width="5em" />) : formatYen(balance)}</p>
 
       <form className="transfer-form" onSubmit={handleSubmit}>
         <RecipientField label="送金先のユーザーID" value={userCode} onChange={setUserCode} />
