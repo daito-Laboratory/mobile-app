@@ -144,7 +144,7 @@ export default function GroupsPage() {
 
   return (
     <section className="page groups-page">
-      <PageHeader title="グループ" backTo="/payment" backLabel="請求方法の選択に戻る" />
+      <PageHeader title="グループ" backTo="/payment" backLabel="請求先の選択に戻る" />
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert" className="error">{error}</p>}
       {!groups ? !error && <p>読み込み中…</p> : (

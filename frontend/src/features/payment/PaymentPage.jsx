@@ -45,7 +45,7 @@ export default function PaymentPage() {
 
   return (
     <section className="page payment">
-      <PageHeader title="IDで請求" backTo="/payment" backLabel="請求方法の選択に戻る" />
+      <PageHeader title="IDで請求" backTo="/payment/method" backLabel="請求方法の選択に戻る" />
       {step === 'input' ? (
         <form onSubmit={review}>
           <h2>① IDと金額を入力</h2>
