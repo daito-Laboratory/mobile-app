@@ -58,16 +58,20 @@ export default function NotificationsPage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
+    // 開発中は StrictMode で2回動く。1回目が既読にしたあとの一覧で「新着」が消えないよう、1回目の結果は使わない
+    let ignore = false
     fetchNotifications()
       .then((items) => {
+        if (ignore) return
         setNotifications(items)
         if (items.some((item) => !item.read)) {
           // 既読にできなくても一覧は見られるので、失敗は画面に出さない（次に開いたときにまた既読にする）
           markAllNotificationsRead().catch(() => {})
         }
       })
-      .catch((requestError) => setError(requestError.message))
-      .finally(() => setLoading(false))
+      .catch((requestError) => { if (!ignore) setError(requestError.message) })
+      .finally(() => { if (!ignore) setLoading(false) })
+    return () => { ignore = true }
   }, [])
 
   return (

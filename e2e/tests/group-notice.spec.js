@@ -19,9 +19,18 @@ test('グループに追加されるとお知らせが届き、押すとその�
   // 追加した本人には届かない
   expect(await (await request.get('/api/notifications/unread-count')).json()).toEqual({ count: 0 })
 
+  // 一覧の2回目の取得（StrictMode）が遅れても、「新着」が消えない
+  let fetched = 0
+  await page.route('**/api/notifications', async (route) => {
+    if (++fetched === 2) await new Promise((resolve) => setTimeout(resolve, 500))
+    await route.continue()
+  })
   await login(page, member.userCode, member.password)
   await page.getByRole('link', { name: 'お知らせ（未読 2 件）' }).click()
   await expect(page.getByRole('link', { name: '幹事 さんがグループ「ランチ会」に追加しました' })).toBeVisible()
+  await expect.poll(() => fetched).toBe(2)
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByText('新着')).toHaveCount(2)
   const notice = page.getByRole('link', { name: '幹事 さんがグループ「旅行メンバー」に追加しました' })
   await shot(page, 'group-notice', 'グループに追加されたお知らせ', {
     mask: [page.locator('time')], style: 'time { display: inline-block; min-width: 12em; }',
