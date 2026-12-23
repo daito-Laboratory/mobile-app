@@ -109,4 +109,4 @@
 | `split_game_players` | 勝負に出た人（もとの割る人）の並び順と順位 |
 | `split_payment_requests` | 確定したときに送った請求（`payment_requests`）と割り勘の対応。払われたかは `payment_requests.transfer_id` で見る |
 
-グループを消すと、割り勘も一緒に消える。マイグレーションは `V8__add_splits.sql` と `V9__add_split_games.sql`（勝負）。
+グループを消すと、割り勘も一緒に消える。マイグレーションは `V8__add_splits.sql` と `V10__add_split_games.sql`（勝負）。
