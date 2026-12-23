@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
-import { createUser, login, shot } from '../helpers.js'
+import { createUser, login, shot, tab } from '../helpers.js'
 
 test('グループで割り勘を作り、支払いを入力すると精算が計算される', async ({ page, request }) => {
   // 準備：3人のグループ（最後に作った「幹事」のログイン状態で、API からグループを作る）
@@ -99,4 +100,19 @@ test('グループで割り勘を作り、支払いを入力すると精算が�
   await page.getByRole('link', { name: '割り勘の一覧に戻る' }).click()
   await expect(page.getByRole('link', { name: /京都旅行/ })).toContainText('確定済み')
   await expect(page.getByRole('link', { name: /京都旅行/ })).toContainText('1件 ・ 6,000円')
+
+  // 払った人・受け取った人の両方の履歴に、グループ名が出る。割り勘と関係のない送金には出ない
+  expect((await request.post('/api/balance/charge', { data: { amount: 100 } })).ok(), 'チャージ').toBeTruthy()
+  const transfer = await request.post('/api/transfers', { data: { receiverUserCode: owner.userCode, amount: 100, requestId: randomUUID() } })
+  expect(transfer.ok(), '割り勘と関係のない送金').toBeTruthy()
+  await tab(page, '履歴').click()
+  const history = page.locator('.transaction-item')
+  await expect(history).toHaveCount(2)
+  await expect(history.nth(0)).toContainText('+100円')
+  await expect(history.nth(0)).not.toContainText('旅行メンバー')
+  await expect(history.nth(1)).toContainText('+2,000円')
+  await expect(history.nth(1)).toContainText('旅行メンバー')
+  await shot(page, '65-history-group', '履歴：グループの割り勘には、グループ名が出る', { mask: [page.locator('.transaction-date')] })
+  const paid = await (await request.get('/api/transfers')).json()
+  expect(paid.map((item) => item.groupName), '払った人の履歴').toEqual([null, '旅行メンバー'])
 })

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * 履歴の読み取り（transfers と users をつなぐので SQL で書く）。
+ * グループの割り勘の請求を払った送金には、請求 → 割り勘 → グループとたどってグループ名を付ける。
  * 送った・受け取ったの両方を、新しい順に返す。
  */
 @Repository
@@ -20,10 +21,15 @@ public class TransferHistoryRepository {
                    partner.display_name AS partner_name,
                    partner.user_code AS partner_user_code,
                    t.amount,
-                   t.created_at
+                   t.created_at,
+                   g.name AS group_name
             FROM transfers t
             JOIN users partner
               ON partner.id = CASE WHEN t.sender_id = :userId THEN t.receiver_id ELSE t.sender_id END
+            LEFT JOIN payment_requests p ON p.transfer_id = t.id
+            LEFT JOIN split_payment_requests sp ON sp.payment_request_id = p.id
+            LEFT JOIN splits s ON s.id = sp.split_id
+            LEFT JOIN user_groups g ON g.id = s.group_id
             WHERE (t.sender_id = :userId OR t.receiver_id = :userId)
               AND t.status = 'COMPLETED'
             ORDER BY t.created_at DESC, t.id DESC
@@ -56,7 +62,8 @@ public class TransferHistoryRepository {
                         rs.getString("partner_name"),
                         rs.getString("partner_user_code"),
                         rs.getLong("amount"),
-                        rs.getObject("created_at", OffsetDateTime.class)));
+                        rs.getObject("created_at", OffsetDateTime.class),
+                        rs.getString("group_name")));
     }
 
     /** 取引したことがある相手を、最近取引した順に最大 limit 人返す（送金画面の「取引した相手」）。 */

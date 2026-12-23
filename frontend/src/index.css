@@ -391,6 +391,7 @@ button.back-arrow {
   font-weight: 600;
 }
 
+.transaction-group,
 .transaction-date {
   color: var(--color-muted);
   font-size: 0.8rem;

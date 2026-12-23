@@ -32,8 +32,8 @@ class TransferHistoryControllerTest {
     @Test
     void ログイン中ユーザーの送受信の履歴を返す() throws Exception {
         when(transferHistoryService.getHistory(1L)).thenReturn(List.of(
-                new TransferHistoryItem(1, "SENT", "Bob", "bob", 1200, OffsetDateTime.parse("2026-12-20T12:00:00Z")),
-                new TransferHistoryItem(2, "RECEIVED", "Carol", "carol", 500, OffsetDateTime.parse("2026-12-19T12:00:00Z"))));
+                new TransferHistoryItem(1, "SENT", "Bob", "bob", 1200, OffsetDateTime.parse("2026-12-20T12:00:00Z"), "旅行メンバー"),
+                new TransferHistoryItem(2, "RECEIVED", "Carol", "carol", 500, OffsetDateTime.parse("2026-12-19T12:00:00Z"), null)));
 
         mockMvc.perform(get("/api/transfers").sessionAttr(CurrentUser.SESSION_KEY, 1L))
                 .andExpect(status().isOk())
@@ -41,8 +41,10 @@ class TransferHistoryControllerTest {
                 .andExpect(jsonPath("$[0].partnerName").value("Bob"))
                 .andExpect(jsonPath("$[0].partnerUserCode").value("bob"))
                 .andExpect(jsonPath("$[0].amount").value(1200))
+                .andExpect(jsonPath("$[0].groupName").value("旅行メンバー"))
                 .andExpect(jsonPath("$[1].direction").value("RECEIVED"))
-                .andExpect(jsonPath("$[1].partnerName").value("Carol"));
+                .andExpect(jsonPath("$[1].partnerName").value("Carol"))
+                .andExpect(jsonPath("$[1].groupName").isEmpty());
     }
 
     @Test

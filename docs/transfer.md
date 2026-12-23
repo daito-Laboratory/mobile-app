@@ -146,12 +146,14 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 ```json
 200 OK
 [
-  { "id": 4, "direction": "SENT", "partnerName": "Carol", "partnerUserCode": "carol", "amount": 300, "createdAt": "2026-12-22T10:55:00+09:00" },
-  { "id": 2, "direction": "RECEIVED", "partnerName": "Bob", "partnerUserCode": "bob", "amount": 2500, "createdAt": "2026-12-22T09:54:00+09:00" }
+  { "id": 4, "direction": "SENT", "partnerName": "Carol", "partnerUserCode": "carol", "amount": 300, "createdAt": "2026-12-22T10:55:00+09:00", "groupName": "旅行メンバー" },
+  { "id": 2, "direction": "RECEIVED", "partnerName": "Bob", "partnerUserCode": "bob", "amount": 2500, "createdAt": "2026-12-22T09:54:00+09:00", "groupName": null }
 ]
 ```
 
 `direction` は `SENT`（送った）か `RECEIVED`（受け取った）。`partnerUserCode` は相手のユーザーIDで、相手のアイコンを出すのに使う。利用者はログイン情報（`currentUser.id()`）で決める（以前の `?userCode=alice` は廃止）。
+
+`groupName` は、グループの[割り勘](split.md)で届いた請求を払った送金に入るグループ名で、履歴の画面では相手の名前の下に出す。送った人・受け取った人の両方に出し、グループを退会したあとも出る。割り勘と関係のない送金は `null`。最後の1人が退会してグループが消えると、割り勘との対応も消えるので `null` になる（送金そのものは履歴に残る）。
 
 ### エラー
 
