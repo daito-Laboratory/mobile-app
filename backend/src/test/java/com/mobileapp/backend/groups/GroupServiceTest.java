@@ -7,13 +7,15 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
+import com.mobileapp.backend.notification.NotificationService;
 import com.mobileapp.backend.user.UserProfile;
 import com.mobileapp.backend.user.UserService;
 
 class GroupServiceTest {
     private final GroupRepository repo = mock(GroupRepository.class);
     private final UserService users = mock(UserService.class);
-    private final GroupService service = new GroupService(repo, users);
+    private final NotificationService notifications = mock(NotificationService.class);
+    private final GroupService service = new GroupService(repo, users, notifications);
 
     private void member(boolean allowed) {
         when(repo.lockOwner(9)).thenReturn(Optional.of(1L));
@@ -29,6 +31,27 @@ class GroupServiceTest {
         verify(repo).add(9, 1);
         verify(repo).add(9, 2);
         verify(repo).add(9, 3);
+        verify(notifications).notifyGroupAdded(2, 9, 1);
+        verify(notifications).notifyGroupAdded(3, 9, 1);
+        verifyNoMoreInteractions(notifications); // 作成者には出さない
+    }
+
+    @Test
+    void 追加したメンバーにお知らせを作る() {
+        member(true);
+        when(users.getUserByCode("carol")).thenReturn(new UserProfile(3, "carol", "キャロル"));
+        when(repo.add(9, 3)).thenReturn(true);
+        service.invite(2, 9, "carol");
+        verify(notifications).notifyGroupAdded(3, 9, 2);
+    }
+
+    @Test
+    void 参加済みの人を追加しようとしてもお知らせを作らない() {
+        member(true);
+        when(users.getUserByCode("carol")).thenReturn(new UserProfile(3, "carol", "キャロル"));
+        var error = assertThrows(ResponseStatusException.class, () -> service.invite(2, 9, "carol"));
+        assertEquals(409, error.getStatusCode().value());
+        verifyNoInteractions(notifications);
     }
 
     @Test
