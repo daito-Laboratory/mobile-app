@@ -48,7 +48,7 @@ export default function PaymentPage() {
       <PageHeader title="IDで請求" backTo="/payment/method" backLabel="請求方法の選択に戻る" />
       {step === 'input' ? (
         <form onSubmit={review}>
-          <h2>① IDと金額を入力</h2>
+          <h2>IDと金額を入力</h2>
           <label className="field">相手のユーザーID
             <input name="code" required autoCapitalize="none" autoComplete="off"
               placeholder="例：bob" defaultValue={request?.payerUserCode} />

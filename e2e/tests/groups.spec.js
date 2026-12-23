@@ -19,6 +19,7 @@ test('グループを作成し、招待権限を付与・解除して退会す�
   await expect(page.getByRole('link', { name: 'リンクで請求' })).toBeVisible()
   await shot(page, 'individual-method', '個人の請求方法を選択')
   await page.getByRole('link', { name: 'IDと金額を入力', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'IDと金額を入力', exact: true })).toBeVisible()
   await expect(page.getByLabel('相手のユーザーID')).toBeVisible()
   await expect(page.getByText('1円〜100,000円', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'リンクを作る' })).toHaveCount(0)
