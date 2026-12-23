@@ -70,6 +70,8 @@ check "パスワードが違えばログインできない"   '\[401\]$'        
 check "デモユーザー alice でログインできる"  '"userCode":"alice".*\[200\]$' "$(req POST /api/auth/login '{"userCode":"alice","password":"password123"}')"
 check "ログイン中のユーザーを取れる"        '"userCode":"alice".*\[200\]$' "$(req GET /api/users/me)"
 check "残高を取れる"                        '"balance":[0-9]+.*\[200\]$' "$(req GET /api/balance)"
+check "使いすぎ：今月の合計を取れる"        '"monthlyLimit":30000,.*"status":"[A-Z]+".*\[200\]$' "$(req GET /api/budget)"
+check "使いすぎ：上限を変えられる"          '"monthlyLimit":50000,.*\[200\]$' "$(req PUT /api/budget '{"monthlyLimit":50000}')"
 check "履歴を取れる"                        '^\[.*\] \[200\]$'           "$(req GET /api/transfers)"
 check "お知らせを取れる"                    '"type":"TRANSFER_RECEIVED".*\[200\]$' "$(req GET /api/notifications)"
 check "お知らせの未読の件数を取れる"        '"count":[0-9]+.*\[200\]$'   "$(req GET /api/notifications/unread-count)"

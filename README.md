@@ -134,6 +134,7 @@
 | 機能 | 担当 | フロントエンド | バックエンド | 仕様 |
 | --- | --- | --- | --- | --- |
 | 残高 | 山崎 | `frontend/src/features/balance/` | `backend/src/main/java/com/mobileapp/backend/balance/` | `docs/balance.md` |
+| 使いすぎ（画面は今はなし） | 山崎 | － | `backend/src/main/java/com/mobileapp/backend/budget/` | `docs/budget.md` |
 | 送金 | 植木 | `frontend/src/features/transfer/` | `backend/src/main/java/com/mobileapp/backend/transfer/` | `docs/transfer.md` |
 | お知らせ | 植木 | `frontend/src/features/notification/` | `backend/src/main/java/com/mobileapp/backend/notification/` | `docs/notification.md` |
 | 履歴 | 小林 | `frontend/src/pages/HistoryPage.jsx`、`pages/history/` | `backend/src/main/java/com/mobileapp/backend/transfer/`（TransferHistory〜） | `docs/transfer.md` |
