@@ -70,20 +70,43 @@ CREATE TABLE payment_requests (
 );
 CREATE INDEX idx_pending_requests ON payment_requests (payer_id, id DESC) WHERE transfer_id IS NULL;
 
--- お知らせ（送金を受け取った・請求が届いた。1回の送金・請求につき、受け取った人へ1件）
+-- グループ名と現在の管理者（作成時は作成者）
+CREATE TABLE user_groups (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(20) NOT NULL CHECK (btrim(name) <> ''),
+    owner_id BIGINT NOT NULL REFERENCES users(id)
+);
+
+-- 管理者も参加者として登録。参加順は管理者の引き継ぎに使う
+CREATE TABLE group_members (
+    id BIGSERIAL PRIMARY KEY,
+    group_id BIGINT NOT NULL REFERENCES user_groups(id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users(id),
+    can_invite BOOLEAN NOT NULL DEFAULT FALSE, -- 管理者が付与した招待権限
+    UNIQUE (group_id, user_id)
+);
+CREATE INDEX idx_group_members_user ON group_members (user_id);
+
+-- お知らせ（送金を受け取った・請求が届いた・グループに追加された。1回につき、受け取った人へ1件）
 CREATE TABLE notifications (
     id          BIGSERIAL   PRIMARY KEY,
     user_id     BIGINT      NOT NULL REFERENCES users (id),              -- お知らせを受け取る人
     type        VARCHAR(30) NOT NULL DEFAULT 'TRANSFER_RECEIVED'
-                CHECK (type IN ('TRANSFER_RECEIVED', 'PAYMENT_REQUESTED')), -- 種類（増やすときは CHECK にも足す）
-    transfer_id BIGINT      UNIQUE REFERENCES transfers (id),            -- 元になった送金（同じ送金で2件作らない）。請求のお知らせでは NULL
+                CHECK (type IN ('TRANSFER_RECEIVED', 'PAYMENT_REQUESTED', 'GROUP_ADDED')), -- 種類（増やすときは CHECK にも足す）
+    transfer_id BIGINT      UNIQUE REFERENCES transfers (id),            -- 元になった送金（同じ送金で2件作らない）。ほかのお知らせでは NULL
     read_at     TIMESTAMPTZ,                                             -- 既読にした日時（未読は NULL）
     created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    payment_request_id BIGINT UNIQUE REFERENCES payment_requests (id),   -- 元になった請求（同じ請求で2件作らない）。送金のお知らせでは NULL
-    -- 種類に合う元のデータを、必ず1つだけ持つ
+    payment_request_id BIGINT UNIQUE REFERENCES payment_requests (id),   -- 元になった請求（同じ請求で2件作らない）。ほかのお知らせでは NULL
+    group_id    BIGINT      REFERENCES user_groups (id) ON DELETE CASCADE, -- 追加されたグループ。グループが消えたらお知らせも消す
+    added_by    BIGINT      REFERENCES users (id),                       -- グループに追加した人
+    -- 種類に合う元のデータだけを持つ
     CONSTRAINT notifications_source_check CHECK (
-        (type = 'TRANSFER_RECEIVED' AND transfer_id IS NOT NULL AND payment_request_id IS NULL)
-        OR (type = 'PAYMENT_REQUESTED' AND payment_request_id IS NOT NULL AND transfer_id IS NULL)
+        (type = 'TRANSFER_RECEIVED' AND transfer_id IS NOT NULL AND payment_request_id IS NULL
+            AND group_id IS NULL AND added_by IS NULL)
+        OR (type = 'PAYMENT_REQUESTED' AND payment_request_id IS NOT NULL AND transfer_id IS NULL
+            AND group_id IS NULL AND added_by IS NULL)
+        OR (type = 'GROUP_ADDED' AND group_id IS NOT NULL AND added_by IS NOT NULL
+            AND transfer_id IS NULL AND payment_request_id IS NULL)
     )
 );
 
@@ -107,20 +130,3 @@ CREATE TABLE payment_link_payments (
     transfer_id BIGINT NOT NULL UNIQUE REFERENCES transfers(id), -- 払ったときの送金
     PRIMARY KEY (link_id, payer_id)
 );
-
--- グループ名と現在の管理者（作成時は作成者）
-CREATE TABLE user_groups (
-    id BIGSERIAL PRIMARY KEY,
-    name VARCHAR(20) NOT NULL CHECK (btrim(name) <> ''),
-    owner_id BIGINT NOT NULL REFERENCES users(id)
-);
-
--- 管理者も参加者として登録。参加順は管理者の引き継ぎに使う
-CREATE TABLE group_members (
-    id BIGSERIAL PRIMARY KEY,
-    group_id BIGINT NOT NULL REFERENCES user_groups(id) ON DELETE CASCADE,
-    user_id BIGINT NOT NULL REFERENCES users(id),
-    can_invite BOOLEAN NOT NULL DEFAULT FALSE, -- 管理者が付与した招待権限
-    UNIQUE (group_id, user_id)
-);
-CREATE INDEX idx_group_members_user ON group_members (user_id);
