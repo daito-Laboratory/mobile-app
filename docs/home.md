@@ -16,7 +16,6 @@
 | ヘッダー | `pages/home/HomeHeader.jsx` | 「〇〇 さん」と、お知らせのベル・設定の歯車（設定は下のタブには置かない） |
 | 残高 | `features/balance/BalanceCard.jsx` | 残高機能（山崎）の部品をそのまま使う |
 | かんたん送金 | `pages/home/QuickSend.jsx` | 金額と相手を選んで送金確認画面へ |
-| [請求](payment-request.md) | `features/payment/PaymentRequests.jsx` | 届いた請求の承認・送金。送金画面にも同じ部品を置く |
 | 金額選択 | `pages/home/AmountSelect.jsx` | 決まった金額から選ぶ。残高が足りないときは「送金する」を押したときに「残高が足りません」と出す |
 | 相手選択 | `pages/home/PartnerSelect.jsx` | よく取引する相手からプルダウンで選ぶ（表示名だけ出す） |
 

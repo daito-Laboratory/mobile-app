@@ -31,8 +31,8 @@ test('IDの候補から請求し、相手がお知らせから開いて承認す
   await expect(payerPage.getByRole('link', { name: 'お知らせ（未読 1 件）' })).toBeVisible()
   const badgedTab = tab(payerPage, '送金（届いた請求 1 件）')
   await expect(badgedTab.locator('.count-badge')).toHaveText('1')
+  await shot(payerPage, 'payment-request-home', '請求が届いたホーム（ベルと送金タブに件数）')
   const maskId = { mask: [payerPage.getByRole('region', { name: '請求' }).locator('article span')] }
-  await shot(payerPage, 'payment-request-home', '請求が届いたホーム（ベルと送金タブに件数）', maskId)
 
   // ベルを開いて読むと、ベルの件数は消えるが、送金タブの件数は承認するまで残る（下で確かめる）
   // お知らせを押すと、送金画面の「届いた請求」へ進む
@@ -74,7 +74,7 @@ test('IDの候補から請求し、相手がお知らせから開いて承認す
   })
 })
 
-test('ホームで請求を承認すると、送金タブとベルの件数が消える', async ({ page, request }) => {
+test('お知らせを開かずに請求を承認しても、送金タブとベルの件数が消える', async ({ page, request }) => {
   const payer = await createUser(page.request, { charge: 1000 })
   await createUser(request, { displayName: '請求する人' })
   const created = await request.post('/api/payment-requests', {
@@ -85,8 +85,11 @@ test('ホームで請求を承認すると、送金タブとベルの件数が�
   page.on('dialog', (dialog) => dialog.accept())
   await login(page, payer.userCode, payer.password)
   await expect(page.getByRole('link', { name: 'お知らせ（未読 1 件）' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '承認して送金' })).toHaveCount(0) // ホームには出さない
+  await tab(page, '送金（届いた請求 1 件）').click()
   await page.getByRole('button', { name: '承認して送金' }).click()
   await expect(page.getByRole('status')).toContainText('300円 を送金しました')
-  await expect(page.locator('.count-badge')).toHaveCount(0)
+  await tab(page, 'ホーム').click()
   await expect(page.getByRole('link', { name: 'お知らせ', exact: true })).toBeVisible()
+  await expect(page.locator('.count-badge')).toHaveCount(0)
 })

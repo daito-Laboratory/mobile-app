@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchHome } from '../api/homeApi.js'
 import BalanceCard from '../features/balance/BalanceCard.jsx'
-import PaymentRequests from '../features/payment/PaymentRequests.jsx'
 import { fetchBalance } from '../features/balance/balanceApi.js'
 import HomeHeader from './home/HomeHeader.jsx'
 import QuickSend from './home/QuickSend.jsx'
@@ -10,7 +9,6 @@ import './HomePage.css'
 
 // ホーム（残高）画面。データを取ってきて、部品を並べる
 export default function HomePage() {
-  const [revision, setRevision] = useState(0)
   const [home, setHome] = useState(null)
   const [error, setError] = useState('')
   // 送金できる金額のチェック用の残高（accounts.balance）。表示は BalanceCard（残高機能）が行う
@@ -39,19 +37,17 @@ export default function HomePage() {
     return () => {
       ignore = true
     }
-  }, [revision])
+  }, [])
 
   if (error) return <p className="page home-message home-message--error">{error}</p>
   if (!home) return <p className="page home-message">読み込み中…</p>
 
   return (
     <section className="page home">
-      {/* 請求を承認するとお知らせが既読になるので、ベルの件数も取り直す */}
-      <HomeHeader key={`header-${revision}`} displayName={home.user.displayName} />
+      <HomeHeader displayName={home.user.displayName} />
 
       {/* 残高表示は残高機能（山崎）の部品 */}
-      <BalanceCard key={`balance-${revision}`} />
-      <PaymentRequests onPaid={() => setRevision((value) => value + 1)} />
+      <BalanceCard />
       <Link className="button" to="/history">取引履歴を見る</Link>
 
       <QuickSend partners={home.frequentPartners} balance={balance} balanceError={balanceError} />

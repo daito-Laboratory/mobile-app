@@ -4,7 +4,7 @@ import { formatYen } from '../../utils/format.js'
 import { payRequest } from './paymentApi.js'
 import './payment.css'
 
-// 届いた請求の一覧と承認（ホームと送金画面に置く）。一覧は Layout.jsx が取ったものを使う
+// 届いた請求の一覧と承認（送金画面に置く）。一覧は Layout.jsx が取ったものを使う
 // focusId：お知らせから開いた請求の番号（なければ undefined）
 export default function PaymentRequests({ onPaid, focusId }) {
   const { items, loadError, reload } = useOutletContext().paymentRequests
