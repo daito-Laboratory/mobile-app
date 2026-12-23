@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchBalance, MAX_BALANCE, MAX_CHARGE_AMOUNT } from './balanceApi.js'
-import { formatYen } from '../../utils/format.js'
+import { formatEn } from './formatEn.js'
 import './balance.css'
 
 // 日時を「2026/12/21 15:00」の形にする
@@ -55,7 +55,7 @@ export default function BalancePage() {
         {error ? (
           <p className="error">{error}</p>
         ) : (
-          <p className="balance-amount">{data ? formatYen(data.balance) : '…'}</p>
+          <p className="balance-amount">{data ? formatEn(data.balance) : '…'}</p>
         )}
         <div className="balance-meta">
           <span>{data ? `最終更新 ${formatDateTime(data.updatedAt)}` : ''}</span>
@@ -77,15 +77,15 @@ export default function BalancePage() {
       <dl className="balance-info">
         <div>
           <dt>あとチャージできる金額</dt>
-          <dd>{chargeable === null ? '…' : formatYen(chargeable)}</dd>
+          <dd>{chargeable === null ? '…' : formatEn(chargeable)}</dd>
         </div>
         <div>
           <dt>1回のチャージ上限</dt>
-          <dd>{formatYen(MAX_CHARGE_AMOUNT)}</dd>
+          <dd>{formatEn(MAX_CHARGE_AMOUNT)}</dd>
         </div>
         <div>
           <dt>残高の上限</dt>
-          <dd>{formatYen(MAX_BALANCE)}</dd>
+          <dd>{formatEn(MAX_BALANCE)}</dd>
         </div>
       </dl>
 

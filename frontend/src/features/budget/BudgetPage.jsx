@@ -7,7 +7,8 @@ import BudgetMeter from './BudgetMeter.jsx'
 import HelpButton from './HelpButton.jsx'
 import LimitForm from './LimitForm.jsx'
 import { fetchBudget } from './budgetApi.js'
-import { formatEn, statusMessage } from './budgetText.js'
+import { statusMessage } from './budgetText.js'
+import { formatEn } from '../balance/formatEn.js'
 import './budget.css'
 
 // 「上限を更新しました」を出しておく時間（ミリ秒）

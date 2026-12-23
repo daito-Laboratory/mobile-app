@@ -1,7 +1,7 @@
 // 担当: 山崎（使いすぎ機能） 仕様: docs/budget.md
 import { useEffect, useState } from 'react'
 import { previewBudget } from './budgetApi.js'
-import { formatEn } from './budgetText.js'
+import { formatEn } from '../balance/formatEn.js'
 import './budget.css'
 
 function noticeText({ spent, monthlyLimit }) {

@@ -52,7 +52,7 @@ test('請求リンクを、アカウントのない人が登録してから払�
 
   // 請求した人の残高が増えている
   await tab(page, 'ホーム').click()
-  await expect(page.locator('.balance-amount')).toHaveText('¥700')
+  await expect(page.locator('.balance-amount')).toHaveText('700円')
 })
 
 test('請求リンクを、アカウントを持っている人がログインしてから払う', async ({ page, browser, baseURL }) => {

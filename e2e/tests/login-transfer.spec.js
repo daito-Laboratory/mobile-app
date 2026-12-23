@@ -21,8 +21,8 @@ test('ログインして送金する', async ({ page, request }) => {
   await shot(page, '10-login', 'ログイン画面')
   await login(page, user.userCode, user.password)
   await expect(page.getByText('E2Eテスト さん')).toBeVisible()
-  await expect(balance(page)).toHaveText('¥3,000')
-  await shot(page, '11-home', 'ログインしたホーム（残高 ¥3,000）')
+  await expect(balance(page)).toHaveText('3,000円')
+  await shot(page, '11-home', 'ログインしたホーム（残高 3,000円）')
 
   // 送金：受け取る人に 500円
   await tab(page, '送金').click()
@@ -44,8 +44,8 @@ test('ログインして送金する', async ({ page, request }) => {
 
   // ホームの残高が減っている
   await page.getByRole('link', { name: 'ホームへ戻る' }).click()
-  await expect(balance(page)).toHaveText('¥2,500')
-  await shot(page, '15-home-after', '送金後のホーム（残高 ¥2,500）', { mask: [partnerList(page)] })
+  await expect(balance(page)).toHaveText('2,500円')
+  await shot(page, '15-home-after', '送金後のホーム（残高 2,500円）', { mask: [partnerList(page)] })
 
   // 履歴に「送った」が出る
   await tab(page, '履歴').click()
@@ -87,7 +87,7 @@ test('残高が足りないと、送金できない', async ({ page, request }) 
 
   // 残高は減っていない
   await tab(page, 'ホーム').click()
-  await expect(balance(page)).toHaveText('¥1,000')
+  await expect(balance(page)).toHaveText('1,000円')
 })
 
 test('デモユーザー alice でログインできる', async ({ page }) => {
@@ -127,7 +127,7 @@ test('新規登録するとユーザーIDが自動で発行され、そのIDで�
   // 登録直後からログイン済み。残高は 0円
   await page.getByRole('button', { name: 'はじめる' }).click()
   await expect(page.getByText('新規ユーザー さん')).toBeVisible()
-  await expect(balance(page)).toHaveText('¥0')
+  await expect(balance(page)).toHaveText('0円')
 
   // ログアウトして、発行されたIDでもう一度ログインできる
   page.once('dialog', (dialog) => dialog.accept())

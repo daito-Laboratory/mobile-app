@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom'
 import BudgetAvatar from './BudgetAvatar.jsx'
 import BudgetMeter from './BudgetMeter.jsx'
 import { fetchBudget } from './budgetApi.js'
-import { formatEn, statusMessage } from './budgetText.js'
+import { statusMessage } from './budgetText.js'
+import { formatEn } from '../balance/formatEn.js'
 import './budget.css'
 
 // ホームに置くカード。自分のアイコン（使いすぎで色が変わる）と今月の使用金額。押すと /budget へ
