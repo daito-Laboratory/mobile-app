@@ -180,6 +180,12 @@
   gap: 8px;
 }
 
+/* 編集ボタンを縦に並べる（設定画面の、表示名と電話番号の編集） */
+.button-stack {
+  display: grid;
+  gap: 8px;
+}
+
 /* 新規登録の完了：発行されたユーザーID */
 .created-id {
   display: flex;

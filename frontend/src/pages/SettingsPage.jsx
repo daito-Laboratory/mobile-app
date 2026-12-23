@@ -173,7 +173,7 @@ export default function SettingsPage() {
               <dd>{user.phoneNumber ? formatPhoneNumber(user.phoneNumber) : '未登録'}</dd>
             </div>
           </dl>
-          <div className="button-row">
+          <div className="button-stack">
             <button className="button button-outline" type="button" onClick={() => startEdit('name')}>
               表示名を編集する
             </button>
