@@ -22,7 +22,7 @@ class PaymentServiceTest {
 
     @Test
     void 自分には請求できない() {
-        when(users.getUserByCode("alice")).thenReturn(alice);
+        when(users.getUserByCodeOrPhone("alice")).thenReturn(alice);
         var request = new PaymentRequest("alice", BigDecimal.TEN, UUID.randomUUID());
         assertThrows(ResponseStatusException.class, () -> service.create(1, request));
         verifyNoInteractions(repo);

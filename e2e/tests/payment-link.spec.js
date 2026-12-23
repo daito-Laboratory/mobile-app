@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createUser, login, tab } from '../helpers.js'
+import { createUser, login, randomPhoneNumber, tab } from '../helpers.js'
 
 // 請求リンク（docs/payment-link.md）：リンク（/pay/<番号>）を作る → アカウントのない人が開く → 新規登録 → そのまま払う
 test('請求リンクを、アカウントのない人が登録してから払う', async ({ page, browser, baseURL }) => {
@@ -23,6 +23,7 @@ test('請求リンクを、アカウントのない人が登録してから払�
   await expect(guest.getByText('請求が届いています。登録が済むと、請求の画面に進めます')).toBeVisible()
 
   await guest.getByLabel('表示名').fill('E2E参加者')
+  await guest.getByLabel('電話番号').fill(randomPhoneNumber())
   await guest.getByLabel('パスワード', { exact: true }).fill('password123')
   await guest.getByLabel('パスワード（確認）').fill('password123')
   await guest.getByRole('button', { name: '登録する' }).click()

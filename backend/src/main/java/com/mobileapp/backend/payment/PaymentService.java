@@ -23,7 +23,7 @@ public class PaymentService {
 
     @Transactional
     public void create(long requester, PaymentRequest request) {
-        long payer = users.getUserByCode(request.payerUserCode().trim()).id();
+        long payer = users.getUserByCodeOrPhone(request.payerUserCode()).id();
         if (payer == requester) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "自分には請求できません");
         }

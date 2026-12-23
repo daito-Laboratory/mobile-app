@@ -41,6 +41,18 @@ public class UserService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ユーザーIDが見つかりません"));
     }
 
+    /**
+     * 送金・請求の相手を、ユーザーIDか電話番号で探す。電話番号の形（ハイフンや全角があってもよい）なら先に電話番号で探し、
+     * いなければユーザーIDで探す。どちらもいなければ 404。返事に電話番号は含めない。
+     */
+    public UserProfile getUserByCodeOrPhone(String query) {
+        return PhoneNumber.normalize(query)
+                .flatMap(userRepository::findByPhoneNumber)
+                .or(() -> userRepository.findByUserCode(query == null ? "" : query.strip()))
+                .map(UserService::toProfile)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ユーザーIDまたは電話番号が見つかりません"));
+    }
+
     /** ユーザーIDの先頭一致候補を返す。ログイン中の本人は候補に含めない。 */
     @Transactional(readOnly = true)
     public List<UserProfile> searchByUserCodePrefix(long currentUserId, String prefix) {

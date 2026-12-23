@@ -49,7 +49,7 @@ public class TransferService {
      */
     @Transactional(readOnly = true)
     public UserProfile findRecipient(long senderId, String userCode) {
-        UserProfile recipient = userService.getUserByCode(userCode);
+        UserProfile recipient = userService.getUserByCodeOrPhone(userCode);
         if (recipient.id() == senderId) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "自分には送金できません");
         }

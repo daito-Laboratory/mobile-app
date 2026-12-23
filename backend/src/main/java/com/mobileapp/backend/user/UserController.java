@@ -23,13 +23,20 @@ public class UserController {
         this.currentUser = currentUser;
     }
 
+    /** 本人の情報。電話番号も返す（本人にだけ）。 */
     @GetMapping
-    public UserResponse me() {
-        return UserResponse.from(authService.me(currentUser.id()));
+    public MeResponse me() {
+        return MeResponse.from(authService.me(currentUser.id()));
     }
 
     @PutMapping
-    public UserResponse update(@Valid @RequestBody UpdateProfileRequest request) {
-        return UserResponse.from(authService.updateDisplayName(currentUser.id(), request.displayName()));
+    public MeResponse update(@Valid @RequestBody UpdateProfileRequest request) {
+        return MeResponse.from(authService.updateDisplayName(currentUser.id(), request.displayName()));
+    }
+
+    /** 電話番号の登録・変更。形が違えば 400、ほかの人が使っていれば 409。 */
+    @PutMapping("/phone")
+    public MeResponse updatePhone(@Valid @RequestBody UpdatePhoneRequest request) {
+        return MeResponse.from(authService.updatePhoneNumber(currentUser.id(), request.phoneNumber()));
     }
 }

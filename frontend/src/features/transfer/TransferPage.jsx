@@ -6,7 +6,7 @@ import { fetchRecipient, fetchRecipientSuggestions, MAX_TRANSFER_AMOUNT } from '
 import { formatYen } from '../../utils/format.js'
 import './transfer.css'
 
-// 送金画面（相手のユーザーIDと金額を入力 → 確認画面へ）
+// 送金画面（相手のユーザーIDか電話番号と、金額を入力 → 確認画面へ）
 export default function TransferPage() {
   const navigate = useNavigate()
   // 確認画面から「戻る」で来たときは、入力していた値を復元する
@@ -109,7 +109,7 @@ export default function TransferPage() {
 
       <form className="transfer-form" onSubmit={handleSubmit}>
         <div className="transfer-field recipient-field">
-          <label htmlFor={`${suggestionsId}-input`}>送金先のユーザーID</label>
+          <label htmlFor={`${suggestionsId}-input`}>送金先のユーザーIDまたは電話番号</label>
           <input
             id={`${suggestionsId}-input`}
             type="text"
@@ -119,7 +119,7 @@ export default function TransferPage() {
             aria-autocomplete="list"
             aria-expanded={suggestions.length > 0}
             aria-controls={suggestions.length > 0 ? suggestionsId : undefined}
-            placeholder="例：bob"
+            placeholder="例：bob / 09012345678"
             value={userCode}
             onChange={handleUserCodeChange}
           />

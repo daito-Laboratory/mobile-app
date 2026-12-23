@@ -9,17 +9,18 @@ import {
   validateDisplayName,
   validatePassword,
   validatePasswordConfirm,
+  validatePhoneNumber,
 } from '../utils/userValidation.js'
 import './UserSettings.css'
 
 // 新規登録画面
-// 表示名とパスワードだけ入力し、ユーザーIDはバックエンドが自動で発行する。登録後に画面で知らせる（そのままログイン済みになる）。
+// 表示名・電話番号・パスワードを入力し、ユーザーIDはバックエンドが自動で発行する。登録後に画面で知らせる（そのままログイン済みになる）。
 // 請求リンクから来たときは、登録のあとに請求の画面へ進む。
 export default function SignupPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const next = nextPath(location.state) // 請求リンクから来たときの戻り先
-  const [form, setForm] = useState({ displayName: '', password: '', passwordConfirm: '' })
+  const [form, setForm] = useState({ displayName: '', phoneNumber: '', password: '', passwordConfirm: '' })
   const [submitted, setSubmitted] = useState(false)
   const [sending, setSending] = useState(false) // 二重送信防止
   const [error, setError] = useState('')
@@ -28,6 +29,7 @@ export default function SignupPage() {
 
   const errors = {
     displayName: validateDisplayName(form.displayName),
+    phoneNumber: validatePhoneNumber(form.phoneNumber),
     password: validatePassword(form.password),
     passwordConfirm: validatePasswordConfirm(form.password, form.passwordConfirm),
   }
@@ -44,7 +46,7 @@ export default function SignupPage() {
     setSending(true)
     setError('')
     try {
-      const user = await signup(form.displayName.trim(), form.password)
+      const user = await signup(form.displayName.trim(), form.phoneNumber.trim(), form.password)
       setUserCode(user.userCode)
     } catch (err) {
       setError(err.message)
@@ -77,7 +79,7 @@ export default function SignupPage() {
         </div>
 
         <ul className="created-id-notes">
-          <li>ログインするときに使います。メモしておいてください</li>
+          <li>ログインは、このIDか電話番号でできます。メモしておいてください</li>
           <li>送金してもらうときは、相手にこのIDを伝えてください</li>
           <li>ユーザーIDは、あとから変更できません</li>
         </ul>
@@ -109,6 +111,17 @@ export default function SignupPage() {
           value={form.displayName}
           onChange={(e) => update('displayName', e.target.value)}
           error={submitted ? errors.displayName : ''}
+        />
+        <UserField
+          label="電話番号"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="例：09012345678"
+          hint="ほかの人には表示されません"
+          value={form.phoneNumber}
+          onChange={(e) => update('phoneNumber', e.target.value)}
+          error={submitted ? errors.phoneNumber : ''}
         />
         <UserField
           label="パスワード"
