@@ -8,13 +8,13 @@ const tabs = [
   { to: '/history', label: '履歴', icon: HistoryIcon },
 ]
 
-// 下部タブを出す画面（タブを押した直後のメイン画面）。ここにない画面（詳細・設定など）ではタブを隠す
+// 請求方法の選択から開く画面でもタブを表示する。
 const tabPaths = tabs.map((tab) => tab.to)
 
 // 画面本体 + 下部タブ
 export default function Layout() {
   const { pathname } = useLocation()
-  const showTabBar = tabPaths.includes(pathname)
+  const showTabBar = tabPaths.includes(pathname) || pathname.startsWith('/payment/')
 
   return (
     <div className="layout">

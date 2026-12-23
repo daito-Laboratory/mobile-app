@@ -22,6 +22,17 @@
   font-size: 1rem;
 }
 
+.payment-link-heading {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.payment-link-heading .help-description {
+  grid-column: 1 / -1;
+}
+
 .payment-link-amount {
   font-size: 1.5rem;
 }

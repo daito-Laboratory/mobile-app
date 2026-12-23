@@ -1,5 +1,6 @@
 // 担当: 加茂（請求リンク） 仕様: docs/payment-link.md
 import { useState } from 'react'
+import HelpButton from '../../components/HelpButton.jsx'
 import { formatYen } from '../../utils/format.js'
 import { MAX_TRANSFER_AMOUNT } from '../transfer/transferApi.js'
 import CopyLinkButtons from './CopyLinkButtons.jsx'
@@ -43,13 +44,16 @@ export default function PaymentLinkCreator() {
 
   return (
     <form className="payment-link" onSubmit={handleSubmit} aria-label="リンクで請求">
-      <h2>リンクで請求する</h2>
-      <p className="muted">
-        相手のIDがわからなくても、リンクを送るだけで請求できます。アプリを使っていない人は、登録してから払えます。割り勘のときは、グループにそのまま送れます
-      </p>
-      <label className="field">1人あたりの金額（円）
-        <input name="amount" type="number" inputMode="numeric" required min="1" max={MAX_TRANSFER_AMOUNT} />
-      </label>
+      <div className="payment-link-heading">
+        <label htmlFor="payment-link-amount">1人あたりの金額（円）</label>
+        <HelpButton label="リンク請求のヘルプ">
+          相手のIDがわからなくても、リンクを送るだけで請求できます。アプリを使っていない人は、登録してから払えます。割り勘のときは、グループにそのまま送れます
+        </HelpButton>
+      </div>
+      <div className="field">
+        <input id="payment-link-amount" name="amount" type="number" inputMode="numeric" required min="1" max={MAX_TRANSFER_AMOUNT} />
+      </div>
+      <p className="muted">{formatYen(1)}〜{formatYen(MAX_TRANSFER_AMOUNT)}</p>
       {error && <p role="alert" className="error">{error}</p>}
       <button className="button" disabled={busy}>{busy ? '作成中…' : 'リンクを作る'}</button>
     </form>

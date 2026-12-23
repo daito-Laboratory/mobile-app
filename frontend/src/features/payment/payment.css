@@ -1,6 +1,7 @@
-.payment-back {
-  color: var(--color-muted);
-  text-decoration: none;
+.group-management-link {
+  align-self: center;
+  padding: 12px;
+  color: var(--color-primary);
 }
 
 .payment-menu h2 {
@@ -37,12 +38,6 @@
 
 .payment-choice strong {
   font-size: 1.15rem;
-}
-
-.payment-choice small {
-  display: block;
-  color: var(--color-muted);
-  margin-top: 4px;
 }
 
 .payment-arrow {

@@ -266,6 +266,16 @@ a {
   color: var(--color-primary);
 }
 
+.button.help-button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.help-button[aria-expanded='true'] {
+  background: var(--color-primary-soft);
+}
+
 .button-outline:hover:not(:disabled),
 .button-light:hover:not(:disabled) {
   background: var(--color-primary-soft);
