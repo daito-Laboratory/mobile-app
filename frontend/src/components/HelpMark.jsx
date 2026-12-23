@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 
 // 「？」のヘルプマーク。押すと、画面の中央に小さい枠で説明を出す（説明の見せ方は、この部品にそろえる）
-// 説明したい見出しやラベルのすぐ右に置く。topic は何の説明か（例：使用金額）、children は説明の文
+// 説明したい見出しやラベルのすぐ右に置く。topic は何の説明か（例：残高）、children は説明の文
 export default function HelpMark({ topic, children }) {
   const dialogRef = useRef(null)
   const close = () => dialogRef.current.close()
