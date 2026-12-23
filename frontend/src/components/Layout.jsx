@@ -1,4 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { usePendingRequests } from '../features/payment/usePendingRequests.js'
+import CountBadge from './CountBadge.jsx'
 import { HistoryIcon, HomeIcon, RequestIcon, SendIcon } from './TabIcons.jsx'
 
 const tabs = [
@@ -18,11 +20,14 @@ function isTabPage(pathname) {
 export default function Layout() {
   const { pathname } = useLocation()
   const showTabBar = isTabPage(pathname)
+  const paymentRequests = usePendingRequests(pathname)
+  // 届いた請求は送金タブの画面で承認するので、件数も送金のアイコンに出す
+  const counts = { '/transfer': paymentRequests.items.length }
 
   return (
     <div className="layout">
       <main className="layout-main">
-        <Outlet />
+        <Outlet context={{ paymentRequests }} />
       </main>
       {showTabBar && (
         <nav className="tab-bar">
@@ -32,9 +37,11 @@ export default function Layout() {
               to={tab.to}
               end={tab.end}
               className={({ isActive }) => (isActive ? 'tab active' : 'tab')}
+              aria-label={counts[tab.to] ? `${tab.label}（届いた請求 ${counts[tab.to]} 件）` : undefined}
             >
               <span className="tab-icon">
                 <tab.icon />
+                <CountBadge count={counts[tab.to]} />
               </span>
               <span>{tab.label}</span>
             </NavLink>

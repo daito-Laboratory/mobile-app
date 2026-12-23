@@ -62,22 +62,6 @@ CREATE TABLE transfers (
 CREATE INDEX idx_transfers_sender_created   ON transfers (sender_id, created_at DESC);
 CREATE INDEX idx_transfers_receiver_created ON transfers (receiver_id, created_at DESC);
 
--- お知らせ（今は「送金を受け取った」の1種類だけ。1回の送金につき、受け取った人へ1件）
-CREATE TABLE notifications (
-    id          BIGSERIAL   PRIMARY KEY,
-    user_id     BIGINT      NOT NULL REFERENCES users (id),              -- お知らせを受け取る人
-    type        VARCHAR(30) NOT NULL DEFAULT 'TRANSFER_RECEIVED'
-                CHECK (type IN ('TRANSFER_RECEIVED')),                   -- 種類（増やすときは CHECK にも足す）
-    transfer_id BIGINT      NOT NULL UNIQUE REFERENCES transfers (id),   -- 元になった送金（同じ送金で2件作らない）
-    read_at     TIMESTAMPTZ,                                             -- 既読にした日時（未読は NULL）
-    created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
--- お知らせ一覧用（自分宛てを新しい順に取得）
-CREATE INDEX idx_notifications_user_created ON notifications (user_id, created_at DESC);
--- 未読数のバッジ用（未読の行だけを索引にする）
-CREATE INDEX idx_notifications_user_unread  ON notifications (user_id) WHERE read_at IS NULL;
-
 CREATE TABLE payment_requests (
     id BIGSERIAL PRIMARY KEY,                          -- 請求ID
     requester_id BIGINT NOT NULL REFERENCES users(id), -- 請求者
@@ -89,6 +73,28 @@ CREATE TABLE payment_requests (
     CHECK (requester_id <> payer_id)
 );
 CREATE INDEX idx_pending_requests ON payment_requests (payer_id, id DESC) WHERE transfer_id IS NULL;
+
+-- お知らせ（送金を受け取った・請求が届いた。1回の送金・請求につき、受け取った人へ1件）
+CREATE TABLE notifications (
+    id          BIGSERIAL   PRIMARY KEY,
+    user_id     BIGINT      NOT NULL REFERENCES users (id),              -- お知らせを受け取る人
+    type        VARCHAR(30) NOT NULL DEFAULT 'TRANSFER_RECEIVED'
+                CHECK (type IN ('TRANSFER_RECEIVED', 'PAYMENT_REQUESTED')), -- 種類（増やすときは CHECK にも足す）
+    transfer_id BIGINT      UNIQUE REFERENCES transfers (id),            -- 元になった送金（同じ送金で2件作らない）。請求のお知らせでは NULL
+    read_at     TIMESTAMPTZ,                                             -- 既読にした日時（未読は NULL）
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    payment_request_id BIGINT UNIQUE REFERENCES payment_requests (id),   -- 元になった請求（同じ請求で2件作らない）。送金のお知らせでは NULL
+    -- 種類に合う元のデータを、必ず1つだけ持つ
+    CONSTRAINT notifications_source_check CHECK (
+        (type = 'TRANSFER_RECEIVED' AND transfer_id IS NOT NULL AND payment_request_id IS NULL)
+        OR (type = 'PAYMENT_REQUESTED' AND payment_request_id IS NOT NULL AND transfer_id IS NULL)
+    )
+);
+
+-- お知らせ一覧用（自分宛てを新しい順に取得）
+CREATE INDEX idx_notifications_user_created ON notifications (user_id, created_at DESC);
+-- 未読数のバッジ用（未読の行だけを索引にする）
+CREATE INDEX idx_notifications_user_unread  ON notifications (user_id) WHERE read_at IS NULL;
 
 -- 請求リンク：/pay/<id> の URL を送って請求する（割り勘用）。相手がまだアカウントを持っていなくても送れる
 CREATE TABLE payment_links (
