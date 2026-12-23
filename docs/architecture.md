@@ -99,7 +99,7 @@ erDiagram
 
 | テーブル | 内容 |
 | --- | --- |
-| `users` | 利用者。`id` は内部用、`user_code` は送金相手に伝える公開 ID |
+| `users` | 利用者。`id` は内部用、`user_code` は送金相手に伝える公開 ID。`phone_number` はログインと相手探しに使う電話番号（本人以外には返さない） |
 | `accounts` | 残高 |
 | `user_groups` | グループ名と管理者 |
 | `group_members` | 所属、参加順と招待権限 |

@@ -31,7 +31,7 @@ Windows では `./mvnw` の代わりに `mvnw.cmd` を使う。
 - 金額は円の整数（`long` / `BIGINT`）。小数は使わない。
 - 残高の増減は `BalanceService` を使う。`accounts` を直接更新しない。
 - ほかの機能から利用者を探すときは `UserService` を使う。`UserRepository` を直接使わない。
-- API の返事に `users.id` や `password_hash` を入れない。相手は `userCode` と `displayName` で表す。
+- API の返事に `users.id` や `password_hash` を入れない。相手は `userCode` と `displayName` で表す。電話番号（`phone_number`）は本人にだけ返す。
 - エラーは `ResponseStatusException` で返し、画面に出せる日本語のメッセージを付ける。
 - 画面から API を呼ぶときは `frontend/src/api/client.js` の `api` を使う。金額の表示は `formatYen`。
 - 画面の文言、コメント、テスト名は日本語で書く。

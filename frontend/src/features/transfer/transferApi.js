@@ -3,7 +3,7 @@ import { api } from '../../api/client.js'
 
 // 送金 API（仕様: docs/transfer.md）
 
-// 送金相手の確認 → { userCode, displayName }（いなければ「ユーザーIDが見つかりません」のエラー）
+// 送金相手の確認 → { userCode, displayName }（いなければ「ユーザーIDまたは電話番号が見つかりません」のエラー）
 export function fetchRecipient(userCode) {
   return api.get(`/transfers/recipient?userCode=${encodeURIComponent(userCode.trim())}`)
 }

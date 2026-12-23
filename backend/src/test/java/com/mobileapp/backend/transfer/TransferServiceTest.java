@@ -49,10 +49,10 @@ class TransferServiceTest {
         notificationService = mock(NotificationService.class);
         service = new TransferService(balanceService, transferRepository, userService, notificationService);
 
-        when(userService.getUserByCode(any())).thenThrow(
+        when(userService.getUserByCodeOrPhone(any())).thenThrow(
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "ユーザーIDが見つかりません"));
-        doReturn(ALICE).when(userService).getUserByCode("alice");
-        doReturn(BOB).when(userService).getUserByCode("bob");
+        doReturn(ALICE).when(userService).getUserByCodeOrPhone("alice");
+        doReturn(BOB).when(userService).getUserByCodeOrPhone("bob");
         when(userService.getUser(2L)).thenReturn(BOB);
         when(transferRepository.findByRequestId(any())).thenReturn(Optional.empty());
         // 保存すると DB が id を振る（ここでは 10 にする）

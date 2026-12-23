@@ -27,12 +27,12 @@ public class AuthController {
     @PostMapping("/signup")
     public ResponseEntity<UserResponse> signup(@Valid @RequestBody SignupRequest request,
             HttpServletRequest httpRequest) {
-        UserProfile profile = authService.signup(request.displayName(), request.password());
+        UserProfile profile = authService.signup(request.displayName(), request.phoneNumber(), request.password());
         CurrentUser.signIn(httpRequest, profile.id());
         return ResponseEntity.status(HttpStatus.CREATED).body(UserResponse.from(profile));
     }
 
-    /** ログイン。ID かパスワードが違えば 401。 */
+    /** ログイン。ユーザーIDか電話番号と、パスワードで照合する。違えば 401。 */
     @PostMapping("/login")
     public UserResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
         UserProfile profile = authService.login(request.userCode(), request.password());

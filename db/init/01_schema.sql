@@ -10,7 +10,11 @@ CREATE TABLE users (
     display_name  VARCHAR(50)  NOT NULL,         -- 表示名
     password_hash VARCHAR(100) NOT NULL,         -- ハッシュ化したパスワード（BCrypt。平文は保存しない）
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,  -- 登録日時
-    updated_at    TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP   -- 表示名などを変更した日時
+    updated_at    TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,  -- 表示名などを変更した日時
+    -- 電話番号。数字だけで保存する（ハイフンなし、0から始まる10〜11桁）。ログインと、送金・請求の相手探しに使う。
+    -- 新規登録では必須。電話番号ができる前に登録した人は空（NULL）で、設定画面から登録できる。ほかの人には返さない
+    phone_number  VARCHAR(11)  UNIQUE
+                  CHECK (phone_number ~ '^0[0-9]{9,10}$')
 );
 
 -- 口座（残高）: 1ユーザーにつき1口座

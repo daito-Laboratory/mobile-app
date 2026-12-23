@@ -24,7 +24,7 @@ class PaymentServiceTest {
 
     @Test
     void 自分には請求できない() {
-        when(users.getUserByCode("alice")).thenReturn(alice);
+        when(users.getUserByCodeOrPhone("alice")).thenReturn(alice);
         var request = new PaymentRequest("alice", BigDecimal.TEN, UUID.randomUUID());
         assertThrows(ResponseStatusException.class, () -> service.create(1, request));
         verifyNoInteractions(repo);
@@ -32,7 +32,7 @@ class PaymentServiceTest {
 
     @Test
     void 請求すると相手にお知らせし_同じ請求の再送ではお知らせしない() {
-        when(users.getUserByCode("bob")).thenReturn(new UserProfile(2, "bob", "Bob"));
+        when(users.getUserByCodeOrPhone("bob")).thenReturn(new UserProfile(2, "bob", "Bob"));
         var request = new PaymentRequest("bob", BigDecimal.TEN, UUID.randomUUID());
         when(repo.create(1, 2, request)).thenReturn(Optional.of(3L), Optional.empty());
         service.create(1, request);

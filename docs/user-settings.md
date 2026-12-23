@@ -3,9 +3,9 @@
 担当：岩城 / 関連コード：`backend/.../user/`・`backend/.../common/CurrentUser.java`・`frontend/src/pages/{Login,Signup,Settings}Page.jsx`・`frontend/src/api/authApi.js`・`frontend/src/components/RequireAuth.jsx`
 
 ## 何を作ったか
-- **新規登録**：表示名とパスワードだけを入力する。**ユーザーID（`users.user_code`）はサーバーが自動で発行**し、登録後に画面で知らせる。そのままログイン済みになる。
-- **ログイン / ログアウト**：ユーザーIDとパスワードが**合っていなければ入れない**。
-- **プロフィール**：確認と、表示名の変更（ユーザーIDは変更できない）。
+- **新規登録**：表示名・電話番号・パスワードを入力する（電話番号は必須）。**ユーザーID（`users.user_code`）はサーバーが自動で発行**し、登録後に画面で知らせる。そのままログイン済みになる。
+- **ログイン / ログアウト**：ユーザーIDか電話番号と、パスワードが**合っていなければ入れない**。
+- **プロフィール**：確認と、表示名・電話番号の変更（ユーザーIDは変更できない）。電話番号ができる前に登録した人は「未登録」と出て、ここから登録する。
 - **ログインしていない人は、ホーム・送金・履歴・設定などの画面に入れない**（ログイン画面に戻される）。請求リンク（`/pay/<番号>`）だけは新規登録画面に移り、登録・ログインのあとに請求の画面へ戻る（[payment-link.md](payment-link.md)）。
 
 ## ログインの仕組み（Cookie のセッション）
@@ -16,14 +16,24 @@
 ## API
 | メソッド | パス | 内容 | 主なエラー |
 | --- | --- | --- | --- |
-| POST | `/api/auth/signup` | `{displayName, password}` → 登録して `{userCode, displayName}`（201）。ログイン済みになる | 400（表示名が空・50文字超、パスワードが8〜64文字でない） |
-| POST | `/api/auth/login` | `{userCode, password}` → `{userCode, displayName}` | 401 `ユーザーIDまたはパスワードが違います` |
+| POST | `/api/auth/signup` | `{displayName, phoneNumber, password}` → 登録して `{userCode, displayName}`（201）。ログイン済みになる | 400（表示名が空・50文字超、電話番号の形が違う、パスワードが8〜64文字でない） / 409 `この電話番号はすでに登録されています` |
+| POST | `/api/auth/login` | `{userCode, password}` → `{userCode, displayName}`。`userCode` にはユーザーIDか電話番号を入れる | 401 `ユーザーID（電話番号）またはパスワードが違います` |
 | POST | `/api/auth/logout` | セッションを捨てる（204）。ログインしていなくても 204 | - |
-| GET | `/api/users/me` | ログイン中のユーザー `{userCode, displayName}` | 401 |
-| PUT | `/api/users/me` | `{displayName}` で表示名を変更 | 400 / 401 |
+| GET | `/api/users/me` | ログイン中のユーザー `{userCode, displayName, phoneNumber}`（未登録なら `phoneNumber` は `null`） | 401 |
+| PUT | `/api/users/me` | `{displayName}` で表示名を変更。返事は GET と同じ形 | 400 / 401 |
+| PUT | `/api/users/me/phone` | `{phoneNumber}` で電話番号を登録・変更。返事は GET と同じ形 | 400（形が違う） / 401 / 409（ほかの人が使っている） |
+| GET | `/api/users/lookup?query=…` | 送金・請求の相手を、ユーザーIDか電話番号で探す（完全一致）。`{userCode, displayName}` を返す | 401 / 404 `ユーザーIDまたは電話番号が見つかりません` |
 
-- 返事に `users.id` と `password_hash` は含めない。
+- 返事に `users.id` と `password_hash` は含めない。電話番号は本人（`/api/users/me`）にだけ返し、ほかの人を探す返事には含めない。
 - 新規登録のとき、`users` と同じトランザクションで残高0円の口座（`accounts`）も作る（作らないと残高画面が 404 になる）。
+
+## 電話番号
+- DB（`users.phone_number`）には数字だけで保存する（ハイフンなし、0から始まる10〜11桁）。同じ番号は2人に登録できない（`UNIQUE`）。
+- 入力は「090-1234-5678」「０９０ １２３４ ５６７８」のように、ハイフン・空白・全角数字があってもよい。サーバーで数字だけにそろえる（`user/PhoneNumber.java`。画面のチェックは `utils/userValidation.js`）。
+- ログインと相手探しでは、入力が電話番号の形なら先に電話番号で探し、いなければユーザーIDで探す。
+- 新規登録では必須。電話番号ができる前に登録した人（共通の DB にもともといた人）は空（`NULL`）で、設定画面から登録できる。
+- 電話番号で相手を探せるので、ある番号が登録されているかは、ログインした人なら確かめられる。途中までの入力での候補は出さず、完全一致だけで探す。
+- 画面では、本人の設定画面にだけ「090-1234-5678」の形で出す。送金・請求の確認画面などでは、相手の電話番号は出さない。
 
 ## パスワードの入力欄
 - はじめは文字を隠し、欄の右に斜線の入った目のボタンを出す。押すと文字が見え、斜線が消える。もう一度押すと隠れる。

@@ -57,7 +57,8 @@ export async function login(page, userCode, password) {
  * charge：作った直後にチャージする金額（0 なら残高 0 円のまま）
  */
 export async function createUser(request, { displayName = 'E2Eテスト', password = 'password123', charge = 0 } = {}) {
-  const signup = await request.post('/api/auth/signup', { data: { displayName, password } })
+  const phoneNumber = randomPhoneNumber()
+  const signup = await request.post('/api/auth/signup', { data: { displayName, phoneNumber, password } })
   expect(signup.status(), '新規登録').toBe(201)
   const { userCode } = await signup.json()
 
@@ -65,5 +66,10 @@ export async function createUser(request, { displayName = 'E2Eテスト', passwo
     const res = await request.post('/api/balance/charge', { data: { amount: charge } })
     expect(res.ok(), 'チャージ').toBeTruthy()
   }
-  return { userCode, displayName, password }
+  return { userCode, displayName, password, phoneNumber }
+}
+
+/** テスト用の電話番号（090 + ランダムな8桁）。毎回ちがう番号にして、登録済みの番号と重ならないようにする */
+export function randomPhoneNumber() {
+  return `090${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`
 }
