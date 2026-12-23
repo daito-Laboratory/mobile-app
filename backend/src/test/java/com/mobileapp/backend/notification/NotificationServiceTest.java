@@ -33,9 +33,23 @@ class NotificationServiceTest {
     }
 
     @Test
+    void 請求された人宛てにお知らせを作る() {
+        service.notifyPaymentRequested(2L, 20L);
+
+        verify(notificationRepository).insertPaymentRequested(2L, 20L);
+    }
+
+    @Test
+    void 支払った請求のお知らせを既読にする() {
+        service.markPaymentRequestRead(2L, 20L);
+
+        verify(notificationRepository).markPaymentRequestRead(eq(2L), eq(20L), any(OffsetDateTime.class));
+    }
+
+    @Test
     void 一覧は件数の上限を付けて取る() {
         NotificationItem item = new NotificationItem(1L, "TRANSFER_RECEIVED",
-                new NotificationItem.Sender("bob", "Bob"), 500L, false, OffsetDateTime.now());
+                new NotificationItem.Sender("bob", "Bob"), 500L, false, OffsetDateTime.now(), null);
         when(notificationRepository.findByUserId(1L, NotificationService.LIST_LIMIT)).thenReturn(List.of(item));
 
         assertThat(service.getNotifications(1L)).containsExactly(item);

@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
+import com.mobileapp.backend.notification.NotificationService;
 import com.mobileapp.backend.transfer.Transfer;
 import com.mobileapp.backend.transfer.TransferService;
 import com.mobileapp.backend.user.UserProfile;
@@ -17,7 +18,8 @@ class PaymentServiceTest {
     private final PaymentRepository repo = mock(PaymentRepository.class);
     private final UserService users = mock(UserService.class);
     private final TransferService transfers = mock(TransferService.class);
-    private final PaymentService service = new PaymentService(repo, users, transfers);
+    private final NotificationService notifications = mock(NotificationService.class);
+    private final PaymentService service = new PaymentService(repo, users, transfers, notifications);
     private final UserProfile alice = new UserProfile(1, "alice", "Alice");
 
     @Test
@@ -29,6 +31,16 @@ class PaymentServiceTest {
     }
 
     @Test
+    void 請求すると相手にお知らせし_同じ請求の再送ではお知らせしない() {
+        when(users.getUserByCodeOrPhone("bob")).thenReturn(new UserProfile(2, "bob", "Bob"));
+        var request = new PaymentRequest("bob", BigDecimal.TEN, UUID.randomUUID());
+        when(repo.create(1, 2, request)).thenReturn(Optional.of(3L), Optional.empty());
+        service.create(1, request);
+        service.create(1, request);
+        verify(notifications, times(1)).notifyPaymentRequested(2, 3);
+    }
+
+    @Test
     void 本人宛でない請求や支払い済みの請求では送金しない() {
         when(repo.lock(3, 2)).thenReturn(Optional.of(new PaymentRepository.Bill(1, 500, true)));
         assertThrows(ResponseStatusException.class, () -> service.pay(4, 3));
@@ -37,7 +49,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    void 保存された請求者と金額で送金して取引を紐づける() {
+    void 保存された請求者と金額で送金して取引を紐づけ_お知らせを既読にする() {
         when(repo.lock(3, 2)).thenReturn(Optional.of(new PaymentRepository.Bill(1, 500, false)));
         when(users.getUser(1)).thenReturn(alice);
         var transfer = mock(Transfer.class);
@@ -46,5 +58,6 @@ class PaymentServiceTest {
                 .thenReturn(new TransferService.TransferResult(transfer, alice, 500));
         service.pay(2, 3);
         verify(repo).markPaid(3, 7);
+        verify(notifications).markPaymentRequestRead(2, 3);
     }
 }

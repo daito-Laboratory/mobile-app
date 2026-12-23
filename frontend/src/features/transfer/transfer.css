@@ -135,6 +135,11 @@ button.person:hover {
   border-color: var(--color-primary);
 }
 
+/* お知らせから開いた請求 */
+.person.is-focused {
+  outline: 2px solid var(--color-primary);
+}
+
 .person.is-selected {
   margin-bottom: 12px;
   border-color: var(--color-primary);

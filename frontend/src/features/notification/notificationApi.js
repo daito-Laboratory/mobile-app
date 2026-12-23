@@ -2,7 +2,9 @@
 import { api } from '../../api/client.js'
 
 // 自分宛てのお知らせ（新しい順、最大50件）
-// → [{ id, type: 'TRANSFER_RECEIVED', sender: { userCode, displayName }, amount, read, createdAt }]
+// → [{ id, type, sender: { userCode, displayName }, amount, read, createdAt, paymentRequest }]
+//    type: 'TRANSFER_RECEIVED'（送金の受け取り。自分の請求への支払いなら paymentRequest が入り、それ以外は null）
+//        / 'PAYMENT_REQUESTED'（請求が届いた。paymentRequest は { id, paid }）
 export function fetchNotifications() {
   return api.get('/notifications')
 }
