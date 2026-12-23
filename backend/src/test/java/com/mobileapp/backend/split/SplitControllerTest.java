@@ -4,6 +4,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -82,6 +83,19 @@ class SplitControllerTest {
                         {"purpose":"昼食","amount":1200,"payerUserCode":"bob","participantUserCodes":["bob"]}
                         """)).andExpect(status().isNoContent());
         verify(splits).updateExpense(1, 5, 8, "昼食", 1200, "bob", List.of("bob"));
+    }
+
+    @Test
+    void 自分が関わる割り勘の請求を返す() throws Exception {
+        when(splits.requests(1)).thenReturn(List.of(new SplitResponse.MyRequest(7, "SENT", "Bob", "bob", 2000, false,
+                "旅行メンバー", "京都旅行", OffsetDateTime.parse("2026-12-20T12:00:00Z"), 5L)));
+        mvc.perform(get("/api/splits/requests")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/splits/requests").sessionAttr(CurrentUser.SESSION_KEY, 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].direction").value("SENT"))
+                .andExpect(jsonPath("$[0].paid").value(false))
+                .andExpect(jsonPath("$[0].groupName").value("旅行メンバー"))
+                .andExpect(jsonPath("$[0].splitId").value(5));
     }
 
     @Test

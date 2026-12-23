@@ -141,7 +141,9 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 
 ### GET /api/transfers — 履歴（担当：小林）
 
-ログイン中ユーザーが送った・受け取った送金を、新しい順に返す。
+ログイン中ユーザーが送った・受け取った送金を、新しい順に返す。履歴画面（`/history`）の「取引」に出す。
+
+履歴画面は「取引」と「グループの請求」（`/history?view=groups`）を切り替えられる。「グループの請求」には、割り勘の確定で届いた・送った請求を、グループ名・イベント名・支払い済みか未払いかと一緒に出し、押すと割り勘を開く。API は `GET /api/splits/requests`（[split.md](split.md)）。
 
 ```json
 200 OK
