@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchHistory } from '../api/historyApi.js'
 import TransactionItem from './history/TransactionItem.jsx'
-import PageHeader from '../components/PageHeader.jsx'
 
 // 履歴画面（ログイン中ユーザーが送った・受け取った送金の一覧）
 export default function HistoryPage() {
@@ -18,7 +17,7 @@ export default function HistoryPage() {
 
   return (
     <section className="page">
-      <PageHeader title="履歴" />
+      <h1>履歴</h1>
       {loading && <p className="history-message">履歴を読み込み中...</p>}
       {!loading && error && <p className="history-message history-error" role="alert">{error}</p>}
       {!loading && !error && transactions.length === 0 && (

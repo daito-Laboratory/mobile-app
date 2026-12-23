@@ -8,13 +8,16 @@ const tabs = [
   { to: '/history', label: '履歴', icon: HistoryIcon },
 ]
 
-// 下部タブを出す画面（タブを押した直後のメイン画面）。ここにない画面（詳細・設定など）ではタブを隠す
-const tabPaths = tabs.map((tab) => tab.to)
+// 下部タブを出す画面か。タブにある機能（送金・請求・履歴）は、その中の画面（送金の確認・完了、請求の個人・グループなど）にも出す。
+// ホームから入る機能（残高・チャージ・使いすぎ・設定・お知らせ）では出さない（docs/architecture.md の「画面の共通ルール」）
+function isTabPage(pathname) {
+  return tabs.some((tab) => pathname === tab.to || (!tab.end && pathname.startsWith(`${tab.to}/`)))
+}
 
 // 画面本体 + 下部タブ
 export default function Layout() {
   const { pathname } = useLocation()
-  const showTabBar = tabPaths.includes(pathname)
+  const showTabBar = isTabPage(pathname)
 
   return (
     <div className="layout">
