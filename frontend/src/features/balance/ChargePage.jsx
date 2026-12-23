@@ -52,8 +52,8 @@ export default function ChargePage() {
   if (charged !== null) {
     return (
       <section className="page">
-        <h1>チャージ完了</h1>
-        <p className="charge-done">{formatYen(charged)}をチャージしました</p>
+        <PageHeader title="チャージ完了" />
+        <p className="charge-done">{formatYen(charged)} をチャージしました</p>
         <p>現在の残高：{formatYen(balance)}</p>
         <Link className="button" to="/">
           ホームへ戻る
