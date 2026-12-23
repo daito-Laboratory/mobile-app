@@ -112,19 +112,6 @@
   border-radius: var(--radius-card);
 }
 
-.profile-avatar {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--color-primary);
-  color: #fff;
-  font-size: 1.3rem;
-  font-weight: 700;
-}
-
 .profile-name {
   margin: 0;
   font-size: 1.1rem;
@@ -177,6 +164,12 @@
 .button-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* 編集ボタンを縦に並べる（設定画面の、表示名と電話番号の編集） */
+.button-stack {
+  display: grid;
   gap: 8px;
 }
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createUser, login, shot, tab } from '../helpers.js'
+import { createUser, login, randomPhoneNumber, shot, tab } from '../helpers.js'
 
 // 請求リンク（docs/payment-link.md）：リンク（/pay/<番号>）を作る → アカウントのない人が開く → 新規登録 → そのまま払う
 test('請求リンクを、アカウントのない人が登録してから払う', async ({ page, browser, baseURL }) => {
@@ -46,6 +46,7 @@ test('請求リンクを、アカウントのない人が登録してから払�
   await expect(guest.getByText('請求が届いています。登録が済むと、請求の画面に進めます')).toBeVisible()
 
   await guest.getByLabel('表示名').fill('E2E参加者')
+  await guest.getByLabel('電話番号').fill(randomPhoneNumber())
   await guest.getByLabel('パスワード', { exact: true }).fill('password123')
   await guest.getByLabel('パスワード（確認）').fill('password123')
   await guest.getByRole('button', { name: '登録する' }).click()
@@ -53,7 +54,7 @@ test('請求リンクを、アカウントのない人が登録してから払�
 
   // 登録のあとは、請求の画面に戻ってくる。だれに・いくらかは DB から読む
   await expect(guest).toHaveURL(url)
-  await expect(guest.getByText(`E2E幹事（${requester.userCode}）さんから`)).toBeVisible()
+  await expect(guest.getByText('E2E幹事 さんから')).toBeVisible()
   await expect(guest.getByText('700円', { exact: true })).toBeVisible()
 
   // 登録したばかりで残高が0円なので払えず、チャージを案内する
@@ -65,7 +66,8 @@ test('請求リンクを、アカウントのない人が登録してから払�
   const charge = await guest.request.post('/api/balance/charge', { data: { amount: 1000 } })
   expect(charge.ok(), 'チャージ').toBeTruthy()
   await guest.getByRole('button', { name: '承認して送金' }).click()
-  await expect(guest.getByRole('status')).toHaveText('送金しました')
+  await expect(guest.getByRole('status')).toContainText('E2E幹事 さんに送金しました')
+  await shot(guest, 'payment-link-done', '請求リンクの支払いの完了')
 
   // もう一度開くと支払い済みで、2回は払えない
   await guest.reload()
@@ -100,9 +102,9 @@ test('請求リンクを、アカウントを持っている人がログイン�
   await payerPage.getByRole('button', { name: 'ログイン' }).click()
 
   await expect(payerPage).toHaveURL(new RegExp(`/pay/${id}$`))
-  await expect(payerPage.getByText(`E2E幹事（${requester.userCode}）さんから`)).toBeVisible()
+  await expect(payerPage.getByText('E2E幹事 さんから')).toBeVisible()
   await payerPage.getByRole('button', { name: '承認して送金' }).click()
-  await expect(payerPage.getByRole('status')).toHaveText('送金しました')
+  await expect(payerPage.getByRole('status')).toContainText('E2E幹事 さんに送金しました')
   await payerContext.close()
 })
 

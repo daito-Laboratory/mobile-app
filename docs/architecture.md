@@ -60,7 +60,7 @@ flowchart LR
 | `budget/` | 使いすぎ（今月の使用金額と上限）。`transfers` は読み取りだけ。画面は今はなく、API だけを残してある。仕様は [budget.md](budget.md) |
 | `transfer/` | 送金と履歴。残高は直接変えず、`balance/` の `BalanceService` を呼ぶ |
 | `user/` | 新規登録、ログイン、プロフィール。登録時に残高0円の口座も作る。ほかの機能が利用者を探すときは `UserService` を呼ぶ |
-| `notification/` | お知らせ（送金の受け取り、請求が届いた）。`transfer/` の `TransferService` と `payment/` の `PaymentService` から作られる |
+| `notification/` | お知らせ（送金の受け取り、請求が届いた、グループに追加された）。`TransferService`、`PaymentService`、`GroupService` から作られる |
 | `split/` | 割り勘（グループの中で支払いを記録し、精算を計算する）。計算は `SplitCalculator`。確定すると `payment/` の `PaymentService` で請求を作る。仕様は [split.md](split.md) |
 | `home/` | ホーム画面に出す情報（自分の名前、よく取引する相手）。残高は `balance/` の API を使う |
 | `common/` | 全機能で使うもの（ログイン中のユーザー、入力エラーの返し方、動作確認用 API） |
@@ -98,6 +98,7 @@ erDiagram
   users ||--o{ notifications : "受け取る"
   transfers ||--o| notifications : "受け取りのお知らせ"
   payment_requests ||--o| notifications : "請求のお知らせ"
+  user_groups ||--o{ notifications : "追加のお知らせ"
   users ||--o{ payment_links : "リンクで請求"
   payment_links ||--o{ payment_link_payments : "1人1回払う"
   transfers ||--o| payment_link_payments : "払ったときの送金"
@@ -105,7 +106,7 @@ erDiagram
 
 | テーブル | 内容 |
 | --- | --- |
-| `users` | 利用者。`id` は内部用、`user_code` は送金相手に伝える公開 ID |
+| `users` | 利用者。`id` は内部用、`user_code` は送金相手に伝える公開 ID。`phone_number` はログインと相手探しに使う電話番号（本人以外には返さない） |
 | `accounts` | 残高 |
 | `user_groups` | グループ名と管理者 |
 | `group_members` | 所属、参加順と招待権限 |
@@ -116,7 +117,7 @@ erDiagram
 | `budgets` | 使いすぎの月の上限。設定した人だけ行がある |
 | `expenses` | 手で記録した支出（買い物・その他）。今は使っていない（記録済みのデータを残してある） |
 | `transfers` | 送金の記録。履歴画面にも使う |
-| `notifications` | お知らせ（送金を受け取った人、請求された人宛て）。`read_at` が NULL なら未読 |
+| `notifications` | お知らせ（送金を受け取った人、請求された人、グループに追加された人宛て）。`read_at` が NULL なら未読 |
 | `payment_requests` | 1対1の請求。transfer_id が空なら承認待ち、記録済みなら支払い済み |
 | `payment_links` | 請求リンク。番号（URL の `/pay/<id>`）、請求した人、1人あたりの金額 |
 | `payment_link_payments` | 請求リンクをだれが払ったか。同じ人は1つのリンクを1回だけ払える |

@@ -40,6 +40,13 @@ class NotificationServiceTest {
     }
 
     @Test
+    void グループに追加された人宛てにお知らせを作る() {
+        service.notifyGroupAdded(2L, 9L, 1L);
+
+        verify(notificationRepository).insertGroupAdded(2L, 9L, 1L);
+    }
+
+    @Test
     void 支払った請求のお知らせを既読にする() {
         service.markPaymentRequestRead(2L, 20L);
 
@@ -49,7 +56,7 @@ class NotificationServiceTest {
     @Test
     void 一覧は件数の上限を付けて取る() {
         NotificationItem item = new NotificationItem(1L, "TRANSFER_RECEIVED",
-                new NotificationItem.Sender("bob", "Bob"), 500L, false, OffsetDateTime.now(), null);
+                new NotificationItem.Sender("bob", "Bob"), 500L, false, OffsetDateTime.now(), null, null);
         when(notificationRepository.findByUserId(1L, NotificationService.LIST_LIMIT)).thenReturn(List.of(item));
 
         assertThat(service.getNotifications(1L)).containsExactly(item);

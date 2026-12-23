@@ -79,4 +79,4 @@
 | `split_expense_members` | 支払いを割る人 |
 | `split_payment_requests` | 確定したときに送った請求（`payment_requests`）と割り勘の対応。払われたかは `payment_requests.transfer_id` で見る |
 
-グループを消すと、割り勘も一緒に消える。マイグレーションは `V6__add_splits.sql`。
+グループを消すと、割り勘も一緒に消える。マイグレーションは `V8__add_splits.sql`。

@@ -22,10 +22,10 @@
   font-size: 1rem;
 }
 
-.payment-link-heading {
+.payment-link-person {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 
 .payment-link-amount {

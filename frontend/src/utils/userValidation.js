@@ -24,3 +24,27 @@ export function validatePasswordConfirm(password, confirm) {
   if (password !== confirm) return 'パスワードが一致しません'
   return ''
 }
+
+// 電話番号：ハイフン・空白・全角数字があってもよい。数字だけにして、0から始まる10〜11桁かを見る（DB の users.phone_number と同じ形）
+export function normalizePhoneNumber(value) {
+  return value
+    .normalize('NFKC')
+    .replace(/[\s()\-‐‑–—−ー]/g, '')
+}
+
+export function isPhoneNumber(value) {
+  return /^0[0-9]{9,10}$/.test(normalizePhoneNumber(value))
+}
+
+export function validatePhoneNumber(value) {
+  if (value.trim() === '') return '電話番号を入力してください'
+  if (!isPhoneNumber(value)) return '電話番号は0から始まる10桁か11桁で入力してください'
+  return ''
+}
+
+// 画面に出すときの形（09012345678 → 090-1234-5678、10桁は 03-1234-5678 の形）
+export function formatPhoneNumber(digits) {
+  if (!digits) return ''
+  if (digits.length === 11) return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`
+  return `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6)}`
+}

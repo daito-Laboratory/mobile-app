@@ -55,8 +55,13 @@
   border-bottom: 1px solid var(--color-border);
 }
 
+.group-member {
+  flex: 1;
+  min-width: 0;
+}
+
 .group-card li label,
-.group-card li span {
+.group-card li > span:not(.avatar) {
   flex-shrink: 0;
   font-size: .87rem;
   color: var(--color-primary-dark);

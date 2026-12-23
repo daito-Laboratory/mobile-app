@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import Avatar from '../../components/Avatar.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { changePermission, createGroup, fetchGroups, inviteMember, leaveGroup } from './groupsApi.js'
 import './groups.css'
@@ -62,9 +63,15 @@ function MemberForm({ group, busy, run }) {
   )
 }
 
-function GroupCard({ group, busy, run }) {
+// focused：お知らせから開いたグループ（はじめからメンバーの一覧を開いて、そこまで動かす）
+function GroupCard({ group, busy, run, focused }) {
   const { id, name, members } = group
   const me = members.find((member) => member.self)
+  const cardRef = useRef(null)
+
+  useEffect(() => {
+    if (focused) cardRef.current.scrollIntoView({ block: 'center' })
+  }, [focused])
 
   function leave() {
     const next = members.find((member) => !member.self)
@@ -75,17 +82,18 @@ function GroupCard({ group, busy, run }) {
   }
 
   return (
-    <div className="group-card">
+    <div className="group-card" ref={cardRef}>
       <p className="group-card__title">{name}（{members.length}人）</p>
       <p className="group-card__names">{members.map((member) => member.displayName).join('・')}</p>
       {/* グループでいちばん使うのは割り勘なので、開かなくても押せるところに置く */}
       <Link className="button" to={`/payment/groups/${id}/splits`}>割り勘</Link>
-      <details className="group-card__settings">
+      <details className="group-card__settings" open={focused}>
         <summary>メンバー・招待</summary>
         <ul>
           {members.map((member) => (
             <li key={member.userCode}>
-              <div>
+              <Avatar name={member.displayName} />
+              <div className="group-member">
                 <strong>{member.displayName}{member.self && '（自分）'}</strong>
                 <small>@{member.userCode}</small>
               </div>
@@ -112,6 +120,7 @@ function GroupCard({ group, busy, run }) {
 }
 
 export default function GroupsPage() {
+  const focusId = useLocation().state?.groupId
   const [groups, setGroups] = useState(null)
   const [creating, setCreating] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -164,7 +173,8 @@ export default function GroupsPage() {
             <>
               <h2>参加中のグループ（{groups.length}）</h2>
               {!groups.length && <p className="muted">参加しているグループはありません。</p>}
-              {groups.map((group) => <GroupCard key={group.id} group={group} busy={busy} run={run} />)}
+              {groups.map((group) => <GroupCard key={group.id} group={group} busy={busy} run={run}
+                focused={group.id === focusId} />)}
             </>
           )}
         </>

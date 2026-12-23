@@ -1,9 +1,11 @@
 // 担当: 植木（送金機能） 仕様: docs/transfer.md
 import { useEffect, useId, useState } from 'react'
+import UserLabel from '../../components/UserLabel.jsx'
 import { fetchRecipientSuggestions } from './transferApi.js'
 import './transfer.css'
+import './RecipientField.css'
 
-// 相手のユーザーIDの入力欄。入力した文字で始まるIDの候補を出し、押すと入る（送金と、IDでの請求で使う）
+// 相手のユーザーIDか電話番号の入力欄。入力した文字で始まるIDの候補を出し、押すと入る（送金と、IDでの請求で使う）。電話番号の候補は出さない
 export default function RecipientField({ label, value, onChange }) {
   const [suggestions, setSuggestions] = useState([])
   const [suggestionsLoading, setSuggestionsLoading] = useState(false)
@@ -67,7 +69,7 @@ export default function RecipientField({ label, value, onChange }) {
         aria-autocomplete="list"
         aria-expanded={suggestions.length > 0}
         aria-controls={suggestions.length > 0 ? suggestionsId : undefined}
-        placeholder="例：bob"
+        placeholder="例：bob / 09012345678"
         value={value}
         onChange={handleChange}
       />
@@ -90,8 +92,7 @@ export default function RecipientField({ label, value, onChange }) {
                 aria-selected="false"
                 onClick={() => selectSuggestion(suggestion)}
               >
-                <span className="recipient-suggestion-code">{suggestion.userCode}</span>
-                <span className="recipient-suggestion-name">{suggestion.displayName}</span>
+                <UserLabel user={suggestion} />
               </button>
             </li>
           ))}

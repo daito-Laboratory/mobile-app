@@ -28,15 +28,28 @@
 
 .notification-item {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 12px;
   padding: 14px 12px;
   border-bottom: 1px solid var(--color-border);
+}
+
+.notification-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
 /* 開く前に未読だったもの */
 .notification-item.unread {
   background: var(--color-primary-soft);
+}
+
+/* 背景と同じ色で丸が見えなくなるので、白にする */
+.notification-item.unread .avatar {
+  background: #fff;
 }
 
 .notification-new {
@@ -60,7 +73,7 @@
   font-size: 0.8rem;
 }
 
-/* 請求のお知らせ（押すと、送金画面の「届いた請求」へ） */
+/* 押すと進むお知らせ（請求、グループへの追加） */
 .notification-item .notification-link {
   display: flex;
   justify-content: space-between;

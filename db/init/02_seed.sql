@@ -1,10 +1,11 @@
 -- デモ用の初期データ
 
 -- デモユーザーのパスワードは3人とも「password123」（下のハッシュは BCrypt）
-INSERT INTO users (user_code, display_name, password_hash) VALUES
-    ('alice', 'Alice', '$2b$10$50Y0NkaldqfGARrMPciDSOE3f9KYXL3Py5MMpaKz7XPJSHyuog6Ze'),
-    ('bob',   'Bob',   '$2b$10$50Y0NkaldqfGARrMPciDSOE3f9KYXL3Py5MMpaKz7XPJSHyuog6Ze'),
-    ('carol', 'Carol', '$2b$10$50Y0NkaldqfGARrMPciDSOE3f9KYXL3Py5MMpaKz7XPJSHyuog6Ze');
+-- 電話番号はデモ用の架空の番号
+INSERT INTO users (user_code, display_name, password_hash, phone_number) VALUES
+    ('alice', 'Alice', '$2b$10$50Y0NkaldqfGARrMPciDSOE3f9KYXL3Py5MMpaKz7XPJSHyuog6Ze', '09000000001'),
+    ('bob',   'Bob',   '$2b$10$50Y0NkaldqfGARrMPciDSOE3f9KYXL3Py5MMpaKz7XPJSHyuog6Ze', '09000000002'),
+    ('carol', 'Carol', '$2b$10$50Y0NkaldqfGARrMPciDSOE3f9KYXL3Py5MMpaKz7XPJSHyuog6Ze', '09000000003');
 
 INSERT INTO accounts (user_id, balance)
 SELECT id, 10000 FROM users;

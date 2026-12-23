@@ -11,7 +11,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * notifications テーブルの読み書き。
- * 一覧は送金（transfers）か請求（payment_requests）と、送り主（users）をつなぐので SQL で書く。
+ * 一覧は送金（transfers）・請求（payment_requests）・グループ（user_groups）と、送り主（users）をつなぐので SQL で書く。
  */
 @Repository
 public class NotificationRepository {
@@ -26,6 +26,11 @@ public class NotificationRepository {
             VALUES (:userId, 'PAYMENT_REQUESTED', :paymentRequestId)
             """;
 
+    private static final String INSERT_GROUP_ADDED = """
+            INSERT INTO notifications (user_id, type, group_id, added_by)
+            VALUES (:userId, 'GROUP_ADDED', :groupId, :addedBy)
+            """;
+
     private static final String LIST_QUERY = """
             SELECT n.id,
                    n.type,
@@ -35,11 +40,16 @@ public class NotificationRepository {
                    n.read_at IS NOT NULL AS is_read,
                    n.created_at,
                    p.id AS payment_request_id,
-                   p.transfer_id IS NOT NULL AS is_paid
+                   p.transfer_id IS NOT NULL AS is_paid,
+                   g.id   AS group_id,
+                   g.name AS group_name,
+                   m.id IS NOT NULL AS is_joined
             FROM notifications n
             LEFT JOIN transfers t        ON t.id = n.transfer_id
             LEFT JOIN payment_requests p ON p.id = n.payment_request_id OR p.transfer_id = n.transfer_id
-            JOIN users sender            ON sender.id = COALESCE(t.sender_id, p.requester_id)
+            LEFT JOIN user_groups g      ON g.id = n.group_id
+            LEFT JOIN group_members m    ON m.group_id = n.group_id AND m.user_id = n.user_id
+            JOIN users sender            ON sender.id = COALESCE(t.sender_id, p.requester_id, n.added_by)
             WHERE n.user_id = :userId
             ORDER BY n.created_at DESC, n.id DESC
             LIMIT :limit
@@ -75,6 +85,12 @@ public class NotificationRepository {
                 Map.of("userId", userId, "paymentRequestId", paymentRequestId));
     }
 
+    /** 「グループに追加された」お知らせを1件作る。 */
+    public void insertGroupAdded(long userId, long groupId, long addedBy) {
+        jdbcTemplate.update(INSERT_GROUP_ADDED,
+                Map.of("userId", userId, "groupId", groupId, "addedBy", addedBy));
+    }
+
     /** 自分宛てのお知らせを新しい順に、最大 limit 件返す。 */
     public List<NotificationItem> findByUserId(long userId, int limit) {
         return jdbcTemplate.query(LIST_QUERY, Map.of("userId", userId, "limit", limit), (rs, i) ->
@@ -84,10 +100,11 @@ public class NotificationRepository {
                         new NotificationItem.Sender(
                                 rs.getString("sender_user_code"),
                                 rs.getString("sender_display_name")),
-                        rs.getLong("amount"),
+                        rs.getObject("amount", Long.class),
                         rs.getBoolean("is_read"),
                         rs.getObject("created_at", OffsetDateTime.class),
-                        toPaymentRequest(rs)));
+                        toPaymentRequest(rs),
+                        toGroup(rs)));
     }
 
     /** 届いた請求のお知らせを既読にする。 */
@@ -99,6 +116,12 @@ public class NotificationRepository {
     private static NotificationItem.PaymentRequestInfo toPaymentRequest(ResultSet rs) throws SQLException {
         long id = rs.getLong("payment_request_id");
         return rs.wasNull() ? null : new NotificationItem.PaymentRequestInfo(id, rs.getBoolean("is_paid"));
+    }
+
+    private static NotificationItem.GroupInfo toGroup(ResultSet rs) throws SQLException {
+        long id = rs.getLong("group_id");
+        return rs.wasNull() ? null
+                : new NotificationItem.GroupInfo(id, rs.getString("group_name"), rs.getBoolean("is_joined"));
     }
 
     /** 未読の件数。 */
