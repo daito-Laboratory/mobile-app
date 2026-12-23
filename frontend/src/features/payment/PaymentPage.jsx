@@ -82,7 +82,7 @@ export default function PaymentPage() {
       ) : (
         <article>
           <h2>相手に請求する</h2>
-          <span className="payment-payer"><Avatar name={request.payerName} />{request.payerName} さんへ</span>
+          <span className="payment-payer"><Avatar name={request.payerName} userCode={request.payerUserCode} />{request.payerName} さんへ</span>
           <strong>{formatYen(request.amount)}</strong>
           <p className="muted">相手が承認すると送金されます。請求後は取り消せません。</p>
           <button className="button" disabled={busy} onClick={notify}>

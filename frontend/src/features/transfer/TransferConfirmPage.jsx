@@ -75,7 +75,7 @@ export default function TransferConfirmPage() {
       <dl className="summary">
         <div>
           <dt>送金先</dt>
-          <dd className="summary-person"><Avatar name={recipient.displayName} />{recipient.displayName}</dd>
+          <dd className="summary-person"><Avatar name={recipient.displayName} userCode={recipient.userCode} />{recipient.displayName}</dd>
         </div>
         <div>
           <dt>金額</dt>

@@ -1,0 +1,81 @@
+/* 自分のアイコンを決める（features/avatar/AvatarEditor.jsx） */
+.avatar-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.avatar-editor__preview {
+  display: grid;
+  place-items: center;
+  padding: 8px 0;
+}
+
+.avatar-preview {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar-preview__emoji {
+  font-size: 3.2rem;
+  line-height: 1;
+}
+
+.avatar-preview--initial {
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 2.4rem;
+  font-weight: 700;
+}
+
+.avatar-editor__title {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+}
+
+.avatar-emojis {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.avatar-choice {
+  aspect-ratio: 1;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: #fff;
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+
+.avatar-choice[aria-pressed='true'] {
+  border: 2px solid var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.avatar-colors {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+
+.avatar-color {
+  aspect-ratio: 1;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--color-border);
+  cursor: pointer;
+}
+
+.avatar-color[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--color-text);
+}
+
+/* ファイルを選ぶ欄は隠し、「写真を選ぶ」ボタンから開く */
+.avatar-editor__file {
+  display: none;
+}
