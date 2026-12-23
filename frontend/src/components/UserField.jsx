@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 
-// 目のマーク。文字が見えているときは斜線を足す
+// 目のマーク。今の状態を表す（斜線あり＝隠れている、斜線なし＝見えている）
 function EyeIcon({ slashed }) {
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2"
@@ -43,7 +43,7 @@ export default function UserField({ label, hint, error, type, ...inputProps }) {
             aria-label={visible ? '入力した文字を隠す' : '入力した文字を表示'}
             onClick={() => setVisible((v) => !v)}
           >
-            <EyeIcon slashed={visible} />
+            <EyeIcon slashed={!visible} />
           </button>
         )}
       </div>
