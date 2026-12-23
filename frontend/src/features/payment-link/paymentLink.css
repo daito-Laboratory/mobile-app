@@ -16,10 +16,16 @@
   overflow-wrap: anywhere;
 }
 
-.payment-link h2,
-.payment-link p {
+.payment-link > h2,
+.payment-link > p {
   margin: 0;
   font-size: 1rem;
+}
+
+.payment-link-heading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .payment-link-amount {

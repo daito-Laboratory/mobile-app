@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { formatYen } from '../../utils/format.js'
 import { MAX_TRANSFER_AMOUNT } from '../transfer/transferApi.js'
 import { createRequest } from './paymentApi.js'
-import PaymentLinkCreator from '../payment-link/PaymentLinkCreator.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import './payment.css'
 
@@ -46,10 +45,10 @@ export default function PaymentPage() {
 
   return (
     <section className="page payment">
-      <PageHeader title="個人への請求" backTo="/payment" backLabel="請求方法の選択に戻る" />
+      <PageHeader title="IDで請求" backTo="/payment/method" backLabel="請求方法の選択に戻る" />
       {step === 'input' ? (
         <form onSubmit={review}>
-          <h2>① IDと金額を入力</h2>
+          <h2>IDと金額を入力</h2>
           <label className="field">相手のユーザーID
             <input name="code" required autoCapitalize="none" autoComplete="off"
               placeholder="例：bob" defaultValue={request?.payerUserCode} />
@@ -58,7 +57,7 @@ export default function PaymentPage() {
             <input name="amount" type="number" inputMode="numeric" required
               min="1" max={MAX_TRANSFER_AMOUNT} defaultValue={request?.amount} />
           </label>
-          <p className="muted">1円〜{formatYen(MAX_TRANSFER_AMOUNT)}</p>
+          <p className="muted">{formatYen(1)}〜{formatYen(MAX_TRANSFER_AMOUNT)}</p>
           <button className="button">次へ</button>
         </form>
       ) : (
@@ -83,9 +82,6 @@ export default function PaymentPage() {
         </article>
       )}
       {error && <p role="alert" className="error">{error}</p>}
-
-      {/* 相手のIDがわからないときは、リンクで請求する（請求リンク機能（加茂）の部品） */}
-      {step === 'input' && <PaymentLinkCreator />}
     </section>
   )
 }

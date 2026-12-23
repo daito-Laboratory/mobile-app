@@ -34,12 +34,6 @@
   font-size: 1.15rem;
 }
 
-.payment-choice small {
-  display: block;
-  color: var(--color-muted);
-  margin-top: 4px;
-}
-
 .payment-arrow {
   color: var(--color-primary);
   font-size: 1.6rem;
