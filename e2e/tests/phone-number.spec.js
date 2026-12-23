@@ -64,9 +64,9 @@ test('送金と請求の相手を、電話番号で探せる', async ({ page, re
   await page.getByLabel('相手のユーザーIDまたは電話番号').fill(receiver.phoneNumber)
   await page.getByLabel('請求金額（円）').fill('200')
   await page.getByRole('button', { name: '次へ' }).click()
-  await expect(page.getByText('請求先：E2E電話受取 さん')).toBeVisible()
+  await expect(page.getByText('E2E電話受取 さんへ')).toBeVisible()
   await page.getByRole('button', { name: '相手に請求する' }).click()
-  await expect(page.getByRole('status')).toHaveText('相手に請求しました')
+  await expect(page.getByRole('status')).toContainText('E2E電話受取 さんに請求しました')
 })
 
 test('設定画面で電話番号を変えられる', async ({ page }) => {

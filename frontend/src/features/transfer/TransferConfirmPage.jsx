@@ -1,6 +1,7 @@
 // 担当: 植木（送金機能） 仕様: docs/transfer.md
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import Avatar from '../../components/Avatar.jsx'
 import { fetchBalance } from '../balance/balanceApi.js'
 import { payRequest } from '../payment/paymentApi.js'
 import { sendTransfer } from './transferApi.js'
@@ -74,7 +75,7 @@ export default function TransferConfirmPage() {
       <dl className="summary">
         <div>
           <dt>送金先</dt>
-          <dd>{recipient.displayName}</dd>
+          <dd className="summary-person"><Avatar name={recipient.displayName} />{recipient.displayName}</dd>
         </div>
         <div>
           <dt>金額</dt>

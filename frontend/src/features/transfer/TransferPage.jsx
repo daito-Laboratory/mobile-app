@@ -1,8 +1,10 @@
 // 担当: 植木（送金機能） 仕様: docs/transfer.md
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
+import Avatar from '../../components/Avatar.jsx'
 import { Skeleton, SkeletonList } from '../../components/Loading.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
+import UserLabel from '../../components/UserLabel.jsx'
 import { formatYen } from '../../utils/format.js'
 import { fetchBalance } from '../balance/balanceApi.js'
 import { isPhoneNumber } from '../../utils/userValidation.js'
@@ -12,8 +14,8 @@ import './transfer.css'
 // 入力してから検索するまで待つ時間（ミリ秒）。1文字ごとに問い合わせないようにする
 const SEARCH_DELAY = 250
 
-// 相手1人分の行（頭文字のアイコン・表示名、右に金額）。showCode なら名前の下にユーザーIDも出す（検索の結果）
-function PersonButton({ person, amount, showCode, focused, buttonRef, onClick }) {
+// 相手1人分の行（アイコン・表示名・ユーザーID、右に金額）
+function PersonButton({ person, amount, focused, buttonRef, onClick }) {
   return (
     <button
       type="button"
@@ -21,13 +23,7 @@ function PersonButton({ person, amount, showCode, focused, buttonRef, onClick })
       className={'person' + (focused ? ' is-focused' : '')}
       onClick={onClick}
     >
-      <span className="person__avatar" aria-hidden="true">
-        {person.displayName.charAt(0)}
-      </span>
-      <span className="person__name">
-        {person.displayName}
-        {showCode && <span className="person__code">@{person.userCode}</span>}
-      </span>
+      <UserLabel user={person} />
       {amount !== undefined && <span className="person__amount">{formatYen(amount)}</span>}
     </button>
   )
@@ -157,9 +153,7 @@ export default function TransferPage() {
         <p className="muted">現在の残高：{balanceText}</p>
 
         <div className="person is-selected" aria-label="送金先">
-          <span className="person__avatar" aria-hidden="true">
-            {recipient.displayName.charAt(0)}
-          </span>
+          <Avatar name={recipient.displayName} />
           <span className="person__name">{recipient.displayName}</span>
         </div>
 
@@ -242,7 +236,7 @@ export default function TransferPage() {
               <p className="muted">見つかりません</p>
             ) : (
               search.results.map((person) => (
-                <PersonButton key={person.userCode} person={person} showCode onClick={() => choosePerson(person)} />
+                <PersonButton key={person.userCode} person={person} onClick={() => choosePerson(person)} />
               ))
             )}
           </div>

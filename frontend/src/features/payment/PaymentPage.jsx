@@ -5,6 +5,8 @@ import { MAX_TRANSFER_AMOUNT } from '../transfer/transferApi.js'
 import { lookupUser } from '../../api/authApi.js'
 import RecipientField from '../transfer/RecipientField.jsx'
 import { createRequest } from './paymentApi.js'
+import Avatar from '../../components/Avatar.jsx'
+import Complete from '../../components/Complete.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import './payment.css'
 
@@ -53,6 +55,16 @@ export default function PaymentPage() {
     }
   }
 
+  if (step === 'sent') {
+    return (
+      <section className="page">
+        <h1>請求完了</h1>
+        <Complete amount={formatYen(request.amount)} message={`${request.payerName} さんに請求しました`} />
+        <Link className="button" to="/">ホームへ戻る</Link>
+      </section>
+    )
+  }
+
   return (
     <section className="page payment">
       <PageHeader title="IDで請求" backTo="/payment/method" backLabel="請求方法の選択に戻る" />
@@ -69,23 +81,17 @@ export default function PaymentPage() {
         </form>
       ) : (
         <article>
-          <h2 role="status">{step === 'sent' ? '相手に請求しました' : '② 相手に請求する'}</h2>
-          <span>請求先：{request.payerName} さん</span>
+          <h2>相手に請求する</h2>
+          <span className="payment-payer"><Avatar name={request.payerName} />{request.payerName} さんへ</span>
           <strong>{formatYen(request.amount)}</strong>
-          {step === 'sent' ? (
-            <Link className="button" to="/">ホームに戻る</Link>
-          ) : (
-            <>
-              <p className="muted">相手が承認すると送金されます。請求後は取り消せません。</p>
-              <button className="button" disabled={busy} onClick={notify}>
-                {busy ? '請求中…' : '相手に請求する'}
-              </button>
-              <button className="button button-outline" disabled={busy}
-                onClick={() => { setError(''); setStep('input') }}>
-                戻って修正する
-              </button>
-            </>
-          )}
+          <p className="muted">相手が承認すると送金されます。請求後は取り消せません。</p>
+          <button className="button" disabled={busy} onClick={notify}>
+            {busy ? '請求中…' : '相手に請求する'}
+          </button>
+          <button className="button button-outline" disabled={busy}
+            onClick={() => { setError(''); setStep('input') }}>
+            戻って修正する
+          </button>
         </article>
       )}
       {error && <p role="alert" className="error">{error}</p>}
