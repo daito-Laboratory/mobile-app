@@ -58,11 +58,6 @@
   font-size: 1.1rem;
 }
 
-.charge-done {
-  font-size: 1.2rem;
-  font-weight: 600;
-}
-
 .balance-meta {
   display: flex;
   justify-content: space-between;

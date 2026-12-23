@@ -66,7 +66,7 @@ test('IDの候補から請求し、相手がお知らせから開いて承認す
   // 請求した人のベルに1件出て、支払われたことがわかる（送金の受け取りと二重に出さない）
   await page.getByRole('link', { name: 'ホームに戻る' }).click()
   await page.getByRole('link', { name: 'お知らせ（未読 1 件）' }).click()
-  await expect(page.getByText('払う人 さんが 500円 の請求を支払いました')).toBeVisible()
+  await expect(page.getByText('払う人 さんから請求分の 500円 を受け取りました')).toBeVisible()
   await expect(page.locator('.notification-item')).toHaveCount(1)
   await shot(page, 'payment-request-paid', '請求した人へのお知らせ（支払われた）', {
     mask: [page.locator('time')],
