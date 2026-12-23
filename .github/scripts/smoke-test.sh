@@ -77,7 +77,8 @@ check "お知らせを取れる"                    '"type":"TRANSFER_RECEIVED".
 check "お知らせの未読の件数を取れる"        '"count":[0-9]+.*\[200\]$'   "$(req GET /api/notifications/unread-count)"
 check "ログアウトできる"                    '\[204\]$'                   "$(req POST /api/auth/logout)"
 check "ログアウト後は入れない（401）"        '\[401\]$'                   "$(req GET /api/users/me)"
-check "新規登録でユーザーIDが発行される"     '"userCode":"[a-z0-9]{8}".*\[201\]$' "$(req POST /api/auth/signup '{"displayName":"テスト","password":"password123"}')"
+check "新規登録でユーザーIDが発行される"     '"userCode":"[a-z0-9]{8}".*\[201\]$' "$(req POST /api/auth/signup '{"displayName":"テスト","phoneNumber":"090-1234-5678","password":"password123"}')"
+check "電話番号がなければ登録できない"       '"message":"電話番号を入力してください".*\[400\]$' "$(req POST /api/auth/signup '{"displayName":"テスト2","password":"password123"}')"
 check "新規登録した人の残高は0円"           '"balance":0,.*\[200\]$'     "$(req GET /api/balance)"
 check "新規登録した人の履歴は空"            '^\[\] \[200\]$'             "$(req GET /api/transfers)"
 

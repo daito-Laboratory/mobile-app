@@ -27,10 +27,31 @@ class UserServiceTest {
     void setUp() {
         repository = mock(UserRepository.class);
         service = new UserService(repository);
-        when(repository.findById(1L)).thenReturn(Optional.of(new UserAccount(1L, "alice", "Alice", "hash")));
-        when(repository.findByUserCode("bob")).thenReturn(Optional.of(new UserAccount(2L, "bob", "Bob", "hash")));
+        when(repository.findById(1L)).thenReturn(Optional.of(new UserAccount(1L, "alice", "Alice", "hash", "09000000001")));
+        when(repository.findByUserCode("bob")).thenReturn(Optional.of(new UserAccount(2L, "bob", "Bob", "hash", "09000000002")));
         when(repository.findByUserCode("nobody")).thenReturn(Optional.empty());
         when(repository.findByUserCode("")).thenReturn(Optional.empty());
+        when(repository.findByPhoneNumber("09000000002"))
+                .thenReturn(Optional.of(new UserAccount(2L, "bob", "Bob", "hash", "09000000002")));
+    }
+
+    @Test
+    void 相手はユーザーIDでも電話番号でも探せる_返事に電話番号は入らない() {
+        assertThat(service.getUserByCodeOrPhone(" bob ")).isEqualTo(new UserProfile(2L, "bob", "Bob"));
+        assertThat(service.getUserByCodeOrPhone("09000000002")).isEqualTo(new UserProfile(2L, "bob", "Bob"));
+        // ハイフンや全角数字が混ざっていても同じ番号として探す
+        assertThat(service.getUserByCodeOrPhone("090-0000-0002")).isEqualTo(new UserProfile(2L, "bob", "Bob"));
+        assertThat(service.getUserByCodeOrPhone("０９００００００００２")).isEqualTo(new UserProfile(2L, "bob", "Bob"));
+    }
+
+    @Test
+    void ユーザーIDでも電話番号でもいなければ404() {
+        when(repository.findByPhoneNumber("09099999999")).thenReturn(Optional.empty());
+        when(repository.findByUserCode("09099999999")).thenReturn(Optional.empty());
+
+        assertStatus(() -> service.getUserByCodeOrPhone("09099999999"), HttpStatus.NOT_FOUND);
+        assertStatus(() -> service.getUserByCodeOrPhone("nobody"), HttpStatus.NOT_FOUND);
+        assertStatus(() -> service.getUserByCodeOrPhone(null), HttpStatus.NOT_FOUND);
     }
 
     @Test

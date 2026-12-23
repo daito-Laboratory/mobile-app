@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import Avatar from '../../components/Avatar.jsx'
 import { SkeletonList } from '../../components/Loading.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
@@ -68,10 +69,16 @@ function MemberForm({ group, busy, run }) {
   )
 }
 
-function GroupCard({ group, busy, run }) {
+// focused：お知らせから開いたグループ（はじめから開いて、そこまで動かす）
+function GroupCard({ group, busy, run, focused }) {
   const { id, name, members } = group
   const me = members.find((member) => member.self)
   const [leaving, setLeaving] = useState(false)
+  const cardRef = useRef(null)
+
+  useEffect(() => {
+    if (focused) cardRef.current.scrollIntoView({ block: 'center' })
+  }, [focused])
 
   async function leave() {
     const next = members.find((member) => !member.self)
@@ -85,7 +92,7 @@ function GroupCard({ group, busy, run }) {
   }
 
   return (
-    <details className="group-card">
+    <details className="group-card" ref={cardRef} open={focused}>
       <summary>{name}（{members.length}人）</summary>
       <ul>
         {members.map((member) => (
@@ -119,6 +126,7 @@ function GroupCard({ group, busy, run }) {
 }
 
 export default function GroupsPage() {
+  const focusId = useLocation().state?.groupId
   const [groups, setGroups] = useState(null)
   const [creating, setCreating] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false) // 一覧を取れなかったか
@@ -176,7 +184,8 @@ export default function GroupsPage() {
         <>
           <h2>参加中のグループ（{groups.length}）</h2>
           {!groups.length && <p className="muted">参加しているグループはありません。</p>}
-          {groups.map((group) => <GroupCard key={group.id} group={group} busy={busy} run={run} />)}
+          {groups.map((group) => <GroupCard key={group.id} group={group} busy={busy} run={run}
+            focused={group.id === focusId} />)}
         </>
       ) : !loadFailed && (
         <>

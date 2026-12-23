@@ -2,9 +2,9 @@ package com.mobileapp.backend.user;
 
 import jakarta.validation.constraints.NotBlank;
 
-/** ログイン。 */
+/** ログイン。userCode には、ユーザーIDか電話番号のどちらかを入れる（名前は前からの互換のため userCode のまま）。 */
 public record LoginRequest(
-        @NotBlank(message = "ユーザーIDを入力してください")
+        @NotBlank(message = "ユーザーIDか電話番号を入力してください")
         String userCode,
 
         @NotBlank(message = "パスワードを入力してください")

@@ -9,8 +9,8 @@
 
 ## IDで請求する手順
 
-1. 相手のユーザーIDと金額を入力し（IDは送金画面と同じ候補から選べる）、「次へ」を押す。この時点では通知しない。
-2. IDと金額を確認し、「相手に請求する」を押す。請求前なら入力内容を修正できる。
+1. 相手のユーザーIDか電話番号と、金額を入力し（IDは送金画面と同じ候補から選べる）、「次へ」を押す。相手を探し（`GET /api/users/lookup`）、いなければその場でエラーを出す。この時点では通知しない。
+2. 相手の名前と金額を確認し、「相手に請求する」を押す。請求前なら入力内容を修正できる。電話番号は確認画面に出さない。
 
 作成時は残高を変えない。
 請求すると、相手に[お知らせ](notification.md)が1件届く。
@@ -25,7 +25,7 @@
 
 | メソッドとURL | 入力 | 成功 |
 | --- | --- | --- |
-| POST /api/payment-requests | payerUserCode、amount（1〜100,000円の整数）、requestId（作成ごとのUUID） | 204。同じ請求者の同じキーの再送は重複登録しない |
+| POST /api/payment-requests | payerUserCode（ユーザーIDか電話番号）、amount（1〜100,000円の整数）、requestId（作成ごとのUUID） | 204。同じ請求者の同じキーの再送は重複登録しない |
 | GET /api/payment-requests | なし | 200。本人宛の未払い一覧（id、userCode、displayName、amount）を新しい順に返す |
 | POST /api/payment-requests/{id}/pay | 請求IDのみ | 204。支払い済みの再送も204 |
 

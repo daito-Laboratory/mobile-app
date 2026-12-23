@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createUser, login, shot, tab } from '../helpers.js'
+import { createUser, login, randomPhoneNumber, shot, tab } from '../helpers.js'
 
 // ホームの残高（BalanceCard の金額）
 const balance = (page) => page.locator('.balance-amount')
@@ -70,7 +70,7 @@ test('送金先のユーザーIDが存在しないと、送金できない', asy
   await page.getByLabel('金額（円）').fill('100')
   await page.getByRole('button', { name: '確認へ' }).click()
 
-  await expect(page.getByText('ユーザーIDが見つかりません')).toBeVisible()
+  await expect(page.getByText('ユーザーIDまたは電話番号が見つかりません')).toBeVisible()
   await expect(page.getByRole('heading', { name: '送金' })).toBeVisible() // 確認画面には進まない
   await shot(page, '20-transfer-not-found', '存在しないIDへの送金はエラー')
 })
@@ -101,7 +101,7 @@ test('デモユーザー alice でログインできる', async ({ page }) => {
 test('パスワードが違うとログインできない', async ({ page }) => {
   await login(page, 'alice', 'wrong-password')
 
-  await expect(page.getByText('ユーザーIDまたはパスワードが違います')).toBeVisible()
+  await expect(page.getByText('ユーザーID（電話番号）またはパスワードが違います')).toBeVisible()
   await expect(page).toHaveURL(/\/login$/)
   await shot(page, '30-login-error', 'パスワードが違うとログインできない')
 })
@@ -109,7 +109,7 @@ test('パスワードが違うとログインできない', async ({ page }) => 
 test('ログインしていないと、画面に入れずログイン画面に戻される', async ({ page }) => {
   for (const url of ['/', '/transfer', '/history', '/settings']) {
     await page.goto(url)
-    await expect(page.getByText('ユーザーIDとパスワードでログイン')).toBeVisible()
+    await expect(page.getByText('ユーザーIDか電話番号と、パスワードでログイン')).toBeVisible()
     await expect(page).toHaveURL(/\/login$/)
   }
 })
@@ -117,6 +117,7 @@ test('ログインしていないと、画面に入れずログイン画面に�
 test('新規登録するとユーザーIDが自動で発行され、そのIDでログインできる', async ({ page }) => {
   await page.goto('/signup')
   await page.getByLabel('表示名').fill('新規ユーザー')
+  await page.getByLabel('電話番号').fill(randomPhoneNumber())
   await page.getByLabel('パスワード', { exact: true }).fill('password123')
   await page.getByLabel('パスワード（確認）').fill('password123')
   await page.getByRole('button', { name: '登録する' }).click()
@@ -135,7 +136,7 @@ test('新規登録するとユーザーIDが自動で発行され、そのIDで�
   page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('link', { name: '設定', exact: true }).click() // ホーム右上の歯車
   await page.getByRole('button', { name: 'ログアウト' }).click()
-  await expect(page.getByText('ユーザーIDとパスワードでログイン')).toBeVisible()
+  await expect(page.getByText('ユーザーIDか電話番号と、パスワードでログイン')).toBeVisible()
   await login(page, userCode, 'password123')
   await expect(page.getByText('新規ユーザー さん')).toBeVisible()
 })

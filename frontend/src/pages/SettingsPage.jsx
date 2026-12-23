@@ -1,20 +1,26 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { fetchMe, logout, updateDisplayName } from '../api/authApi.js'
+import { fetchMe, logout, updateDisplayName, updatePhoneNumber } from '../api/authApi.js'
 import Avatar from '../components/Avatar.jsx'
 import { Skeleton, SkeletonAvatar } from '../components/Loading.jsx'
 import UserField from '../components/UserField.jsx'
-import { DISPLAY_NAME_MAX, validateDisplayName } from '../utils/userValidation.js'
+import {
+  DISPLAY_NAME_MAX,
+  formatPhoneNumber,
+  validateDisplayName,
+  validatePhoneNumber,
+} from '../utils/userValidation.js'
 import './UserSettings.css'
 import PageHeader from '../components/PageHeader.jsx'
 
 // 設定画面（プロフィール確認・編集、ログアウト）
 export default function SettingsPage() {
   const navigate = useNavigate()
-  const [user, setUser] = useState(null) // { userCode, displayName }。null は読み込み中
+  const [user, setUser] = useState(null) // { userCode, displayName, phoneNumber }。null は読み込み中
   const [loadError, setLoadError] = useState('')
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(null) // 編集中の項目：'name'（表示名）・'phone'（電話番号）・null（編集していない）
   const [draftName, setDraftName] = useState('')
+  const [draftPhone, setDraftPhone] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [saving, setSaving] = useState(false) // 二重送信防止
   const [saveError, setSaveError] = useState('')
@@ -28,25 +34,34 @@ export default function SettingsPage() {
   }, [])
 
   const nameError = validateDisplayName(draftName)
+  const phoneError = validatePhoneNumber(draftPhone)
 
-  function startEdit() {
+  function startEdit(item) {
     setDraftName(user.displayName)
+    setDraftPhone(user.phoneNumber ?? '')
     setSubmitted(false)
     setSaveError('')
     setNotice('')
-    setEditing(true)
+    setEditing(item)
   }
 
   async function handleSave(e) {
     e.preventDefault()
     setSubmitted(true)
-    if (nameError || saving) return
+    const inputError = editing === 'phone' ? phoneError : nameError
+    if (inputError || saving) return
     setSaving(true)
     setSaveError('')
     try {
-      setUser(await updateDisplayName(draftName.trim()))
-      setEditing(false)
-      setNotice('表示名を変更しました')
+      if (editing === 'phone') {
+        const hadPhone = Boolean(user.phoneNumber)
+        setUser(await updatePhoneNumber(draftPhone.trim()))
+        setNotice(hadPhone ? '電話番号を変更しました' : '電話番号を登録しました')
+      } else {
+        setUser(await updateDisplayName(draftName.trim()))
+        setNotice('表示名を変更しました')
+      }
+      setEditing(null)
     } catch (err) {
       setSaveError(err.message)
     } finally {
@@ -93,24 +108,39 @@ export default function SettingsPage() {
       <h2 className="section-title">プロフィール</h2>
       {editing ? (
         <form className="user-form" onSubmit={handleSave} noValidate>
-          <UserField
-            label="表示名"
-            type="text"
-            autoComplete="nickname"
-            maxLength={DISPLAY_NAME_MAX}
-            hint="送金相手に表示される名前です"
-            value={draftName}
-            onChange={(e) => setDraftName(e.target.value)}
-            error={submitted ? nameError : ''}
-            autoFocus
-          />
+          {editing === 'phone' ? (
+            <UserField
+              label="電話番号"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="例：09012345678"
+              hint="ほかの人には表示されません"
+              value={draftPhone}
+              onChange={(e) => setDraftPhone(e.target.value)}
+              error={submitted ? phoneError : ''}
+              autoFocus
+            />
+          ) : (
+            <UserField
+              label="表示名"
+              type="text"
+              autoComplete="nickname"
+              maxLength={DISPLAY_NAME_MAX}
+              hint="送金相手に表示される名前です"
+              value={draftName}
+              onChange={(e) => setDraftName(e.target.value)}
+              error={submitted ? nameError : ''}
+              autoFocus
+            />
+          )}
           {saveError && (
             <p className="user-error" role="alert">
               {saveError}
             </p>
           )}
           <div className="button-row">
-            <button className="button button-outline" type="button" onClick={() => setEditing(false)}>
+            <button className="button button-outline" type="button" onClick={() => setEditing(null)}>
               キャンセル
             </button>
             <button className="button" type="submit" disabled={saving}>
@@ -129,10 +159,19 @@ export default function SettingsPage() {
               <dt>表示名</dt>
               <dd>{user ? user.displayName : pending}</dd>
             </div>
+            <div className="profile-row">
+              <dt>電話番号</dt>
+              <dd>{user ? (user.phoneNumber ? formatPhoneNumber(user.phoneNumber) : '未登録') : pending}</dd>
+            </div>
           </dl>
-          <button className="button button-outline" type="button" onClick={startEdit} disabled={!user}>
-            表示名を編集する
-          </button>
+          <div className="button-stack">
+            <button className="button button-outline" type="button" onClick={() => startEdit('name')} disabled={!user}>
+              表示名を編集する
+            </button>
+            <button className="button button-outline" type="button" onClick={() => startEdit('phone')} disabled={!user}>
+              {user && !user.phoneNumber ? '電話番号を登録する' : '電話番号を変更する'}
+            </button>
+          </div>
         </>
       )}
 

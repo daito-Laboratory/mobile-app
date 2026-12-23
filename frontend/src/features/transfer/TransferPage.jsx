@@ -9,7 +9,7 @@ import { fetchRecipient, MAX_TRANSFER_AMOUNT } from './transferApi.js'
 import { formatYen } from '../../utils/format.js'
 import './transfer.css'
 
-// 送金画面（相手のユーザーIDと金額を入力 → 確認画面へ）
+// 送金画面（相手のユーザーIDか電話番号と、金額を入力 → 確認画面へ）
 export default function TransferPage() {
   const navigate = useNavigate()
   // 確認画面から「戻る」で来たときは、入力していた値を復元する
@@ -63,7 +63,7 @@ export default function TransferPage() {
       <p className="muted">現在の残高：{balance === null ? (error ? '—' : <Skeleton width="5em" />) : formatYen(balance)}</p>
 
       <form className="transfer-form" onSubmit={handleSubmit}>
-        <RecipientField label="送金先のユーザーID" value={userCode} onChange={setUserCode} />
+        <RecipientField label="送金先のユーザーIDまたは電話番号" value={userCode} onChange={setUserCode} />
 
         <label className="transfer-field">
           金額（円）

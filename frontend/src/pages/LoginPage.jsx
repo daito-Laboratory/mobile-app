@@ -6,7 +6,7 @@ import { nextPath } from '../utils/redirect.js'
 import './UserSettings.css'
 
 // ログイン画面
-// ユーザーIDとパスワードが合っていなければ入れない（照合はバックエンド）。
+// ユーザーIDか電話番号と、パスワードが合っていなければ入れない（照合はバックエンド）。
 // 請求リンクから来たときは、ログインのあとに請求の画面へ戻す。
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -19,7 +19,7 @@ export default function LoginPage() {
   const [error, setError] = useState('')
 
   const errors = {
-    userCode: userCode === '' ? 'ユーザーIDを入力してください' : '',
+    userCode: userCode === '' ? 'ユーザーIDか電話番号を入力してください' : '',
     password: password === '' ? 'パスワードを入力してください' : '',
   }
   const hasError = Object.values(errors).some(Boolean)
@@ -34,7 +34,7 @@ export default function LoginPage() {
       await login(userCode, password)
       navigate(next ?? '/', { replace: true })
     } catch (err) {
-      setError(err.message) // 例：ユーザーIDまたはパスワードが違います
+      setError(err.message) // 例：ユーザーID（電話番号）またはパスワードが違います
       setPassword('') // やり直しやすいようにパスワードだけ消す。入力欄のエラーは出さない（サーバーのエラーだけを見せる）
       setSubmitted(false)
     } finally {
@@ -46,12 +46,12 @@ export default function LoginPage() {
     <section className="page auth-page">
       <h1 className="auth-title">送金アプリ</h1>
       <p className="auth-lead">
-        {next ? 'ログインすると、届いた請求の画面に進みます' : 'ユーザーIDとパスワードでログイン'}
+        {next ? 'ログインすると、届いた請求の画面に進みます' : 'ユーザーIDか電話番号と、パスワードでログイン'}
       </p>
 
       <form className="user-form" onSubmit={handleSubmit} noValidate>
         <UserField
-          label="ユーザーID"
+          label="ユーザーIDまたは電話番号"
           type="text"
           autoComplete="username"
           autoCapitalize="none"

@@ -35,10 +35,10 @@ class AuthControllerTest {
 
     @Test
     void 新規登録するとIDを返し_ログイン済みになる() throws Exception {
-        when(authService.signup("たろう", "password123")).thenReturn(new UserProfile(7L, "k9bwjr4y", "たろう"));
+        when(authService.signup("たろう", "09012345678", "password123")).thenReturn(new UserProfile(7L, "k9bwjr4y", "たろう"));
 
         mockMvc.perform(post("/api/auth/signup").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"displayName\":\"たろう\",\"password\":\"password123\"}"))
+                .content("{\"displayName\":\"たろう\",\"phoneNumber\":\"09012345678\",\"password\":\"password123\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.userCode").value("k9bwjr4y"))
                 .andExpect(jsonPath("$.displayName").value("たろう"))
@@ -50,14 +50,19 @@ class AuthControllerTest {
     @Test
     void 新規登録の入力が不正なら400とメッセージ() throws Exception {
         mockMvc.perform(post("/api/auth/signup").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"displayName\":\"たろう\",\"password\":\"short\"}"))
+                .content("{\"displayName\":\"たろう\",\"phoneNumber\":\"09012345678\",\"password\":\"short\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("パスワードは8文字以上64文字以内にしてください"));
 
         mockMvc.perform(post("/api/auth/signup").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"password\":\"password123\"}"))
+                .content("{\"phoneNumber\":\"09012345678\",\"password\":\"password123\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("表示名を入力してください"));
+
+        mockMvc.perform(post("/api/auth/signup").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"displayName\":\"たろう\",\"password\":\"password123\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("電話番号を入力してください"));
 
         verifyNoInteractions(authService);
     }
@@ -81,7 +86,7 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"userCode\":\"alice\",\"password\":\"wrong\"}"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(status().reason("ユーザーIDまたはパスワードが違います")) // 実際の HTTP では JSON の message になる
+                .andExpect(status().reason("ユーザーID（電話番号）またはパスワードが違います")) // 実際の HTTP では JSON の message になる
                 .andExpect(request().sessionAttributeDoesNotExist(CurrentUser.SESSION_KEY));
     }
 
@@ -111,12 +116,13 @@ class AuthControllerTest {
 
     @Test
     void ログイン中のユーザー情報を返す() throws Exception {
-        when(authService.me(1L)).thenReturn(new UserProfile(1L, "alice", "Alice"));
+        when(authService.me(1L)).thenReturn(new MyProfile(1L, "alice", "Alice", "09000000001"));
 
         mockMvc.perform(get("/api/users/me").sessionAttr(CurrentUser.SESSION_KEY, 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.userCode").value("alice"))
                 .andExpect(jsonPath("$.displayName").value("Alice"))
+                .andExpect(jsonPath("$.phoneNumber").value("09000000001")) // 本人にだけ返す
                 .andExpect(jsonPath("$.id").doesNotExist());
     }
 
@@ -133,13 +139,31 @@ class AuthControllerTest {
 
     @Test
     void 表示名を変更できる() throws Exception {
-        when(authService.updateDisplayName(1L, "ありす")).thenReturn(new UserProfile(1L, "alice", "ありす"));
+        when(authService.updateDisplayName(1L, "ありす")).thenReturn(new MyProfile(1L, "alice", "ありす", null));
 
         mockMvc.perform(put("/api/users/me").sessionAttr(CurrentUser.SESSION_KEY, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"displayName\":\"ありす\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.displayName").value("ありす"));
+    }
+
+    @Test
+    void 電話番号を登録できる_ほかの人が使っていれば409() throws Exception {
+        when(authService.updatePhoneNumber(1L, "09012345678"))
+                .thenReturn(new MyProfile(1L, "alice", "Alice", "09012345678"));
+        mockMvc.perform(put("/api/users/me/phone").sessionAttr(CurrentUser.SESSION_KEY, 1L)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"phoneNumber\":\"09012345678\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phoneNumber").value("09012345678"));
+
+        when(authService.updatePhoneNumber(1L, "09000000002"))
+                .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, AuthService.PHONE_TAKEN));
+        mockMvc.perform(put("/api/users/me/phone").sessionAttr(CurrentUser.SESSION_KEY, 1L)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"phoneNumber\":\"09000000002\"}"))
+                .andExpect(status().isConflict());
     }
 
     @Test

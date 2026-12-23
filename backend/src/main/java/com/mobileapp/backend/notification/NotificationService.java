@@ -37,6 +37,15 @@ public class NotificationService {
         notificationRepository.insertPaymentRequested(payerId, paymentRequestId);
     }
 
+    /**
+     * グループに追加された人へお知らせを作る（グループ機能から呼ぶ）。
+     * メンバーの追加と同じトランザクションの中で呼ぶ。
+     */
+    @Transactional
+    public void notifyGroupAdded(long memberId, long groupId, long addedBy) {
+        notificationRepository.insertGroupAdded(memberId, groupId, addedBy);
+    }
+
     /** 請求を支払ったとき、その請求のお知らせを既読にする（請求機能から呼ぶ）。 */
     @Transactional
     public void markPaymentRequestRead(long payerId, long paymentRequestId) {

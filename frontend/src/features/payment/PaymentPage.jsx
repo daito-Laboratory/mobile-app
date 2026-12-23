@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatYen } from '../../utils/format.js'
 import { MAX_TRANSFER_AMOUNT } from '../transfer/transferApi.js'
+import { lookupUser } from '../../api/authApi.js'
 import RecipientField from '../transfer/RecipientField.jsx'
 import { createRequest } from './paymentApi.js'
 import PageHeader from '../../components/PageHeader.jsx'
@@ -20,23 +21,30 @@ export default function PaymentPage() {
     const payerUserCode = userCode.trim()
     const amount = Number(form.get('amount'))
     if (!payerUserCode) {
-      setError('相手のユーザーIDを入力してください')
+      setError('相手のユーザーIDか電話番号を入力してください')
       return
     }
-
-    // 通信エラー後に同じ内容で再試行するときは、重複防止用のIDを維持する。
-    if (request?.payerUserCode !== payerUserCode || request.amount !== amount) {
-      setRequest({ payerUserCode, amount, requestId: crypto.randomUUID() })
-    }
     setError('')
-    setStep('confirm')
+    // ユーザーIDか電話番号から相手を探し、確認画面では名前を出す（電話番号は画面に残さない）
+    setBusy(true)
+    lookupUser(payerUserCode)
+      .then((payer) => {
+        // 通信エラー後に同じ内容で再試行するときは、重複防止用のIDを維持する。
+        if (request?.payerUserCode !== payer.userCode || request.amount !== amount) {
+          setRequest({ payerUserCode: payer.userCode, payerName: payer.displayName, amount, requestId: crypto.randomUUID() })
+        }
+        setStep('confirm')
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setBusy(false))
   }
 
   async function notify() {
     setBusy(true)
     setError('')
     try {
-      await createRequest(request)
+      const { payerUserCode, amount, requestId } = request
+      await createRequest({ payerUserCode, amount, requestId })
       setStep('sent')
     } catch (e) {
       setError(e.message)
@@ -51,18 +59,18 @@ export default function PaymentPage() {
       {step === 'input' ? (
         <form onSubmit={review}>
           <h2>IDと金額を入力</h2>
-          <RecipientField label="相手のユーザーID" value={userCode} onChange={setUserCode} />
+          <RecipientField label="相手のユーザーIDまたは電話番号" value={userCode} onChange={setUserCode} />
           <label className="field">請求金額（円）
             <input name="amount" type="number" inputMode="numeric" required
               min="1" max={MAX_TRANSFER_AMOUNT} defaultValue={request?.amount} />
           </label>
           <p className="muted">{formatYen(1)}〜{formatYen(MAX_TRANSFER_AMOUNT)}</p>
-          <button className="button">次へ</button>
+          <button className="button" disabled={busy}>次へ</button>
         </form>
       ) : (
         <article>
           <h2 role="status">{step === 'sent' ? '相手に請求しました' : '② 相手に請求する'}</h2>
-          <span>請求先：{request.payerUserCode} さん</span>
+          <span>請求先：{request.payerName} さん</span>
           <strong>{formatYen(request.amount)}</strong>
           {step === 'sent' ? (
             <Link className="button" to="/">ホームに戻る</Link>
