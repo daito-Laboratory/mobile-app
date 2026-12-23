@@ -13,11 +13,14 @@ public class PaymentRepository {
         this.jdbc = jdbc;
     }
 
-    public void create(long requester, long payer, PaymentRequest request) {
-        jdbc.update("""
+    /** 請求を保存して id を返す。同じ requestId の再送なら保存せず、空を返す。 */
+    public Optional<Long> create(long requester, long payer, PaymentRequest request) {
+        return jdbc.query("""
                 INSERT INTO payment_requests (requester_id, payer_id, amount, request_id)
                 VALUES (?, ?, ?, ?) ON CONFLICT (requester_id, request_id) DO NOTHING
-                """, requester, payer, request.amount().longValueExact(), request.requestId());
+                RETURNING id
+                """, (rs, i) -> rs.getLong("id"), requester, payer, request.amount().longValueExact(),
+                request.requestId()).stream().findFirst();
     }
 
     public List<PaymentResponse> pending(long payer) {

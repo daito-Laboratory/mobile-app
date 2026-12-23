@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatYen } from '../../utils/format.js'
 import { MAX_TRANSFER_AMOUNT } from '../transfer/transferApi.js'
+import RecipientField from '../transfer/RecipientField.jsx'
 import { createRequest } from './paymentApi.js'
 import PageHeader from '../../components/PageHeader.jsx'
 import './payment.css'
 
 export default function PaymentPage() {
   const [request, setRequest] = useState(null)
+  const [userCode, setUserCode] = useState('')
   const [step, setStep] = useState('input')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -15,7 +17,7 @@ export default function PaymentPage() {
   function review(event) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    const payerUserCode = form.get('code').trim()
+    const payerUserCode = userCode.trim()
     const amount = Number(form.get('amount'))
     if (!payerUserCode) {
       setError('相手のユーザーIDを入力してください')
@@ -49,10 +51,7 @@ export default function PaymentPage() {
       {step === 'input' ? (
         <form onSubmit={review}>
           <h2>IDと金額を入力</h2>
-          <label className="field">相手のユーザーID
-            <input name="code" required autoCapitalize="none" autoComplete="off"
-              placeholder="例：bob" defaultValue={request?.payerUserCode} />
-          </label>
+          <RecipientField label="相手のユーザーID" value={userCode} onChange={setUserCode} />
           <label className="field">請求金額（円）
             <input name="amount" type="number" inputMode="numeric" required
               min="1" max={MAX_TRANSFER_AMOUNT} defaultValue={request?.amount} />
