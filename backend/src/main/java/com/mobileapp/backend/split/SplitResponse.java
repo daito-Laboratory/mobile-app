@@ -13,7 +13,14 @@ public final class SplitResponse {
 
     public record Created(long id) {}
 
-    public record Expense(long id, String purpose, long amount, Person payer, List<Person> participants) {}
+    /** game は勝負の結果（勝負していなければ null）。勝負したあとの participants は、おごる人だけになる */
+    public record Expense(long id, String purpose, long amount, Person payer, List<Person> participants, Game game) {}
+
+    /** 勝負の結果。players は並び順（馬の番号・ルーレットのマスの順）、loser がおごる人 */
+    public record Game(SplitGameKind kind, List<Player> players, Person loser) {}
+
+    /** place は順位（1が1位。いちばん大きい人がおごる） */
+    public record Player(Person person, int place) {}
 
     /** 1人分の結果。balance がプラスなら受け取る、マイナスなら払う */
     public record Share(Person person, long paid, long owed, long balance) {}

@@ -5,6 +5,7 @@ import { Skeleton, SkeletonList } from '../../components/Loading.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { formatYen } from '../../utils/format.js'
 import { addExpense, confirmSplit, deleteExpense, fetchSplit, MAX_EXPENSE_AMOUNT, updateExpense } from './splitApi.js'
+import SplitGame from './game/SplitGame.jsx'
 import './split.css'
 
 const nameOf = (person) => person.displayName
@@ -144,6 +145,7 @@ export default function SplitPage() {
   const [busy, setBusy] = useState(false)
   const [pending, setPending] = useState('') // 押したボタン（save・confirm・delete-<支払いの番号>）。文字を「〜中…」に変える
   const [error, setError] = useState('')
+  const [playing, setPlaying] = useState(null) // 勝負の画面を開いている支払い（なければ null）
   const formRef = useRef(null)
 
   const load = useCallback(() => fetchSplit(id).then(setSplit), [id])
@@ -181,6 +183,16 @@ export default function SplitPage() {
     setError('')
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
+
+  // 勝負の画面を閉じたら、結果が入った精算を読み直す
+  function closeGame() {
+    setPlaying(null)
+    load().catch((e) => setError(e.message))
+  }
+
+  // 勝負できる支払い：まだ勝負していなくて、割る人が2人以上いて、自分も入っている
+  const canPlay = (expense) =>
+    !split.confirmed && !expense.game && expense.participants.length > 1 && expense.participants.some((p) => p.self)
 
   function handleConfirm() {
     const lines = split.settlements.map((s) => `${nameOf(s.from)} → ${nameOf(s.to)} ${formatYen(s.amount)}`)
@@ -265,16 +277,32 @@ export default function SplitPage() {
                 <span className="split-expenses__amount">{formatYen(e.amount)}</span>
               </div>
               <p className="split-expenses__payer">{nameOf(e.payer)}が立て替え</p>
-              <ul className="split-expenses__people" aria-label="割る人">
-                {e.participants.map((p) => (
-                  <li key={p.userCode}>{nameOf(p)}</li>
-                ))}
-              </ul>
-              {!split.confirmed && (
-                <div className="split-expenses__actions">
+              {e.game ? (
+                <p className="split-expenses__decided">勝負で決定：{nameOf(e.game.loser)}のおごり</p>
+              ) : (
+                <ul className="split-expenses__people" aria-label="割る人">
+                  {e.participants.map((p) => (
+                    <li key={p.userCode}>{nameOf(p)}</li>
+                  ))}
+                </ul>
+              )}
+              <div className="split-expenses__actions">
+                {(canPlay(e) || e.game) && (
+                  <button
+                    type="button"
+                    className="split-expenses__button is-game"
+                    disabled={busy || editing?.id === e.id}
+                    onClick={() => setPlaying(e)}
+                  >
+                    {e.game ? '勝負を見る' : '勝負する'}
+                  </button>
+                )}
+                {!split.confirmed && !e.game && (
                   <button type="button" className="split-expenses__button" disabled={busy} onClick={() => startEdit(e)}>
                     編集
                   </button>
+                )}
+                {!split.confirmed && (
                   <button
                     type="button"
                     className="split-expenses__button is-danger"
@@ -283,8 +311,8 @@ export default function SplitPage() {
                   >
                     {pending === `delete-${e.id}` ? '消去中…' : '消す'}
                   </button>
-                </div>
-              )}
+                )}
+              </div>
             </li>
           ))}
         </ul>
@@ -344,6 +372,8 @@ export default function SplitPage() {
           {pending === 'confirm' ? '請求中…' : '確定して請求する'}
         </button>
       )}
+
+      {playing && <SplitGame splitId={id} expense={playing} onClose={closeGame} />}
     </section>
   )
 }

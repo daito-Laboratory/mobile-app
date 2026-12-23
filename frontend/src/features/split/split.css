@@ -249,6 +249,31 @@
   cursor: pointer;
 }
 
+/* 勝負する（おごる人を決める）。編集・消すと離して、左に置く */
+.split-expenses__button.is-game {
+  margin-right: auto;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 700;
+}
+
+.split-expenses__button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.split-expenses__decided {
+  width: fit-content;
+  margin: 8px 0 0;
+  padding: 2px 10px;
+  border-radius: var(--radius-control);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
 .split-expenses__button.is-danger {
   color: var(--color-danger);
 }
