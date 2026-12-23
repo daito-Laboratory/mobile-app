@@ -7,7 +7,6 @@ import { amountError } from './amountError.js'
 export default function LimitForm({ monthlyLimit, onSaved }) {
   const [value, setValue] = useState(monthlyLimit === null ? '' : String(monthlyLimit))
   const [error, setError] = useState('')
-  const [saved, setSaved] = useState(false)
   const [sending, setSending] = useState(false)
   const inputError = amountError(value)
 
@@ -18,7 +17,6 @@ export default function LimitForm({ monthlyLimit, onSaved }) {
     setError('')
     try {
       onSaved(await updateBudgetLimit(Number(value)))
-      setSaved(true)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -29,28 +27,22 @@ export default function LimitForm({ monthlyLimit, onSaved }) {
   return (
     <form className="budget-form" onSubmit={handleSubmit}>
       <label className="field">
-        1か月の上限（円）
-        <input
-          type="number"
-          inputMode="numeric"
-          placeholder="例：30000"
-          value={value}
-          aria-invalid={!!inputError}
-          onChange={(e) => {
-            setValue(e.target.value)
-            setSaved(false)
-          }}
-        />
+        上限（1ヶ月）
+        <span className="budget-form__amount">
+          <input
+            type="number"
+            inputMode="numeric"
+            value={value}
+            aria-invalid={!!inputError}
+            onChange={(e) => setValue(e.target.value)}
+          />
+          円
+        </span>
       </label>
       {inputError && <p className="error">{inputError}</p>}
       {error && <p className="error">{error}</p>}
-      {saved && (
-        <p className="muted" role="status">
-          上限を保存しました
-        </p>
-      )}
       <button className="button" type="submit" disabled={value === '' || !!inputError || sending}>
-        {sending ? '保存中…' : monthlyLimit === null ? '上限を設定する' : '上限を変更する'}
+        {sending ? '保存中…' : monthlyLimit === null ? '設定する' : '変更する'}
       </button>
     </form>
   )

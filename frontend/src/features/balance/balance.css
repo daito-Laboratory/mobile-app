@@ -119,7 +119,9 @@
   font-weight: 600;
 }
 
-.balance-note {
-  font-size: 0.8rem;
+/* 「利用可能な残高」と、右の「？」 */
+.balance-card__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-

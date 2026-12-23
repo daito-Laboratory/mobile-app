@@ -1,17 +1,10 @@
 package com.mobileapp.backend.budget;
 
-import java.util.List;
-
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mobileapp.backend.common.CurrentUser;
@@ -47,25 +40,5 @@ public class BudgetController {
     @PutMapping
     public BudgetResponse update(@Valid @RequestBody UpdateBudgetRequest request) {
         return budgetService.updateMonthlyLimit(currentUser.id(), request.monthlyLimit());
-    }
-
-    /** 今月記録した支出の一覧を返す。 */
-    @GetMapping("/expenses")
-    public List<Expense> expenses() {
-        return budgetService.getExpenses(currentUser.id());
-    }
-
-    /** 支出（買い物・その他）を記録する。 */
-    @PostMapping("/expenses")
-    @ResponseStatus(HttpStatus.CREATED)
-    public Expense addExpense(@Valid @RequestBody ExpenseRequest request) {
-        return budgetService.addExpense(currentUser.id(), request.category(), request.amount(), request.spentOn());
-    }
-
-    /** 記録した支出を消す。 */
-    @DeleteMapping("/expenses/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteExpense(@PathVariable long id) {
-        budgetService.deleteExpense(currentUser.id(), id);
     }
 }

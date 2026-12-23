@@ -1,6 +1,6 @@
 // 担当: 山崎（使いすぎ機能） 仕様: docs/budget.md
-import { formatYen } from '../../utils/format.js'
 import { MAX_AMOUNT } from './budgetApi.js'
+import { formatYen } from '../../utils/format.js'
 
 /** 金額の入力欄のエラー文。正しいときと未入力のときは空文字 */
 export function amountError(text) {

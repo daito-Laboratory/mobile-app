@@ -16,21 +16,16 @@
   overflow-wrap: anywhere;
 }
 
-.payment-link h2,
-.payment-link p {
+.payment-link > h2,
+.payment-link > p {
   margin: 0;
   font-size: 1rem;
 }
 
 .payment-link-heading {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
   align-items: center;
-  gap: 12px;
-}
-
-.payment-link-heading .help-description {
-  grid-column: 1 / -1;
+  gap: 4px;
 }
 
 .payment-link-amount {
