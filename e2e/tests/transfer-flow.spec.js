@@ -33,7 +33,8 @@ test('請求一覧で請求を選ぶと、金額は決まったまま確認画�
   await page.getByRole('button', { name: '送金する' }).click()
 
   await expect(page.getByRole('heading', { name: '送金完了' })).toBeVisible()
-  await expect(page.getByText('E2E請求者 さんに 800円 を送金しました')).toBeVisible()
+  await expect(page.getByRole('status')).toContainText('800円')
+  await expect(page.getByRole('status')).toContainText('E2E請求者 さんに送金しました')
   await expect(page.getByText('1,200円', { exact: true })).toBeVisible() // 送金後の残高
 
   // 払った請求は、もう出てこない

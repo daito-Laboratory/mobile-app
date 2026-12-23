@@ -51,7 +51,8 @@ test('IDの候補から請求し、相手がお知らせから開いて払う', 
   // 選ぶと金額は決まったまま確認画面へ。送金すると、残高が減り、件数が消える
   await focused.click()
   await payerPage.getByRole('button', { name: '送金する' }).click()
-  await expect(payerPage.getByText('請求する人 さんに 500円 を送金しました')).toBeVisible()
+  await expect(payerPage.getByRole('status')).toContainText('500円')
+  await expect(payerPage.getByRole('status')).toContainText('請求する人 さんに送金しました')
   await expect(payerPage.locator('div').filter({ hasText: /^送金後の残高/ }).locator('dd')).toHaveText('500円')
   await expect(tab(payerPage, '送金')).toBeVisible() // 件数がなくなり、名前が「送金」だけに戻る
   await expect(payerPage.locator('.tab-bar .count-badge')).toHaveCount(0)
@@ -90,7 +91,8 @@ test('お知らせを開かずに請求を払っても、送金タブとベル�
   await page.getByRole('button', { name: '請求一覧（1 件）' }).click()
   await page.getByRole('button', { name: /請求する人/ }).click()
   await page.getByRole('button', { name: '送金する' }).click()
-  await expect(page.getByText('請求する人 さんに 300円 を送金しました')).toBeVisible()
+  await expect(page.getByRole('status')).toContainText('300円')
+  await expect(page.getByRole('status')).toContainText('請求する人 さんに送金しました')
   await tab(page, 'ホーム').click()
   await expect(page.getByRole('link', { name: 'お知らせ', exact: true })).toBeVisible()
   await expect(page.locator('.count-badge')).toHaveCount(0)
