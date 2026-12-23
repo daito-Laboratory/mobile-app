@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { createUser, login, shot } from '../helpers.js'
 
-test('グループに追加されるとお知らせが届き、押すとそのグループが開く', async ({ page, request }) => {
+test('グループに追加されるとお知らせが届き、押すとそのグループが開いて既読になる', async ({ page, request }) => {
   const friend = await createUser(request, { displayName: '友人' })
   const member = await createUser(request, { displayName: '参加者' })
   // 最後に作った人（幹事）でログインした状態になる
@@ -54,4 +54,8 @@ test('グループに追加されるとお知らせが届き、押すとその�
   await page.goto('/notifications')
   await expect(page.getByText('幹事 さんがグループ「旅行メンバー」に追加しました')).toBeVisible()
   await expect(notice).toHaveCount(0)
+
+  // 一覧を開いただけでは、押していない「ランチ会」は未読のまま残る（押した「旅行メンバー」だけ既読）
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: 'お知らせ（未読 1 件）' })).toBeVisible()
 })

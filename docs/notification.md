@@ -18,7 +18,7 @@
 | N-1 | 送金を受け取ると、受け取った人宛てのお知らせが1件できる | 送った人には出さない。自分の請求が支払われたときも、この1件にまとめる（「〇〇 さんから請求分の 1,000円 を受け取りました」） |
 | N-2 | ホーム右上のベルに未読の件数を出す | すべてのお知らせの合計。0件なら出さない。10件以上は「9+」。ホームに戻ったときと、表示中は30秒ごとに取り直す |
 | N-3 | ベルを押すとお知らせ一覧（`/notifications`）を開く | 新しい順、最大50件。「〇〇 さんから 1,000円 を受け取りました」と日時 |
-| N-4 | 一覧を開くと、自分宛ての未読をすべて既読にする | 開く前に未読だったものは、その画面では「新着」として目立たせる |
+| N-4 | お知らせは、中身まで見たら既読にする。押すと先へ進むもの（未払いの請求、参加中のグループ）は、押したときに既読にする。押しても進まないもの（送金の受け取り、支払い済みの請求、退会したグループ）は、一覧を開いたときに既読にする | 一覧を開いただけでは、先へ進めるお知らせはベルの件数に残る。開く前に未読だったものは、その画面では「新着」として目立たせる |
 | N-5 | 1対1の請求が届くと、請求された人宛てのお知らせが1件できる | 「〇〇 さんから 500円 の請求」。押すと送金画面（`/transfer`）の「請求一覧」へ進み、その請求を目立たせる。支払ったあとは「支払い済み」と出し、押せない |
 | N-6 | 請求を承認して支払うと、その請求のお知らせも既読になる | ベルを開かずに承認しても、件数が残らない |
 | N-7 | グループに追加されると、追加された人宛てのお知らせが1件できる | 「〇〇 さんがグループ「旅行」に追加しました」。グループの作成時と、あとからの追加の両方。追加した本人には出さない。押すとグループ画面（`/payment/groups`）のそのグループへ進む。退会したあとは押せない |
@@ -49,7 +49,8 @@
 | --- | --- | --- | --- |
 | GET | `/api/notifications` | `NotificationsPage.jsx` → `fetchNotifications()` | `NotificationController.list()` → `NotificationService.getNotifications()` |
 | GET | `/api/notifications/unread-count` | `NotificationBell.jsx` → `fetchUnreadCount()` | `NotificationController.unreadCount()` → `NotificationService.countUnread()` |
-| POST | `/api/notifications/read-all` | `NotificationsPage.jsx` → `markAllNotificationsRead()` | `NotificationController.readAll()` → `NotificationService.markAllRead()` |
+| POST | `/api/notifications/read-without-link` | `NotificationsPage.jsx` → `markNotificationsWithoutLinkRead()` | `NotificationController.readWithoutLink()` → `NotificationService.markReadWithoutLink()` |
+| POST | `/api/notifications/{id}/read` | `NotificationsPage.jsx` → `markNotificationRead(id)` | `NotificationController.read()` → `NotificationService.markRead()` |
 
 ### GET /api/notifications — お知らせ一覧（新しい順、最大50件）
 
@@ -80,9 +81,19 @@
 { "count": 1 }
 ```
 
-### POST /api/notifications/read-all — すべて既読にする
+### POST /api/notifications/read-without-link — 押しても進まないお知らせを既読にする
 
-本文なし。`204 No Content`。未読がなくても 204。
+一覧を開いたときに呼ぶ。自分宛ての未読のうち、未払いの請求（`PAYMENT_REQUESTED` で、請求がまだ払われていない）と、参加中のグループ（`GROUP_ADDED` で、今もそのグループにいる）以外を既読にする。
+
+本文なし。`204 No Content`。既読にするものがなくても 204。
+
+### POST /api/notifications/{id}/read — お知らせを1件既読にする
+
+押して先へ進むときに呼ぶ。本文なし。`204 No Content`。既読のものでも 204（既読にした日時は変えない）。
+
+| エラー | ステータス | メッセージ |
+| --- | --- | --- |
+| そのお知らせがない、または自分宛てでない | 404 | `お知らせが見つかりません` |
 
 ## 5. アーキテクチャ
 

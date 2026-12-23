@@ -49,7 +49,7 @@ export default function SplitListPage() {
 
       <form className="split-card split-create" onSubmit={handleCreate}>
         <label className="field">
-          割り勘の名前
+          イベント名
           <input
             maxLength={20}
             required
@@ -61,7 +61,7 @@ export default function SplitListPage() {
           />
         </label>
         <button className="button" disabled={busy}>
-          {busy ? '作成中…' : '割り勘を作る'}
+          {busy ? '追加中…' : 'イベント追加'}
         </button>
       </form>
 

@@ -40,7 +40,7 @@ test('IDの候補から請求し、相手がお知らせから開いて払う', 
   await expect(badgedTab.locator('.count-badge')).toHaveText('1')
   await shot(payerPage, 'payment-request-home', '請求が届いたホーム（ベルと送金タブに件数）')
 
-  // ベルを開いて読むと、ベルの件数は消えるが、送金タブの件数は払うまで残る（下で確かめる）
+  // お知らせを押して先を見ると、ベルの件数は消えるが、送金タブの件数は払うまで残る（下で確かめる）
   // お知らせを押すと、送金画面の「請求一覧」へ進み、その請求が目立つ
   await payerPage.getByRole('link', { name: 'お知らせ（未読 1 件）' }).click()
   const notice = payerPage.getByRole('link', { name: '請求する人 さんから 500円 の請求' })

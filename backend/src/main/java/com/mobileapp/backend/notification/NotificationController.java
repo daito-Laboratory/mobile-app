@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -35,10 +36,17 @@ public class NotificationController {
         return new UnreadCountResponse(notificationService.countUnread(currentUser.id()));
     }
 
-    /** 自分宛ての未読をすべて既読にする。 */
-    @PostMapping("/read-all")
-    public ResponseEntity<Void> readAll() {
-        notificationService.markAllRead(currentUser.id());
+    /** 押しても先へ進めないお知らせを既読にする（一覧を開いたとき）。 */
+    @PostMapping("/read-without-link")
+    public ResponseEntity<Void> readWithoutLink() {
+        notificationService.markReadWithoutLink(currentUser.id());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** お知らせを1件既読にする（押して先へ進むとき）。 */
+    @PostMapping("/{id}/read")
+    public ResponseEntity<Void> read(@PathVariable long id) {
+        notificationService.markRead(currentUser.id(), id);
         return ResponseEntity.noContent().build();
     }
 }
