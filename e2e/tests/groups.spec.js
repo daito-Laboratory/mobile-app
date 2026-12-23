@@ -7,7 +7,8 @@ test('グループを作成し、招待権限を付与・解除して退会す�
   const guest = await createUser(request, { displayName: '友人' })
   const second = await createUser(request, { displayName: '同級生' })
   await login(page, owner.userCode, owner.password)
-  page.on('dialog', dialog => dialog.accept())
+  const messages = []
+  page.on('dialog', dialog => { messages.push(dialog.message()); return dialog.accept() })
   await expect(page.getByRole('link', { name: '取引履歴を見る' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'グループ' })).toHaveCount(0)
   await tab(page, '請求').click()
@@ -45,6 +46,9 @@ test('グループを作成し、招待権限を付与・解除して退会す�
   await page.getByRole('button', { name: 'グループを作成', exact: true }).click()
   await expect(page.getByText('旅行メンバー（3人）')).toBeVisible()
   await page.getByText('メンバー・招待').click()
+  // 追加する前の確認に、名前とIDが出る
+  expect(messages[0]).toContain(`参加者（@${member.userCode}）`)
+  expect(messages[0]).toContain(`同級生（@${second.userCode}）`)
   await expect(page.getByText('同級生', { exact: true })).toBeVisible()
   const permission = page.getByRole('checkbox', { name: `@${member.userCode} の招待権限` })
   await expect(permission).not.toBeChecked()

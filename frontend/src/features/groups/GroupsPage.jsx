@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { lookupUser } from '../../api/authApi.js'
 import Avatar from '../../components/Avatar.jsx'
 import { SkeletonList } from '../../components/Loading.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
@@ -10,6 +11,7 @@ function MemberForm({ group, busy, run }) {
   const [codes, setCodes] = useState([''])
   const [duplicate, setDuplicate] = useState(false)
   const [sending, setSending] = useState(false)
+  const [lookupError, setLookupError] = useState('')
 
   async function submit(event) {
     event.preventDefault()
@@ -19,7 +21,19 @@ function MemberForm({ group, busy, run }) {
       return
     }
     const name = group?.name ?? new FormData(form).get('name').trim()
-    const people = codes.map(code => '@' + code).join('、')
+    // 人違いに気づけるように、確認には名前も出す
+    let people
+    setLookupError('')
+    setSending(true)
+    try {
+      const users = await Promise.all(codes.map(lookupUser))
+      people = users.map((user) => `${user.displayName}（@${user.userCode}）`).join('\n')
+    } catch (e) {
+      setLookupError(e.message)
+      return
+    } finally {
+      setSending(false)
+    }
     if (!window.confirm(`「${name}」に${codes.length}人を追加しますか？\n${people}\n相手の承認なしですぐに参加します。`)) return
     setSending(true)
     const success = await run(
@@ -56,6 +70,7 @@ function MemberForm({ group, busy, run }) {
           )}
         </div>
       ))}
+      {lookupError && <p role="alert" className="error">{lookupError}</p>}
       {duplicate && <p role="alert" className="error">同じユーザーIDが複数入力されています。</p>}
       {!group && (
         <button type="button" className="button button-outline" disabled={busy}

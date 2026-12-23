@@ -50,6 +50,15 @@
   font-weight: 600;
 }
 
+.summary-person {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .summary-amount {
   font-size: 1.4rem;
 }
@@ -164,19 +173,11 @@ button.person:hover {
   background: var(--color-primary-soft);
 }
 
-.person__avatar {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  font-weight: 700;
+.person .user-label {
+  flex: 1;
 }
 
-.person.is-selected .person__avatar {
+.person.is-selected .avatar {
   background: var(--color-primary);
   color: #fff;
 }
@@ -193,16 +194,6 @@ button.person:hover {
 
 .person__amount {
   font-weight: 700;
-}
-
-/* 検索の結果で、名前の下に出すユーザーID */
-.person__code {
-  display: block;
-  overflow: hidden;
-  color: var(--color-muted);
-  font-size: 0.75rem;
-  font-weight: 400;
-  text-overflow: ellipsis;
 }
 
 /* 検索の結果。多いときは、ここだけスクロールして、取引した相手の枠を押しつぶさない */

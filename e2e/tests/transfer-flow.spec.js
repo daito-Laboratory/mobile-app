@@ -19,10 +19,10 @@ test('請求一覧で請求を選ぶと、金額は決まったまま確認画�
   await tab(page, '送金（届いた請求 1 件）').click() // 送金タブに請求の件数が出ている
 
   // 下の「請求一覧」に件数が出ている。押すと届いた請求の一覧になる
-  await shot(page, '59-transfer-select', '送金：送金先を選ぶ（検索・取引した相手・請求一覧）')
+  await shot(page, '59-transfer-select', '送金：送金先を選ぶ（検索・取引した相手・請求一覧）', { style: '.user-label__code { visibility: hidden; }' })
   await page.getByRole('button', { name: '請求一覧（1 件）' }).click()
   await expect(page.getByRole('heading', { name: '請求一覧' })).toBeVisible()
-  await shot(page, '60-transfer-requests', '送金：請求一覧')
+  await shot(page, '60-transfer-requests', '送金：請求一覧', { style: '.user-label__code { visibility: hidden; }' })
   await page.getByRole('button', { name: /E2E請求者/ }).click()
 
   // 金額を入れる画面は出さず、確認画面へ
@@ -61,7 +61,7 @@ test('取引した相手を選ぶと、金額を入れてから確認画面に�
 
   const partners = page.getByRole('region', { name: '取引した相手' })
   await expect(partners.getByRole('button', { name: 'E2E取引相手' })).toBeVisible()
-  await shot(page, '61-transfer-partners', '送金：取引した相手')
+  await shot(page, '61-transfer-partners', '送金：取引した相手', { style: '.user-label__code { visibility: hidden; }' })
   await page.getByRole('button', { name: 'E2E取引相手' }).click()
 
   // 金額を入れる。「‹」で送金先の選択に戻れる
@@ -105,10 +105,10 @@ test('取引した相手が増えても、一覧の枠の中だけがスクロ�
   // 画面全体はスクロールせず、上の検索と下の「請求一覧」が見えている
   await expect(page.getByLabel('ユーザーIDまたは電話番号')).toBeInViewport()
   await expect(page.getByRole('button', { name: '請求一覧', exact: true })).toBeInViewport()
-  await shot(page, '62-transfer-partners-many', '送金：取引した相手が多いときは、枠の中でスクロール')
+  await shot(page, '62-transfer-partners-many', '送金：取引した相手が多いときは、枠の中でスクロール', { style: '.user-label__code { visibility: hidden; }' })
 
   // いちばん古い相手（最後）まで枠の中でスクロールして選べる
-  await box.getByRole('button', { name: 'E2E相手1', exact: true }).click()
+  await box.getByRole('button', { name: /E2E相手1 ?@/ }).click()
   await expect(page.getByRole('heading', { name: '金額を入力' })).toBeVisible()
 })
 

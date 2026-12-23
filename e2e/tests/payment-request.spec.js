@@ -20,8 +20,14 @@ test('IDの候補から請求し、相手がお知らせから開いて払う', 
   await expect(code).toHaveValue(payer.userCode)
   await page.getByLabel('請求金額（円）').fill('500')
   await page.getByRole('button', { name: '次へ' }).click()
+  await expect(page.getByRole('heading', { name: '相手に請求する', exact: true })).toBeVisible()
+  await expect(page.getByText('払う人 さんへ')).toBeVisible()
+  await shot(page, 'payment-request-confirm', '請求の確認')
   await page.getByRole('button', { name: '相手に請求する' }).click()
-  await expect(page.getByText('相手に請求しました')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '請求完了' })).toBeVisible()
+  await expect(page.getByRole('status')).toContainText('500円')
+  await expect(page.getByRole('status')).toContainText('払う人 さんに請求しました')
+  await shot(page, 'payment-request-sent', '請求の完了')
 
   // 払う人のホーム：ベルと送金タブに1件
   const context = await browser.newContext({ baseURL })
@@ -46,10 +52,11 @@ test('IDの候補から請求し、相手がお知らせから開いて払う', 
   await expect(focused).toContainText('請求する人')
   await expect(focused).toBeInViewport()
   await expect(badgedTab.locator('.count-badge')).toHaveText('1')
-  await shot(payerPage, 'payment-request-transfer', '送金画面の「請求一覧」')
+  await shot(payerPage, 'payment-request-transfer', '送金画面の「請求一覧」', { style: '.user-label__code { visibility: hidden; }' })
 
   // 選ぶと金額は決まったまま確認画面へ。送金すると、残高が減り、件数が消える
   await focused.click()
+  await shot(payerPage, 'payment-request-pay-confirm', '届いた請求の送金確認')
   await payerPage.getByRole('button', { name: '送金する' }).click()
   await expect(payerPage.getByRole('status')).toContainText('500円')
   await expect(payerPage.getByRole('status')).toContainText('請求する人 さんに送金しました')
@@ -66,7 +73,7 @@ test('IDの候補から請求し、相手がお知らせから開いて払う', 
   await context.close()
 
   // 請求した人のベルに1件出て、支払われたことがわかる（送金の受け取りと二重に出さない）
-  await page.getByRole('link', { name: 'ホームに戻る' }).click()
+  await page.getByRole('link', { name: 'ホームへ戻る' }).click()
   await page.getByRole('link', { name: 'お知らせ（未読 1 件）' }).click()
   await expect(page.getByText('払う人 さんから請求分の 500円 を受け取りました')).toBeVisible()
   await expect(page.locator('.notification-item')).toHaveCount(1)
