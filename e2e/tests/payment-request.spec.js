@@ -52,7 +52,7 @@ test('IDの候補から請求し、相手がお知らせから開いて払う', 
   await focused.click()
   await payerPage.getByRole('button', { name: '送金する' }).click()
   await expect(payerPage.getByText('請求する人 さんに 500円 を送金しました')).toBeVisible()
-  await expect(payerPage.getByText('500円', { exact: true })).toBeVisible() // 送金後の残高
+  await expect(payerPage.locator('div').filter({ hasText: /^送金後の残高/ }).locator('dd')).toHaveText('500円')
   await expect(tab(payerPage, '送金')).toBeVisible() // 件数がなくなり、名前が「送金」だけに戻る
   await expect(payerPage.locator('.tab-bar .count-badge')).toHaveCount(0)
 

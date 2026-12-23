@@ -16,7 +16,7 @@ test('請求が来てる人を選ぶと、金額は決まったまま確認画�
 
   await login(page, payer.userCode, payer.password)
   await expect(page.getByText('E2E払う人 さん')).toBeVisible()
-  await tab(page, '送金').click()
+  await tab(page, '送金（届いた請求 1 件）').click() // 送金タブに請求の件数が出ている
 
   // 請求が届いているので、はじめは「請求が来てる人」が選ばれている
   await expect(page.getByRole('tab', { name: /請求が来てる人/ })).toHaveAttribute('aria-selected', 'true')
