@@ -7,12 +7,9 @@ import PageHeader from '../../components/PageHeader.jsx'
 import UserLabel from '../../components/UserLabel.jsx'
 import { formatYen } from '../../utils/format.js'
 import { fetchBalance } from '../balance/balanceApi.js'
-import { isPhoneNumber } from '../../utils/userValidation.js'
-import { fetchPartners, fetchRecipient, fetchRecipientSuggestions, MAX_TRANSFER_AMOUNT } from './transferApi.js'
+import useRecipientSearch from './useRecipientSearch.js'
+import { fetchPartners, MAX_TRANSFER_AMOUNT } from './transferApi.js'
 import './transfer.css'
-
-// 入力してから検索するまで待つ時間（ミリ秒）。1文字ごとに問い合わせないようにする
-const SEARCH_DELAY = 250
 
 // 相手1人分の行（アイコン・表示名・ユーザーID、右に金額）
 function PersonButton({ person, amount, focused, buttonRef, onClick }) {
@@ -53,8 +50,6 @@ export default function TransferPage() {
   const [loadError, setLoadError] = useState('')
 
   const [query, setQuery] = useState('')
-  // 検索の結果。query は結果がどの入力に対するものか（入力が変わったら古い結果は出さない）
-  const [search, setSearch] = useState({ query: '', results: [], error: '' })
 
   useEffect(() => {
     fetchBalance()
@@ -95,33 +90,8 @@ export default function TransferPage() {
     setAmount('')
   }
 
-  // 入力したら、少し待ってから相手を探す（検索ボタンはない）
-  //   ユーザーID：入力した文字で始まる人（最大10人。自分は出ない）
-  //   電話番号：10〜11桁そろったときだけ、その番号の人（途中の数字では探さない。他人の番号を探れないようにする）
   const trimmed = query.trim()
-  useEffect(() => {
-    if (trimmed === '') return undefined
-    let active = true
-    const timer = setTimeout(async () => {
-      let next = { query: trimmed, results: [], error: '' }
-      try {
-        if (isPhoneNumber(trimmed)) {
-          next.results = [await fetchRecipient(trimmed)]
-        } else {
-          next.results = await fetchRecipientSuggestions(trimmed)
-        }
-      } catch (err) {
-        // いない番号は「見つからない」と同じ表示にする。自分の番号などはそのメッセージを出す
-        if (err.status !== 404) next.error = err.message
-      }
-      if (active) setSearch(next)
-    }, SEARCH_DELAY)
-    return () => {
-      active = false
-      clearTimeout(timer)
-    }
-  }, [trimmed])
-  const searched = trimmed !== '' && search.query === trimmed // 今の入力の結果が出ている
+  const search = useRecipientSearch(trimmed)
 
   // 残高：読み込み中はグレーの枠、取れなかったら「—」（docs/design.md の「読み込み中の表示」）
   const balanceText = balance !== null ? formatYen(balance) : balanceError ? '—' : <Skeleton width="5em" />
@@ -228,7 +198,7 @@ export default function TransferPage() {
         </label>
         {trimmed !== '' && (
           <div className="person-list search-results" role="region" aria-label="検索の結果" aria-live="polite">
-            {!searched ? (
+            {!search ? (
               <p className="muted">検索中…</p>
             ) : search.error ? (
               <p className="error">{search.error}</p>

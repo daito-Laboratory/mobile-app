@@ -2,82 +2,116 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { lookupUser } from '../../api/authApi.js'
 import Avatar from '../../components/Avatar.jsx'
+import UserLabel from '../../components/UserLabel.jsx'
 import { SkeletonList } from '../../components/Loading.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
+import useRecipientSearch from '../transfer/useRecipientSearch.js'
 import { changePermission, createGroup, fetchGroups, inviteMember, leaveGroup } from './groupsApi.js'
+import '../transfer/transfer.css'
 import './groups.css'
 
 function MemberForm({ group, busy, run }) {
-  const [codes, setCodes] = useState([''])
-  const [duplicate, setDuplicate] = useState(false)
+  const [rows, setRows] = useState([{ id: 0, value: '' }])
+  const nextId = useRef(1)
+  const [activeId, setActiveId] = useState(null)
   const [sending, setSending] = useState(false)
   const [lookupError, setLookupError] = useState('')
+  const active = rows.find(row => row.id === activeId)
+  const search = useRecipientSearch(active?.value ?? '')
+  const disabled = busy || sending
+
+  // 途中の欄を消して入力し直せるよう、編集中の欄は空でも残す。
+  function updateRows(items, editingId) {
+    const filled = items.filter(row => row.id === editingId || row.value.trim())
+    if (!filled.length || (!group && filled.at(-1).value.trim())) {
+      const last = items.at(-1)
+      filled.push(last && !last.value.trim() ? last : { id: nextId.current++, value: '' })
+    }
+    setRows(filled)
+  }
+
+  function edit(id, value, person = null) {
+    setLookupError('')
+    setActiveId(person ? null : id)
+    updateRows(rows.map(row => row.id === id ? { id, value, person } : row), id)
+  }
 
   async function submit(event) {
     event.preventDefault()
-    const form = event.currentTarget
-    if (new Set(codes).size !== codes.length) {
-      setDuplicate(true)
+    if (disabled) return
+    const invites = rows.filter(row => row.value.trim())
+    if (!invites.length) {
+      setLookupError('招待する人のユーザーIDまたは電話番号を入力してください')
       return
     }
-    const name = group?.name ?? new FormData(form).get('name').trim()
-    // 人違いに気づけるように、確認には名前も出す
-    let people
+    const name = group?.name ?? new FormData(event.currentTarget).get('name').trim()
+    updateRows(rows)
+    setActiveId(null)
     setLookupError('')
     setSending(true)
     try {
-      const users = await Promise.all(codes.map(lookupUser))
-      people = users.map((user) => `${user.displayName}（@${user.userCode}）`).join('\n')
+      // 電話番号とIDで同じ人を指定した場合も、公開IDにそろえてから重複を判定する。
+      const users = await Promise.all(invites.map(row => row.person ?? lookupUser(row.value)))
+      const codes = users.map(user => user.userCode)
+      if (new Set(codes).size !== codes.length) {
+        setLookupError('同じ人が複数指定されています。')
+        return
+      }
+      const people = users.map(user => `${user.displayName}（@${user.userCode}）`).join('\n')
+      if (!window.confirm(`「${name}」に${codes.length}人を追加しますか？\n${people}\n相手の承認なしですぐに参加します。`)) return
+      const success = await run(
+        () => group ? inviteMember(group.id, codes[0]) : createGroup(name, codes),
+        `「${name}」に${codes.length}人を追加しました`,
+      )
+      if (success) setRows([{ id: 0, value: '' }])
     } catch (e) {
       setLookupError(e.message)
-      return
     } finally {
       setSending(false)
     }
-    if (!window.confirm(`「${name}」に${codes.length}人を追加しますか？\n${people}\n相手の承認なしですぐに参加します。`)) return
-    setSending(true)
-    const success = await run(
-      () => group ? inviteMember(group.id, codes[0]) : createGroup(name, codes),
-      `「${name}」に${codes.length}人を追加しました`,
-    )
-    setSending(false)
-    if (success) setCodes([''])
   }
 
   return (
     <form className="group-form" onSubmit={submit}>
       {!group && (
         <label className="field">グループ名
-          <input name="name" maxLength={20} required pattern=".*\S.*" placeholder="例：旅行メンバー" disabled={busy} />
+          <input name="name" maxLength={20} required pattern=".*\S.*" placeholder="例：旅行メンバー" disabled={disabled} />
         </label>
       )}
-      {codes.map((code, index) => (
-        <div className="group-invite-row" key={index}>
-          <label className="field">招待する人のユーザーID{!group && `（${index + 1}人目）`}
-            <input required maxLength={30} pattern="[a-z0-9_]{3,30}" autoCapitalize="none"
-              autoComplete="off" placeholder="例：bob" disabled={busy} value={code}
-              onChange={(event) => {
-                setDuplicate(false)
-                setCodes(codes.map((value, i) => i === index ? event.target.value.trim() : value))
-              }} />
+      {rows.map(({ id, value, person }, index) => (
+        <div className="group-invite-row" key={id}>
+          <label className="field">ユーザーIDまたは電話番号{!group && `（${index + 1}人目）`}
+            <input maxLength={30} autoCapitalize="none" autoComplete="off" placeholder="例：bob / 09012345678"
+              disabled={disabled} value={value} onFocus={() => setActiveId(person ? null : id)}
+              onChange={event => edit(id, event.target.value)} />
           </label>
-          {codes.length > 1 && (
-            <button type="button" className="button button-danger" disabled={busy}
+          {!group && index < rows.length - 1 && (
+            <button type="button" className="button button-danger" disabled={disabled}
               aria-label={`${index + 1}人目を削除`} onClick={() => {
-                setDuplicate(false)
-                setCodes(codes.filter((_, i) => i !== index))
+                setLookupError('')
+                updateRows(rows.filter(row => row.id !== id))
               }}>削除</button>
+          )}
+          {id === activeId && value.trim() && search && (
+            <div className="person-list search-results" aria-live="polite">
+              {search.error ? (
+                <p className="error">{search.status === 400 ? '自分自身は招待できません' : search.error}</p>
+              ) : search.results.length === 0 ? (
+                <p className="muted">該当する候補はありません</p>
+              ) : search.results.map(user => (
+                <button type="button" className="person" key={user.userCode} disabled={disabled}
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={() => edit(id, user.userCode, user)}>
+                  <UserLabel user={user} />
+                </button>
+              ))}
+            </div>
           )}
         </div>
       ))}
       {lookupError && <p role="alert" className="error">{lookupError}</p>}
-      {duplicate && <p role="alert" className="error">同じユーザーIDが複数入力されています。</p>}
-      {!group && (
-        <button type="button" className="button button-outline" disabled={busy}
-          onClick={() => setCodes([...codes, ''])}>＋ もう1人招待する</button>
-      )}
       <small>招待した人は承認なしですぐに参加します。</small>
-      <button className={group ? 'button button-outline' : 'button'} disabled={busy}>
+      <button className={group ? 'button button-outline' : 'button'} disabled={disabled}>
         {sending ? (group ? '追加中…' : '作成中…') : group ? 'メンバーを追加' : 'グループを作成'}
       </button>
     </form>
