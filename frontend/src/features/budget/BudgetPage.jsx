@@ -1,6 +1,5 @@
 // 担当: 山崎（使いすぎ機能） 仕様: docs/budget.md
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { fetchMe } from '../../api/authApi.js'
 import { formatYen } from '../../utils/format.js'
 import BudgetAvatar from './BudgetAvatar.jsx'
@@ -11,6 +10,7 @@ import { deleteExpense, fetchBudget, fetchExpenses } from './budgetApi.js'
 import { statusMessage } from './budgetText.js'
 import { CATEGORY_LABELS } from './categories.js'
 import './budget.css'
+import PageHeader from '../../components/PageHeader.jsx'
 
 // 使いすぎチェック画面（/budget）：今月の使用金額、上限の設定、買い物・その他の記録
 export default function BudgetPage() {
@@ -54,10 +54,7 @@ export default function BudgetPage() {
 
   return (
     <section className="page">
-      <h1>使いすぎチェック</h1>
-      <Link className="history-back" to="/">
-        ← ホームに戻る
-      </Link>
+      <PageHeader title="使いすぎチェック" />
       {error && (
         <p className="error" role="alert">
           {error}

@@ -123,29 +123,3 @@
   font-size: 0.8rem;
 }
 
-/* 見出しと、左のホームへ戻る矢印 */
-.balance-header {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 16px;
-}
-
-.balance-header h1 {
-  margin: 0;
-}
-
-.back-arrow {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  margin-left: -8px;
-  border-radius: 50%;
-  color: var(--color-text);
-}
-
-.back-arrow:hover {
-  background: var(--color-bg);
-}
