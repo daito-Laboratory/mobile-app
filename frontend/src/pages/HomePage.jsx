@@ -7,7 +7,7 @@ import HomeHeader from './home/HomeHeader.jsx'
 import QuickSend from './home/QuickSend.jsx'
 import './HomePage.css'
 
-// ホーム（残高）画面。データを取ってきて、部品を並べる
+// ホーム（残高）画面。部品を先に並べ、名前や相手などのデータは届いたところから出す
 export default function HomePage() {
   const [home, setHome] = useState(null)
   const [error, setError] = useState('')
@@ -39,18 +39,21 @@ export default function HomePage() {
     }
   }, [])
 
-  if (error) return <p className="page home-message home-message--error">{error}</p>
-  if (!home) return <p className="page home-message">読み込み中…</p>
-
   return (
     <section className="page home">
-      <HomeHeader displayName={home.user.displayName} />
+      <HomeHeader displayName={home?.user.displayName} loading={!home && !error} />
+      {error && <p className="error" role="alert">{error}</p>}
 
       {/* 残高表示は残高機能（山崎）の部品 */}
       <BalanceCard />
       <Link className="button" to="/history">取引履歴を見る</Link>
 
-      <QuickSend partners={home.frequentPartners} balance={balance} balanceError={balanceError} />
+      <QuickSend
+        partners={home?.frequentPartners}
+        partnersError={error !== ''}
+        balance={balance}
+        balanceError={balanceError}
+      />
     </section>
   )
 }

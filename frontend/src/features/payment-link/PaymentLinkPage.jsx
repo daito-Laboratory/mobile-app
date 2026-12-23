@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Avatar from '../../components/Avatar.jsx'
 import Complete from '../../components/Complete.jsx'
+import { Spinner } from '../../components/Loading.jsx'
 import { formatYen } from '../../utils/format.js'
 import CopyLinkButtons from './CopyLinkButtons.jsx'
 import { fetchPaymentLink, payPaymentLink, paymentLinkUrl } from './paymentLinkApi.js'
@@ -57,7 +58,18 @@ export default function PaymentLinkPage() {
       </section>
     )
   }
-  if (!link) return <p className="page muted">読み込み中…</p>
+  // 払う・支払い済み・自分のリンクで形が変わるので、届くまでカードの中は「くるくる」だけにする
+  if (!link) {
+    return (
+      <section className="page payment-link-page">
+        <h1>請求</h1>
+        <article className="payment-link">
+          <Spinner />
+        </article>
+        <Link className="button button-outline" to="/">ホームへ戻る</Link>
+      </section>
+    )
+  }
 
   const name = `${link.displayName} さん`
 

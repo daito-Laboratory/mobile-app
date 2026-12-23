@@ -1,6 +1,7 @@
 // 担当: 山崎（残高機能） 仕様: docs/balance.md
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Skeleton } from '../../components/Loading.jsx'
 import { chargeBalance, fetchBalance, MAX_CHARGE_AMOUNT } from './balanceApi.js'
 import { formatYen } from '../../utils/format.js'
 import './balance.css'
@@ -68,7 +69,7 @@ export default function ChargePage() {
   return (
     <section className="page">
       <PageHeader title="チャージ" />
-      <p className="muted">現在の残高：{balance === null ? '…' : formatYen(balance)}</p>
+      <p className="muted">現在の残高：{balance === null ? (error ? '—' : <Skeleton width="5em" />) : formatYen(balance)}</p>
 
       <form className="charge-form" onSubmit={handleSubmit}>
         <div className="presets">

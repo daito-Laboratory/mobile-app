@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
+import { Skeleton } from '../../components/Loading.jsx'
 import NotificationBell from '../../features/notification/NotificationBell.jsx'
 
 // ホームの上部（「〇〇 さん」と、お知らせ・設定ボタン）。設定はここから開く（下のタブには置かない）
-export default function HomeHeader({ displayName }) {
+export default function HomeHeader({ displayName, loading }) {
   return (
     <header className="home-header">
-      <p className="home-greeting">{displayName} さん</p>
+      <p className="home-greeting">{loading ? <Skeleton width="7em" /> : displayName && `${displayName} さん`}</p>
       <div className="home-header-actions">
         <NotificationBell />
         <Link to="/settings" className="home-settings" aria-label="設定">
