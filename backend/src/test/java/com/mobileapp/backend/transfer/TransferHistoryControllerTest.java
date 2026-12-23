@@ -45,6 +45,26 @@ class TransferHistoryControllerTest {
     }
 
     @Test
+    void 取引したことがある相手を返す() throws Exception {
+        when(transferHistoryService.getPartners(1L)).thenReturn(List.of(
+                new RecipientResponse("bob", "Bob"), new RecipientResponse("carol", "Carol")));
+
+        mockMvc.perform(get("/api/transfers/partners").sessionAttr(CurrentUser.SESSION_KEY, 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].userCode").value("bob"))
+                .andExpect(jsonPath("$[0].displayName").value("Bob"))
+                .andExpect(jsonPath("$[0].phoneNumber").doesNotExist())
+                .andExpect(jsonPath("$[1].userCode").value("carol"));
+    }
+
+    @Test
+    void 相手の一覧もログインしていなければ401() throws Exception {
+        mockMvc.perform(get("/api/transfers/partners"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(transferHistoryService);
+    }
+
+    @Test
     void ログインしていなければ401() throws Exception {
         mockMvc.perform(get("/api/transfers"))
                 .andExpect(status().isUnauthorized());

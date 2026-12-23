@@ -26,4 +26,10 @@ public class TransferHistoryController {
     public List<TransferHistoryItem> history() {
         return transferHistoryService.getHistory(currentUser.id());
     }
+
+    /** 取引したことがある相手（送金画面の「取引した相手」）。最近取引した順、最大50人。返事に電話番号は入れない。 */
+    @GetMapping("/partners")
+    public List<RecipientResponse> partners() {
+        return transferHistoryService.getPartners(currentUser.id());
+    }
 }

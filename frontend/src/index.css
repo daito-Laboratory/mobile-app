@@ -187,6 +187,13 @@ h1 {
   background: var(--color-bg);
 }
 
+button.back-arrow {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
 /* 「？」のヘルプマークと、押したときに出る説明（components/HelpMark.jsx）
    丸は文字の色に合わせるので、赤いカードの上では白くなる。指で押しやすいよう、見た目の丸より広く押せる */
 .help-mark {

@@ -28,6 +28,19 @@ public class TransferHistoryRepository {
             ORDER BY t.created_at DESC, t.id DESC
             """;
 
+    /** 取引したことがある相手（送った・受け取ったのどちらでも）。最近取引した順 */
+    private static final String PARTNERS_QUERY = """
+            SELECT partner.user_code, partner.display_name
+            FROM transfers t
+            JOIN users partner
+              ON partner.id = CASE WHEN t.sender_id = :userId THEN t.receiver_id ELSE t.sender_id END
+            WHERE (t.sender_id = :userId OR t.receiver_id = :userId)
+              AND t.status = 'COMPLETED'
+            GROUP BY partner.id, partner.user_code, partner.display_name
+            ORDER BY MAX(t.created_at) DESC
+            LIMIT :limit
+            """;
+
     private final NamedParameterJdbcTemplate jdbcTemplate;
 
     public TransferHistoryRepository(NamedParameterJdbcTemplate jdbcTemplate) {
@@ -42,5 +55,11 @@ public class TransferHistoryRepository {
                         rs.getString("partner_name"),
                         rs.getLong("amount"),
                         rs.getObject("created_at", OffsetDateTime.class)));
+    }
+
+    /** 取引したことがある相手を、最近取引した順に最大 limit 人返す（送金画面の「取引した相手」）。 */
+    public List<RecipientResponse> findPartners(long userId, int limit) {
+        return jdbcTemplate.query(PARTNERS_QUERY, Map.of("userId", userId, "limit", limit), (rs, i) ->
+                new RecipientResponse(rs.getString("user_code"), rs.getString("display_name")));
     }
 }

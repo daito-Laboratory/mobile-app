@@ -9,6 +9,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class TransferHistoryService {
 
+    /** 送金画面の「取引した相手」に出す最大人数 */
+    static final int MAX_PARTNERS = 50;
+
     private final TransferHistoryRepository transferHistoryRepository;
 
     public TransferHistoryService(TransferHistoryRepository transferHistoryRepository) {
@@ -19,5 +22,11 @@ public class TransferHistoryService {
     @Transactional(readOnly = true)
     public List<TransferHistoryItem> getHistory(long userId) {
         return transferHistoryRepository.findByUserId(userId);
+    }
+
+    /** 取引したことがある相手（送金画面の「取引した相手」）を、最近取引した順に返す。 */
+    @Transactional(readOnly = true)
+    public List<RecipientResponse> getPartners(long userId) {
+        return transferHistoryRepository.findPartners(userId, MAX_PARTNERS);
     }
 }

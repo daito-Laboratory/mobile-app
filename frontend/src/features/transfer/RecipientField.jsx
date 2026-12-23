@@ -5,7 +5,7 @@ import { fetchRecipientSuggestions } from './transferApi.js'
 import './transfer.css'
 import './RecipientField.css'
 
-// 相手のユーザーIDか電話番号の入力欄。入力した文字で始まるIDの候補を出し、押すと入る（送金と、IDでの請求で使う）。電話番号の候補は出さない
+// 相手のユーザーIDか電話番号の入力欄。入力した文字で始まるIDの候補を出し、押すと入る（IDでの請求で使う。送金画面の検索は TransferPage の中で、入力したら探す形）。電話番号の候補は出さない
 export default function RecipientField({ label, value, onChange }) {
   const [suggestions, setSuggestions] = useState([])
   const [suggestionsLoading, setSuggestionsLoading] = useState(false)
