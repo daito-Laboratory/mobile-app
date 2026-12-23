@@ -59,6 +59,7 @@ test('送金と請求の相手を、電話番号で探せる', async ({ page, re
   // 請求：電話番号を入れると、確認画面に相手の名前が出る
   await tab(page, '請求').click()
   await page.getByRole('link', { name: '個人', exact: true }).click()
+  await page.getByRole('link', { name: 'IDと金額を入力', exact: true }).click()
   await page.getByLabel('相手のユーザーIDまたは電話番号').fill(receiver.phoneNumber)
   await page.getByLabel('請求金額（円）').fill('200')
   await page.getByRole('button', { name: '次へ' }).click()

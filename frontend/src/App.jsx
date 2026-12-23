@@ -4,8 +4,9 @@ import RequireAuth from './components/RequireAuth.jsx'
 import BalancePage from './features/balance/BalancePage.jsx'
 import ChargePage from './features/balance/ChargePage.jsx'
 import PaymentPage from './features/payment/PaymentPage.jsx'
-import PaymentMenu from './features/payment/PaymentMenu.jsx'
+import PaymentMenu, { IndividualPaymentMenu } from './features/payment/PaymentMenu.jsx'
 import PaymentLinkPage from './features/payment-link/PaymentLinkPage.jsx'
+import CreatePaymentLinkPage from './features/payment-link/CreatePaymentLinkPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
 import GroupsPage from './features/groups/GroupsPage.jsx'
 import HomePage from './pages/HomePage.jsx'
@@ -36,7 +37,9 @@ export default function App() {
           <Route path="/transfer/confirm" element={<TransferConfirmPage />} />
           <Route path="/transfer/complete" element={<TransferCompletePage />} />
           <Route path="/payment" element={<PaymentMenu />} />
+          <Route path="/payment/method" element={<IndividualPaymentMenu />} />
           <Route path="/payment/individual" element={<PaymentPage />} />
+          <Route path="/payment/link" element={<CreatePaymentLinkPage />} />
           <Route path="/payment/groups" element={<GroupsPage />} />
           {/* 請求リンクを開いた画面。ログインしていなければ、新規登録のあとにここへ戻る */}
           <Route path="/pay/:id" element={<PaymentLinkPage />} />

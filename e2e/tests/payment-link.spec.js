@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createUser, login, randomPhoneNumber, tab } from '../helpers.js'
+import { createUser, login, randomPhoneNumber, shot, tab } from '../helpers.js'
 
 // 請求リンク（docs/payment-link.md）：リンク（/pay/<番号>）を作る → アカウントのない人が開く → 新規登録 → そのまま払う
 test('請求リンクを、アカウントのない人が登録してから払う', async ({ page, browser, baseURL }) => {
@@ -9,7 +9,30 @@ test('請求リンクを、アカウントのない人が登録してから払�
   await expect(page.getByText('E2E幹事 さん')).toBeVisible()
   await tab(page, '請求').click()
   await page.getByRole('link', { name: '個人', exact: true }).click()
-  await page.getByLabel('1人あたりの金額（円）').fill('700')
+  await page.getByRole('link', { name: 'リンクで請求', exact: true }).click()
+  await page.getByRole('link', { name: '請求方法の選択に戻る' }).click()
+  await page.getByRole('link', { name: 'リンクで請求', exact: true }).click()
+  await expect(page.getByText('1円〜100,000円', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('相手のユーザーID')).toHaveCount(0)
+  await expect(tab(page, '請求')).toHaveAttribute('aria-current', 'page')
+  await shot(page, 'payment-link-create', 'リンクで請求')
+  const amount = page.getByLabel('1人あたりの金額（円）')
+  await amount.fill('700')
+  const help = page.getByRole('button', { name: '請求リンクの説明' })
+  const dialog = page.getByRole('dialog', { name: '請求リンクについて' })
+  await expect(dialog).toBeHidden()
+  await help.click()
+  await expect(dialog).toContainText('相手のIDがわからなくても')
+  await shot(page, 'payment-link-help', 'リンク請求のヘルプ')
+  await dialog.getByRole('button', { name: '閉じる' }).click()
+  await expect(dialog).toBeHidden()
+  await help.click()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await help.click()
+  await page.mouse.click(5, 5)
+  await expect(dialog).toBeHidden()
+  await expect(amount).toHaveValue('700')
   await page.getByRole('button', { name: 'リンクを作る' }).click()
   await expect(page.getByText('請求リンクができました')).toBeVisible()
   const url = await page.getByLabel('請求リンクのURL').inputValue()
@@ -51,8 +74,8 @@ test('請求リンクを、アカウントのない人が登録してから払�
   await expect(guest.getByRole('button', { name: '承認して送金' })).toHaveCount(0)
   await guestContext.close()
 
-  // 請求した人の残高が増えている（請求の個人の画面には下部タブがないので、ホームを直接開く）
-  await page.goto('/')
+  // 請求した人の残高が増えている
+  await tab(page, 'ホーム').click()
   await expect(page.locator('.balance-amount')).toHaveText('700円')
 })
 
