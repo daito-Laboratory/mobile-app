@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { AUTH_EXPIRED_EVENT } from '../api/client.js'
 import { fetchMe } from '../api/authApi.js'
+import { Spinner } from './Loading.jsx'
 
 // ログインしている人だけが入れる画面を囲む。
 // ログインしていなければログイン画面へ戻す。使っている途中でログインが切れたときも同じ。
@@ -23,7 +24,8 @@ export default function RequireAuth() {
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired)
   }, [])
 
-  if (status === 'checking') return <p className="page muted">読み込み中…</p>
+  // ログイン画面に移る人にホームの枠が見えないよう、分かるまでは「くるくる」だけを出す
+  if (status === 'checking') return <Spinner fullScreen />
   if (status === 'out') {
     if (location.pathname.startsWith('/pay/')) {
       return <Navigate to="/signup" replace state={{ from: location.pathname }} />

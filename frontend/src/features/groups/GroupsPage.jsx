@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import Avatar from '../../components/Avatar.jsx'
+import { SkeletonList } from '../../components/Loading.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { changePermission, createGroup, fetchGroups, inviteMember, leaveGroup } from './groupsApi.js'
 import './groups.css'
@@ -8,6 +9,7 @@ import './groups.css'
 function MemberForm({ group, busy, run }) {
   const [codes, setCodes] = useState([''])
   const [duplicate, setDuplicate] = useState(false)
+  const [sending, setSending] = useState(false)
 
   async function submit(event) {
     event.preventDefault()
@@ -19,10 +21,12 @@ function MemberForm({ group, busy, run }) {
     const name = group?.name ?? new FormData(form).get('name').trim()
     const people = codes.map(code => '@' + code).join('、')
     if (!window.confirm(`「${name}」に${codes.length}人を追加しますか？\n${people}\n相手の承認なしですぐに参加します。`)) return
+    setSending(true)
     const success = await run(
       () => group ? inviteMember(group.id, codes[0]) : createGroup(name, codes),
       `「${name}」に${codes.length}人を追加しました`,
     )
+    setSending(false)
     if (success) setCodes([''])
   }
 
@@ -58,7 +62,9 @@ function MemberForm({ group, busy, run }) {
           onClick={() => setCodes([...codes, ''])}>＋ もう1人招待する</button>
       )}
       <small>招待した人は承認なしですぐに参加します。</small>
-      <button className="button" disabled={busy}>{group ? 'メンバーを追加' : 'グループを作成'}</button>
+      <button className="button" disabled={busy}>
+        {sending ? (group ? '追加中…' : '作成中…') : group ? 'メンバーを追加' : 'グループを作成'}
+      </button>
     </form>
   )
 }
@@ -67,18 +73,22 @@ function MemberForm({ group, busy, run }) {
 function GroupCard({ group, busy, run, focused }) {
   const { id, name, members } = group
   const me = members.find((member) => member.self)
+  const [leaving, setLeaving] = useState(false)
   const cardRef = useRef(null)
 
   useEffect(() => {
     if (focused) cardRef.current.scrollIntoView({ block: 'center' })
   }, [focused])
 
-  function leave() {
+  async function leave() {
     const next = members.find((member) => !member.self)
     let message = `「${name}」を退会しますか？`
     if (!next) message += '\n最後の1人のため、グループも削除されます。'
     else if (me.owner) message += `\n管理者は ${next.displayName}（@${next.userCode}）さんに引き継がれます。`
-    if (window.confirm(message)) run(() => leaveGroup(id), `「${name}」を退会しました`)
+    if (!window.confirm(message)) return
+    setLeaving(true)
+    await run(() => leaveGroup(id), `「${name}」を退会しました`)
+    setLeaving(false)
   }
 
   return (
@@ -108,7 +118,9 @@ function GroupCard({ group, busy, run, focused }) {
         ))}
       </ul>
       {me.canInvite && <MemberForm group={group} busy={busy} run={run} />}
-      <button className="button button-danger" disabled={busy} onClick={leave}>グループを退会</button>
+      <button className="button button-danger" disabled={busy} onClick={leave}>
+        {leaving ? '退会中…' : 'グループを退会'}
+      </button>
     </details>
   )
 }
@@ -117,6 +129,7 @@ export default function GroupsPage() {
   const focusId = useLocation().state?.groupId
   const [groups, setGroups] = useState(null)
   const [creating, setCreating] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false) // 一覧を取れなかったか
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -125,7 +138,11 @@ export default function GroupsPage() {
     let ignore = false
     fetchGroups()
       .then((data) => { if (!ignore) setGroups(data) })
-      .catch((e) => { if (!ignore) setError(e.message) })
+      .catch((e) => {
+        if (ignore) return
+        setError(e.message)
+        setLoadFailed(true)
+      })
     return () => { ignore = true }
   }, [])
 
@@ -139,8 +156,10 @@ export default function GroupsPage() {
       setCreating(false)
       try {
         setGroups(await fetchGroups())
+        setLoadFailed(false)
       } catch {
         setGroups(null)
+        setLoadFailed(true)
         setError('変更は完了しました。一覧を再読み込みしてください。')
       }
       return true
@@ -157,20 +176,21 @@ export default function GroupsPage() {
       <PageHeader title="グループ" backTo="/payment" backLabel="請求先の選択に戻る" />
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert" className="error">{error}</p>}
-      {!groups ? !error && <p>読み込み中…</p> : (
+      <button className="button" disabled={busy} aria-expanded={creating}
+        onClick={() => { setCreating(!creating); setNotice(''); setError('') }}>
+        {creating ? '作成をやめる' : 'グループを作成する'}
+      </button>
+      {creating ? <MemberForm busy={busy} run={run} /> : groups ? (
         <>
-          <button className="button" disabled={busy} aria-expanded={creating}
-            onClick={() => { setCreating(!creating); setNotice(''); setError('') }}>
-            {creating ? '作成をやめる' : 'グループを作成する'}
-          </button>
-          {creating ? <MemberForm busy={busy} run={run} /> : (
-            <>
-              <h2>参加中のグループ（{groups.length}）</h2>
-              {!groups.length && <p className="muted">参加しているグループはありません。</p>}
-              {groups.map((group) => <GroupCard key={group.id} group={group} busy={busy} run={run}
-                focused={group.id === focusId} />)}
-            </>
-          )}
+          <h2>参加中のグループ（{groups.length}）</h2>
+          {!groups.length && <p className="muted">参加しているグループはありません。</p>}
+          {groups.map((group) => <GroupCard key={group.id} group={group} busy={busy} run={run}
+            focused={group.id === focusId} />)}
+        </>
+      ) : !loadFailed && (
+        <>
+          <h2>参加中のグループ</h2>
+          <SkeletonList />
         </>
       )}
     </section>

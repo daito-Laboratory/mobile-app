@@ -7,14 +7,17 @@ import PartnerSelect from './PartnerSelect.jsx'
 const QUICK_AMOUNTS = [500, 1000, 2000, 3000, 5000, 10000]
 
 // かんたん送金（金額と相手を選んで、送金確認画面へ進む）
+// partners: 選べる相手（未取得なら undefined）、partnersError: 相手を取れなかったか
 // balance: 送金できるかのチェック用の残高（未取得なら null）、balanceError: 残高を取れなかったか
-export default function QuickSend({ partners, balance, balanceError }) {
+export default function QuickSend({ partners, partnersError, balance, balanceError }) {
   const navigate = useNavigate()
   const [amount, setAmount] = useState(QUICK_AMOUNTS[0])
   const [partnerCode, setPartnerCode] = useState('') // 選んだ相手の users.user_code
   const [error, setError] = useState('') // 「送金する」を押したときだけ出す
 
-  const partner = partners.find((p) => p.userCode === partnerCode)
+  const partner = partners?.find((p) => p.userCode === partnerCode)
+
+  const checkingBalance = balance === null && !balanceError // 残高が届くまでは送金ボタンを押せない
 
   const changeAmount = (value) => {
     setAmount(value)
@@ -29,7 +32,6 @@ export default function QuickSend({ partners, balance, balanceError }) {
     if (!partner) return
     // 残高が足りるかは、押したときに確かめて知らせる
     if (balanceError) return setError('残高を確認できないため送金できません')
-    if (balance === null) return setError('残高を確認中です。少し待ってからもう一度押してください')
     if (amount > balance) return setError('残高が足りません')
     // 実際の送金（transfers への登録・残高の更新）は送金確認画面で行う
     navigate('/transfer/confirm', {
@@ -52,11 +54,11 @@ export default function QuickSend({ partners, balance, balanceError }) {
           <AmountSelect amounts={QUICK_AMOUNTS} value={amount} onChange={changeAmount} />
         </div>
         <div>
-          <PartnerSelect partners={partners} value={partnerCode} onChange={changePartner} />
+          <PartnerSelect partners={partners} failed={partnersError} value={partnerCode} onChange={changePartner} />
         </div>
       </div>
 
-      <button type="button" className="button send-button" onClick={handleSend} disabled={!partner}>
+      <button type="button" className="button send-button" onClick={handleSend} disabled={!partner || checkingBalance}>
         送金する
       </button>
 

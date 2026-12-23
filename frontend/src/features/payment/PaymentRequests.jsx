@@ -8,7 +8,7 @@ import './payment.css'
 // focusId：お知らせから開いた請求の番号（なければ undefined）
 export default function PaymentRequests({ onPaid, focusId }) {
   const { items, loadError, reload } = useOutletContext().paymentRequests
-  const [busy, setBusy] = useState(false)
+  const [payingId, setPayingId] = useState(null) // 送金中の請求の番号
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
@@ -22,7 +22,7 @@ export default function PaymentRequests({ onPaid, focusId }) {
   async function pay(item) {
     const summary = `${item.displayName}（${item.userCode}）さんに ${formatYen(item.amount)}`
     if (!window.confirm(`${summary} を送金しますか？`)) return
-    setBusy(true)
+    setPayingId(item.id)
     setError('')
     setNotice('')
     try {
@@ -33,7 +33,7 @@ export default function PaymentRequests({ onPaid, focusId }) {
     } catch (e) {
       setError(e.message)
     } finally {
-      setBusy(false)
+      setPayingId(null)
     }
   }
 
@@ -53,7 +53,9 @@ export default function PaymentRequests({ onPaid, focusId }) {
         >
           <span>{item.displayName}（{item.userCode}）さんから</span>
           <strong>{formatYen(item.amount)}</strong>
-          <button className="button" disabled={busy} onClick={() => pay(item)}>承認して送金</button>
+          <button className="button" disabled={payingId !== null} onClick={() => pay(item)}>
+            {payingId === item.id ? '送金中…' : '承認して送金'}
+          </button>
         </article>
       ))}
     </section>
