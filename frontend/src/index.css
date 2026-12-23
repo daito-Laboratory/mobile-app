@@ -278,6 +278,12 @@ h1 {
   border-bottom: 1px solid var(--color-border);
 }
 
+.transaction-item .transaction-details {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .transaction-details {
   display: flex;
   flex-direction: column;
@@ -313,6 +319,62 @@ h1 {
 .transaction-amount {
   flex-shrink: 0;
   font-weight: 700;
+}
+
+/* 利用者のアイコン（components/Avatar.jsx） */
+.avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.avatar-large {
+  width: 52px;
+  height: 52px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 1.3rem;
+}
+
+/* アイコン・表示名・ユーザーID（components/UserLabel.jsx） */
+.user-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.user-label__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* display_name は最大50文字（VARCHAR(50)）なので、長いときは「…」で切る */
+.user-label__name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-label__code {
+  overflow: hidden;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 操作の完了（components/Complete.jsx）。丸がふくらんで出たあと、チェックを書く */

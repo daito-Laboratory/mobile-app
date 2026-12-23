@@ -1,3 +1,5 @@
+import Avatar from '../../components/Avatar.jsx'
+
 const dateTimeFormatter = new Intl.DateTimeFormat('ja-JP', {
   year: 'numeric',
   month: '2-digit',
@@ -12,6 +14,7 @@ export default function TransactionItem({ transaction }) {
   const sent = transaction.direction === 'SENT'
   return (
     <li className="transaction-item">
+      <Avatar name={transaction.partnerName} />
       <div className="transaction-details">
         <span className={sent ? 'transaction-direction sent' : 'transaction-direction received'}>
           {sent ? '送った' : '受け取った'}
