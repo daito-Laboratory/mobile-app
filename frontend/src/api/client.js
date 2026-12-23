@@ -7,10 +7,12 @@
 export const AUTH_EXPIRED_EVENT = 'auth:expired'
 
 async function request(method, path, body) {
+  // 写真などのファイルは FormData で送る（Content-Type はブラウザが付ける）。それ以外は JSON
+  const isForm = body instanceof FormData
   const res = await fetch(`/api${path}`, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
+    headers: body && !isForm ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   })
 
   const data = res.headers.get('content-type')?.includes('application/json')
