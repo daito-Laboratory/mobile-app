@@ -6,7 +6,8 @@ CREATE TABLE splits (
     group_id BIGINT NOT NULL REFERENCES user_groups(id) ON DELETE CASCADE,
     title VARCHAR(20) NOT NULL CHECK (btrim(title) <> ''),
     created_by BIGINT NOT NULL REFERENCES users(id),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    confirmed_at TIMESTAMPTZ -- 確定して請求を送った日時。NULL なら入力中（確定すると支払いは直せない）
 );
 CREATE INDEX idx_splits_group ON splits (group_id);
 
@@ -28,3 +29,10 @@ CREATE TABLE split_expense_members (
     user_id BIGINT NOT NULL REFERENCES users(id),
     PRIMARY KEY (expense_id, user_id)
 );
+
+-- 割り勘を確定したときに送った請求。100,000円を超える精算は分けて請求するので、1回の精算で複数になることもある
+CREATE TABLE split_payment_requests (
+    payment_request_id BIGINT PRIMARY KEY REFERENCES payment_requests(id),
+    split_id BIGINT NOT NULL REFERENCES splits(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_split_payment_requests_split ON split_payment_requests (split_id);

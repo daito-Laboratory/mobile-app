@@ -72,6 +72,13 @@ public class SplitController {
                 request.payerUserCode(), request.participantUserCodes());
     }
 
+    /** 確定して、精算どおりに請求を送る */
+    @PostMapping("/splits/{id}/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirm(@PathVariable long id) {
+        splits.confirm(currentUser.id(), id);
+    }
+
     @DeleteMapping("/splits/{id}/expenses/{expenseId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteExpense(@PathVariable long id, @PathVariable long expenseId) {

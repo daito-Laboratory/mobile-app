@@ -75,7 +75,28 @@ test('グループで割り勘を作り、支払いを入力すると精算が�
   await expect(settlements.nth(0)).toContainText('参加者 → 幹事2,000円')
   await expect(settlements.nth(1)).toContainText('友人 → 幹事2,000円')
 
-  // 一覧に戻ると、件数と合計が出る
+  // 確定すると、精算どおりに請求が送られ、支払いは直せなくなる
+  await page.getByRole('button', { name: '確定して請求する' }).click()
+  await expect(page.getByText('確定済み')).toBeVisible()
+  await expect(page.getByRole('form', { name: '支払いを追加' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '編集' })).toHaveCount(0)
+  const requests = page.locator('.split-settlements > li')
+  await expect(requests.nth(0)).toContainText('参加者 → 幹事2,000円未払い')
+  await expect(requests.nth(1)).toContainText('友人 → 幹事2,000円未払い')
+
+  // 友人が届いた請求を払うと、割り勘の画面で「支払い済み」になる
+  await request.post('/api/auth/login', { data: { userCode: friend.userCode, password: friend.password } })
+  expect((await request.post('/api/balance/charge', { data: { amount: 2000 } })).ok(), 'チャージ').toBeTruthy()
+  const [bill] = await (await request.get('/api/payment-requests')).json()
+  expect(bill.amount).toBe(2000)
+  expect((await request.post(`/api/payment-requests/${bill.id}/pay`)).status(), '支払い').toBe(204)
+  await page.reload()
+  await expect(requests.nth(1)).toContainText('支払い済み')
+  await expect(requests.nth(0)).toContainText('未払い')
+  await shot(page, '63-split-confirmed', '割り勘：確定して請求を送ったあと（支払い済み・未払い）')
+
+  // 一覧に戻ると、件数・合計と「確定済み」が出る
   await page.getByRole('link', { name: '割り勘の一覧に戻る' }).click()
+  await expect(page.getByRole('link', { name: /京都旅行/ })).toContainText('確定済み')
   await expect(page.getByRole('link', { name: /京都旅行/ })).toContainText('1件 ・ 6,000円')
 })

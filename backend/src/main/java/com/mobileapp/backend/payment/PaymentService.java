@@ -36,6 +36,23 @@ public class PaymentService {
                 .ifPresent(id -> notifications.notifyPaymentRequested(payer, id));
     }
 
+    /**
+     * ほかの機能（割り勘の確定）から請求を作り、請求の番号を返す。相手には請求のお知らせが届く。
+     * 金額は 1〜100,000円（画面からの請求と同じ上限）。呼ぶ側のトランザクションの中で作る。
+     */
+    @Transactional
+    public long request(long requester, long payer, long amount) {
+        if (payer == requester) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "自分には請求できません");
+        }
+        if (amount < 1 || amount > TransferService.MAX_TRANSFER_AMOUNT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "請求は1円〜100,000円です");
+        }
+        long id = payments.create(requester, payer, amount, UUID.randomUUID()).orElseThrow();
+        notifications.notifyPaymentRequested(payer, id);
+        return id;
+    }
+
     public List<PaymentResponse> pending(long payer) {
         return payments.pending(payer);
     }

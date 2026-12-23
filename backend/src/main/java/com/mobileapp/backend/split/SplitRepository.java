@@ -21,7 +21,10 @@ public class SplitRepository {
     public record Person(long id, String userCode, String displayName) {}
 
     /** 割り勘と、それが入っているグループ */
-    public record SplitInfo(long id, String title, long groupId, String groupName) {}
+    public record SplitInfo(long id, String title, long groupId, String groupName, boolean confirmed) {}
+
+    /** 確定したときに送った請求。from が払う人、to が受け取る人 */
+    public record RequestRow(Person from, Person to, long amount, boolean paid) {}
 
     public record ExpenseRow(long id, String purpose, long amount, Person payer, List<Person> participants) {}
 
@@ -49,19 +52,56 @@ public class SplitRepository {
     /** グループの割り勘の一覧（新しい順）。合計と支払いの件数も付ける */
     public List<SplitResponse.Summary> list(long group) {
         return jdbc.query("""
-                SELECT s.id, s.title, COALESCE(SUM(e.amount), 0) AS total, COUNT(e.id) AS expense_count
+                SELECT s.id, s.title, COALESCE(SUM(e.amount), 0) AS total, COUNT(e.id) AS expense_count,
+                       s.confirmed_at IS NOT NULL AS confirmed
                 FROM splits s LEFT JOIN split_expenses e ON e.split_id = s.id
                 WHERE s.group_id = ? GROUP BY s.id ORDER BY s.id DESC
                 """, (rs, i) -> new SplitResponse.Summary(rs.getLong("id"), rs.getString("title"),
-                rs.getLong("total"), rs.getInt("expense_count")), group);
+                rs.getLong("total"), rs.getInt("expense_count"), rs.getBoolean("confirmed")), group);
     }
 
     public Optional<SplitInfo> find(long split) {
+        return find(split, "");
+    }
+
+    /** 割り勘の行をロックして読む。支払いの変更と確定が同時に起きても、確定した中身がずれないようにする */
+    public Optional<SplitInfo> lock(long split) {
+        return find(split, " FOR UPDATE OF s");
+    }
+
+    private Optional<SplitInfo> find(long split, String lock) {
         return jdbc.query("""
-                SELECT s.id, s.title, g.id AS group_id, g.name AS group_name
+                SELECT s.id, s.title, g.id AS group_id, g.name AS group_name, s.confirmed_at IS NOT NULL AS confirmed
                 FROM splits s JOIN user_groups g ON g.id = s.group_id WHERE s.id = ?
-                """, (rs, i) -> new SplitInfo(rs.getLong("id"), rs.getString("title"),
-                rs.getLong("group_id"), rs.getString("group_name")), split).stream().findFirst();
+                """ + lock, (rs, i) -> new SplitInfo(rs.getLong("id"), rs.getString("title"),
+                rs.getLong("group_id"), rs.getString("group_name"), rs.getBoolean("confirmed")), split)
+                .stream().findFirst();
+    }
+
+    public void markConfirmed(long split) {
+        jdbc.update("UPDATE splits SET confirmed_at = CURRENT_TIMESTAMP WHERE id = ?", split);
+    }
+
+    public void linkRequest(long split, long paymentRequest) {
+        jdbc.update("INSERT INTO split_payment_requests (payment_request_id, split_id) VALUES (?, ?)",
+                paymentRequest, split);
+    }
+
+    /** 確定したときに送った請求と、払われたか（送った順） */
+    public List<RequestRow> requests(long split) {
+        return jdbc.query("""
+                SELECT f.id AS from_id, f.user_code AS from_code, f.display_name AS from_name,
+                       t.id AS to_id, t.user_code AS to_code, t.display_name AS to_name,
+                       p.amount, p.transfer_id IS NOT NULL AS paid
+                FROM split_payment_requests sp
+                JOIN payment_requests p ON p.id = sp.payment_request_id
+                JOIN users f ON f.id = p.payer_id
+                JOIN users t ON t.id = p.requester_id
+                WHERE sp.split_id = ? ORDER BY p.id
+                """, (rs, i) -> new RequestRow(
+                new Person(rs.getLong("from_id"), rs.getString("from_code"), rs.getString("from_name")),
+                new Person(rs.getLong("to_id"), rs.getString("to_code"), rs.getString("to_name")),
+                rs.getLong("amount"), rs.getBoolean("paid")), split);
     }
 
     /** 支払いの一覧（入力した順）。割る人はグループの参加順。退会した人も名前を出す */

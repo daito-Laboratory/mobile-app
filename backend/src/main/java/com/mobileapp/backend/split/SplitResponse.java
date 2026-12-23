@@ -9,7 +9,7 @@ public final class SplitResponse {
     public record Person(String userCode, String displayName, boolean self) {}
 
     /** 割り勘の一覧の1行 */
-    public record Summary(long id, String title, long total, int expenseCount) {}
+    public record Summary(long id, String title, long total, int expenseCount, boolean confirmed) {}
 
     public record Created(long id) {}
 
@@ -20,7 +20,14 @@ public final class SplitResponse {
 
     public record Settlement(Person from, Person to, long amount) {}
 
-    /** members は今のグループのメンバー（入力欄で選べる人）。shares には、退会した人も支払いに出てくれば入る */
-    public record Detail(long id, String title, long groupId, String groupName, List<Person> members,
-            List<Expense> expenses, long total, List<Share> shares, List<Settlement> settlements) {}
+    /** 確定したときに送った請求。from が to に amount 円払う。paid は払い終わったか */
+    public record Request(Person from, Person to, long amount, boolean paid) {}
+
+    /**
+     * members は今のグループのメンバー（入力欄で選べる人）。shares には、退会した人も支払いに出てくれば入る。
+     * confirmed が true なら、requests に送った請求が入る（確定前は空）
+     */
+    public record Detail(long id, String title, long groupId, String groupName, boolean confirmed,
+            List<Person> members, List<Expense> expenses, long total, List<Share> shares,
+            List<Settlement> settlements, List<Request> requests) {}
 }

@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import HelpMark from '../../components/HelpMark.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { formatYen } from '../../utils/format.js'
-import { addExpense, deleteExpense, fetchSplit, MAX_EXPENSE_AMOUNT, updateExpense } from './splitApi.js'
+import { addExpense, confirmSplit, deleteExpense, fetchSplit, MAX_EXPENSE_AMOUNT, updateExpense } from './splitApi.js'
 import './split.css'
 
 const nameOf = (person) => person.displayName
@@ -178,6 +178,14 @@ export default function SplitPage() {
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
+  function handleConfirm() {
+    const lines = split.settlements.map((s) => `${nameOf(s.from)} → ${nameOf(s.to)} ${formatYen(s.amount)}`)
+    const message = ['精算どおりに請求を送ります。確定すると、支払いは直せません。', ...lines].join('\n')
+    if (!window.confirm(message)) return
+    setEditing(null)
+    run(() => confirmSplit(id))
+  }
+
   function handleDelete(expense) {
     if (!window.confirm(`「${expense.purpose}」（${formatYen(expense.amount)}）を消しますか？`)) return
     run(async () => {
@@ -206,7 +214,10 @@ export default function SplitPage() {
       <PageHeader title={split.title} backTo={`/payment/groups/${split.groupId}/splits`} backLabel="割り勘の一覧に戻る" />
 
       <div className="split-card split-total">
-        <span className="muted">{split.groupName} ・ 合計</span>
+        <span className="muted">
+          {split.groupName} ・ 合計
+          {split.confirmed && <span className="split-badge">確定済み</span>}
+        </span>
         <span className="split-total__amount">{formatYen(split.total)}</span>
       </div>
 
@@ -216,15 +227,17 @@ export default function SplitPage() {
         </p>
       )}
 
-      <ExpenseForm
-        key={editing?.id ?? 'new'}
-        members={split.members}
-        editing={editing}
-        busy={busy}
-        onSubmit={handleSubmit}
-        onCancel={() => setEditing(null)}
-        formRef={formRef}
-      />
+      {!split.confirmed && (
+        <ExpenseForm
+          key={editing?.id ?? 'new'}
+          members={split.members}
+          editing={editing}
+          busy={busy}
+          onSubmit={handleSubmit}
+          onCancel={() => setEditing(null)}
+          formRef={formRef}
+        />
+      )}
 
       <h2 className="split-heading">支払い（{split.expenses.length}件）</h2>
       {split.expenses.length === 0 ? (
@@ -243,35 +256,56 @@ export default function SplitPage() {
                   <li key={p.userCode}>{nameOf(p)}</li>
                 ))}
               </ul>
-              <div className="split-expenses__actions">
-                <button type="button" className="split-expenses__button" disabled={busy} onClick={() => startEdit(e)}>
-                  編集
-                </button>
-                <button
-                  type="button"
-                  className="split-expenses__button is-danger"
-                  disabled={busy}
-                  onClick={() => handleDelete(e)}
-                >
-                  消す
-                </button>
-              </div>
+              {!split.confirmed && (
+                <div className="split-expenses__actions">
+                  <button type="button" className="split-expenses__button" disabled={busy} onClick={() => startEdit(e)}>
+                    編集
+                  </button>
+                  <button
+                    type="button"
+                    className="split-expenses__button is-danger"
+                    disabled={busy}
+                    onClick={() => handleDelete(e)}
+                  >
+                    消す
+                  </button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
       )}
 
       <h2 className="split-heading">
-        精算
+        {split.confirmed ? '請求' : '精算'}
         <HelpMark topic="精算">
           <ul>
             <li>1つの支払いを、割る人で同じ額ずつ分けます</li>
             <li>1円未満の端数は、立て替えた人が負担します</li>
             <li>やり取りの回数ができるだけ少なくなるように組み合わせます</li>
+            <li>確定すると、受け取る人から払う人へ請求が届きます。100,000円を超える分は分けて請求します</li>
           </ul>
         </HelpMark>
       </h2>
-      {split.settlements.length === 0 ? (
+      {split.confirmed ? (
+        split.requests.length === 0 ? (
+          <p className="muted">請求はありません</p>
+        ) : (
+          <ul className="split-card split-settlements">
+            {split.requests.map((r, i) => (
+              <li key={i} className={r.from.self || r.to.self ? 'is-self' : undefined}>
+                <span>
+                  {nameOf(r.from)} → {nameOf(r.to)}
+                </span>
+                <span className="split-settlements__right">
+                  <span className="split-settlements__amount">{formatYen(r.amount)}</span>
+                  <span className={'split-status' + (r.paid ? ' is-paid' : '')}>{r.paid ? '支払い済み' : '未払い'}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : split.settlements.length === 0 ? (
         <p className="muted">精算はありません</p>
       ) : (
         <ul className="split-card split-settlements">
@@ -284,6 +318,17 @@ export default function SplitPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {!split.confirmed && (
+        <button
+          type="button"
+          className="button"
+          disabled={busy || split.expenses.length === 0}
+          onClick={handleConfirm}
+        >
+          確定して請求する
+        </button>
       )}
     </section>
   )

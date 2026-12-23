@@ -6,6 +6,7 @@ export const createSplit = (groupId, title) => api.post(`/groups/${groupId}/spli
 export const fetchSplit = (id) => api.get(`/splits/${id}`)
 export const addExpense = (id, expense) => api.post(`/splits/${id}/expenses`, expense)
 export const updateExpense = (id, expenseId, expense) => api.put(`/splits/${id}/expenses/${expenseId}`, expense)
+export const confirmSplit = (id) => api.post(`/splits/${id}/confirm`)
 export const deleteExpense = (id, expenseId) => api.delete(`/splits/${id}/expenses/${expenseId}`)
 
 // 1つの支払いの上限（円）。サーバーの SplitController と同じ値

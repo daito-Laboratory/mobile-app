@@ -65,8 +65,10 @@
 }
 
 .split-total__amount {
+  flex-shrink: 0;
   font-size: 1.4rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 /* 支払いの入力 */
@@ -253,4 +255,39 @@
 
 .split-settlements > li.is-self {
   font-weight: 600;
+}
+
+/* 確定済みの印 */
+.split-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+/* 確定したあとの請求：金額と、払われたか */
+.split-settlements__right {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.split-status {
+  padding: 1px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.split-status.is-paid {
+  border-color: var(--color-success);
+  color: var(--color-success);
 }

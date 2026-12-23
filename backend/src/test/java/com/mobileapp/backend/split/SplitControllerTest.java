@@ -85,6 +85,13 @@ class SplitControllerTest {
     }
 
     @Test
+    void 確定する人はセッションから取る() throws Exception {
+        mvc.perform(post("/api/splits/5/confirm").sessionAttr(CurrentUser.SESSION_KEY, 3L))
+                .andExpect(status().isNoContent());
+        verify(splits).confirm(3, 5);
+    }
+
+    @Test
     void 支払いを消す() throws Exception {
         mvc.perform(delete("/api/splits/5/expenses/8").sessionAttr(CurrentUser.SESSION_KEY, 1L))
                 .andExpect(status().isNoContent());

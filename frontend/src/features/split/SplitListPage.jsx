@@ -78,7 +78,10 @@ export default function SplitListPage() {
           {splits.map((s) => (
             <li key={s.id}>
               <Link className="split-card split-list__item" to={`/payment/splits/${s.id}`}>
-                <span className="split-list__title">{s.title}</span>
+                <span className="split-list__title">
+                  {s.title}
+                  {s.confirmed && <span className="split-badge">確定済み</span>}
+                </span>
                 <span className="split-list__meta">
                   {s.expenseCount}件 ・ {formatYen(s.total)}
                 </span>
