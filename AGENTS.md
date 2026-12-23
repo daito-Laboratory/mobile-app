@@ -7,7 +7,7 @@ AI ツール（Claude Code、Codex など）が作業の前に読む、共通の
 ## 先に読むもの
 
 - 全体の構成と決まり：`docs/architecture.md`
-- 機能の仕様：`docs/balance.md`、`docs/transfer.md`、`docs/user-settings.md`、`docs/home.md`、`docs/notification.md`、`docs/budget.md`、`docs/payment-request.md`、`docs/payment-link.md`（その機能を触るとき）
+- 機能の仕様：`docs/balance.md`、`docs/transfer.md`、`docs/user-settings.md`、`docs/home.md`、`docs/notification.md`、`docs/budget.md`、`docs/payment-request.md`、`docs/payment-link.md`、`docs/split.md`（その機能を触るとき）
 - 担当と画面の一覧：`README.md`
 - 作業の手順書：API の追加・変更は `.agents/skills/add-api/SKILL.md`、DB の変更は `.agents/skills/change-db/SKILL.md`
 

@@ -44,7 +44,8 @@ test('グループを作成し、招待権限を付与・解除して退会す�
   await page.getByRole('button', { name: '3人目を削除' }).click()
   await shot(page, 'groups-create', 'グループ名と最初のメンバーを入力', { mask: [code] })
   await page.getByRole('button', { name: 'グループを作成', exact: true }).click()
-  await page.getByText('旅行メンバー（3人）').click()
+  await expect(page.getByText('旅行メンバー（3人）')).toBeVisible()
+  await page.getByText('メンバー・招待').click()
   // 追加する前の確認に、名前とIDが出る
   expect(messages[0]).toContain(`参加者（@${member.userCode}）`)
   expect(messages[0]).toContain(`同級生（@${second.userCode}）`)

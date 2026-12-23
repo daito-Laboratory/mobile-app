@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { lookupUser } from '../../api/authApi.js'
 import Avatar from '../../components/Avatar.jsx'
 import { SkeletonList } from '../../components/Loading.jsx'
@@ -77,14 +77,14 @@ function MemberForm({ group, busy, run }) {
           onClick={() => setCodes([...codes, ''])}>＋ もう1人招待する</button>
       )}
       <small>招待した人は承認なしですぐに参加します。</small>
-      <button className="button" disabled={busy}>
+      <button className={group ? 'button button-outline' : 'button'} disabled={busy}>
         {sending ? (group ? '追加中…' : '作成中…') : group ? 'メンバーを追加' : 'グループを作成'}
       </button>
     </form>
   )
 }
 
-// focused：お知らせから開いたグループ（はじめから開いて、そこまで動かす）
+// focused：お知らせから開いたグループ（はじめからメンバーの一覧を開いて、そこまで動かす）
 function GroupCard({ group, busy, run, focused }) {
   const { id, name, members } = group
   const me = members.find((member) => member.self)
@@ -107,36 +107,42 @@ function GroupCard({ group, busy, run, focused }) {
   }
 
   return (
-    <details className="group-card" ref={cardRef} open={focused}>
-      <summary>{name}（{members.length}人）</summary>
-      <ul>
-        {members.map((member) => (
-          <li key={member.userCode}>
-            <Avatar name={member.displayName} />
-            <div className="group-member">
-              <strong>{member.displayName}{member.self && '（自分）'}</strong>
-              <small>@{member.userCode}</small>
-            </div>
-            {member.owner ? <span>管理者</span> : me.owner ? (
-              <label>
-                <input type="checkbox" checked={member.canInvite} disabled={busy}
-                  aria-label={`@${member.userCode} の招待権限`}
-                  onChange={(event) => {
-                    const enabled = event.target.checked
-                    run(() => changePermission(id, member.userCode, enabled),
-                      `@${member.userCode} さんの招待権限を${enabled ? '付与' : '解除'}しました`)
-                  }} />
-                招待を許可
-              </label>
-            ) : member.canInvite && <span>招待可</span>}
-          </li>
-        ))}
-      </ul>
-      {me.canInvite && <MemberForm group={group} busy={busy} run={run} />}
-      <button className="button button-danger" disabled={busy} onClick={leave}>
-        {leaving ? '退会中…' : 'グループを退会'}
-      </button>
-    </details>
+    <div className="group-card" ref={cardRef}>
+      <p className="group-card__title">{name}（{members.length}人）</p>
+      <p className="group-card__names">{members.map((member) => member.displayName).join('・')}</p>
+      {/* グループでいちばん使うのは割り勘なので、開かなくても押せるところに置く */}
+      <Link className="button" to={`/payment/groups/${id}/splits`}>割り勘</Link>
+      <details className="group-card__settings" open={focused}>
+        <summary>メンバー・招待</summary>
+        <ul>
+          {members.map((member) => (
+            <li key={member.userCode}>
+              <Avatar name={member.displayName} />
+              <div className="group-member">
+                <strong>{member.displayName}{member.self && '（自分）'}</strong>
+                <small>@{member.userCode}</small>
+              </div>
+              {member.owner ? <span>管理者</span> : me.owner ? (
+                <label>
+                  <input type="checkbox" checked={member.canInvite} disabled={busy}
+                    aria-label={`@${member.userCode} の招待権限`}
+                    onChange={(event) => {
+                      const enabled = event.target.checked
+                      run(() => changePermission(id, member.userCode, enabled),
+                        `@${member.userCode} さんの招待権限を${enabled ? '付与' : '解除'}しました`)
+                    }} />
+                  招待を許可
+                </label>
+              ) : member.canInvite && <span>招待可</span>}
+            </li>
+          ))}
+        </ul>
+        {me.canInvite && <MemberForm group={group} busy={busy} run={run} />}
+        <button type="button" className="group-leave" disabled={busy} onClick={leave}>
+          {leaving ? '退会中…' : 'グループを退会'}
+        </button>
+      </details>
+    </div>
   )
 }
 

@@ -40,10 +40,10 @@ test('グループに追加されるとお知らせが届き、押すとその�
   await notice.click()
   await expect(page).toHaveURL(/\/payment\/groups$/)
   const card = page.locator('.group-card', { hasText: '旅行メンバー' })
-  await expect(card).toHaveAttribute('open')
-  await expect(page.locator('.group-card[open]')).toHaveCount(1)
+  await expect(card.locator('details')).toHaveAttribute('open')
+  await expect(page.locator('.group-card details[open]')).toHaveCount(1)
   await shot(page, 'group-notice-open', 'お知らせから開いたグループ', {
-    mask: [page.locator('.group-card[open] li small')],
+    mask: [page.locator('.group-card details[open] li small')],
     style: '.group-card li small { display: inline-block; width: 10em; }',
   })
 

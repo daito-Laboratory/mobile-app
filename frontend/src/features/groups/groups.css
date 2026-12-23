@@ -15,9 +15,27 @@
   box-shadow: var(--shadow-card);
 }
 
-.group-card summary {
+.group-card {
+  display: grid;
+  gap: 10px;
+}
+
+.group-card__title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.group-card__names {
+  margin: -6px 0 0;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+/* メンバーの一覧・招待・退会は、押したときだけ開く */
+.group-card__settings summary {
   cursor: pointer;
-  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--color-muted);
 }
 
 .group-card summary::marker {
@@ -62,9 +80,18 @@
   gap: 10px;
 }
 
-.group-card .button-danger {
-  width: 100%;
-  margin-top: 16px;
+/* 退会は取り消せない操作なので、目立たない文字のボタンにする */
+.group-leave {
+  display: block;
+  margin: 16px 0 0 auto;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--color-danger);
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .group-invite-row {
