@@ -6,7 +6,7 @@ const PLAYER_COLORS = [
   '#1f5fd0', '#d98200', '#0a7d5a', '#7a3fb8', '#30363d', '#0e7c93', '#a8327d', '#7b5a1e', '#4a6a2a', '#5c6675',
 ]
 const COAT_COLORS = ['#8a5230', '#5b3420', '#b87a45', '#3c2a22', '#a39a92']
-const SELF_COLOR = '#e60000' // --color-primary と同じ
+const RED = '#e60000' // --color-primary と同じ
 const HIGHLIGHT = '#ffe14d'
 
 export const playerColor = (lane) => PLAYER_COLORS[lane % PLAYER_COLORS.length]
@@ -195,14 +195,14 @@ export function drawHorse(c, { x, y, scale, phase, lane, back = false, graze = 0
   c.restore()
 }
 
-/** 馬のうしろに付ける名前の札。自分は赤い「あなた」。馬が画面の外に出たら、端に残して「◀」「▶」を付ける */
-export function drawNameTag(c, { x, y, name, self, lane, width }) {
+/** 馬のうしろに付ける名前の札。馬が画面の外に出たら、端に残して「◀」「▶」を付ける */
+export function drawNameTag(c, { x, y, name, lane, width }) {
   setFont(c, 13)
-  const label = self ? 'あなた' : fitText(c, name, 84)
+  const label = fitText(c, name, 84)
   const text = x < -40 ? `◀ ${label}` : x > width ? `${label} ▶` : label
   const w = c.measureText(text).width + 16
   const center = Math.max(w / 2 + 4, Math.min(width - w / 2 - 4, x))
-  c.fillStyle = self ? SELF_COLOR : playerColor(lane)
+  c.fillStyle = playerColor(lane)
   c.beginPath()
   c.roundRect(center - w / 2, y - 10, w, 20, 10)
   c.fill()
@@ -210,8 +210,8 @@ export function drawNameTag(c, { x, y, name, self, lane, width }) {
   centerText(c, text, center, y + 0.5)
 }
 
-/** 競馬場。camera の分だけ景色が左へ流れる。selfLane のコースは明るくする */
-export function drawCourse(c, { width, height, sky, camera, lanes, laneHeight, selfLane }) {
+/** 競馬場。camera の分だけ景色が左へ流れる */
+export function drawCourse(c, { width, height, sky, camera, lanes, laneHeight }) {
   const gradient = c.createLinearGradient(0, 0, 0, sky)
   gradient.addColorStop(0, '#7cc4ee')
   gradient.addColorStop(1, '#e3f4fb')
@@ -235,7 +235,7 @@ export function drawCourse(c, { width, height, sky, camera, lanes, laneHeight, s
     c.fill()
     c.fillStyle = '#d6dbe0'
     c.fillRect(x, sky - 36, 170, 36)
-    c.fillStyle = SELF_COLOR
+    c.fillStyle = RED
     c.beginPath()
     c.moveTo(x - 8, sky - 44)
     c.lineTo(x + 182, sky - 52)
@@ -257,10 +257,6 @@ export function drawCourse(c, { width, height, sky, camera, lanes, laneHeight, s
   c.fillStyle = '#48a855'
   for (let x = -(camera % 120); x < width; x += 120) c.fillRect(x, sky, 60, height - sky)
   const top = sky + 14
-  if (selfLane >= 0) {
-    c.fillStyle = 'rgb(255 255 255 / 0.34)'
-    c.fillRect(0, top + selfLane * laneHeight, width, laneHeight)
-  }
   c.fillStyle = 'rgb(255 255 255 / 0.4)'
   for (let i = 1; i < lanes; i++) c.fillRect(0, top + i * laneHeight, width, 1)
   // 柵
@@ -288,7 +284,7 @@ export function drawStart(c, { x, sky, height, lanes, laneHeight, open }) {
     c.fillRect(x - 92, y + 2, 99, 2)
     if (open || i === lanes) continue
     for (let k = 0; k * 9 < laneHeight - 8; k++) { // 赤と白の扉
-      c.fillStyle = k % 2 ? '#fff' : SELF_COLOR
+      c.fillStyle = k % 2 ? '#fff' : RED
       c.fillRect(x, y + 4 + k * 9, 7, 9)
     }
   }
@@ -302,7 +298,7 @@ export function drawCountdown(c, { text, width, y, pulse }) {
   setFont(c, text.length > 1 ? 46 : 88, 900)
   c.lineJoin = 'round'
   c.lineWidth = 12
-  c.strokeStyle = SELF_COLOR
+  c.strokeStyle = RED
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   c.strokeText(text, 0, 0)
@@ -367,14 +363,14 @@ export function drawGoal(c, { x, sky, height }) {
     c.fillStyle = i % 2 ? '#111' : '#fff'
     c.fillRect(x + 6, y, 6, 8)
   }
-  c.fillStyle = SELF_COLOR
+  c.fillStyle = RED
   c.fillRect(x - 26, sky - 26, 64, 24)
   c.fillStyle = '#fff'
   setFont(c, 15, 800)
   centerText(c, 'ゴール', x + 6, sky - 13.5)
 }
 
-/** ルーレットの円盤。people は { name, self }。names を false にすると、名前を出さない（選ぶ画面の小さい絵） */
+/** ルーレットの円盤。people は { name }。names を false にすると、名前を出さない（選ぶ画面の小さい絵） */
 export function drawWheel(c, { x, y, radius, people, rotation, names = true }) {
   const angle = (Math.PI * 2) / people.length
   c.save()
@@ -402,15 +398,6 @@ export function drawWheel(c, { x, y, radius, people, rotation, names = true }) {
     c.lineWidth = 2
     c.stroke()
   })
-  const self = people.findIndex((p) => p.self)
-  if (names && self >= 0) {
-    sector(self, radius - 3)
-    c.fillStyle = 'rgb(255 255 255 / 0.2)'
-    c.fill()
-    c.strokeStyle = HIGHLIGHT
-    c.lineWidth = 6
-    c.stroke()
-  }
   if (names) {
     const size = people.length > 8 ? 13 : 18
     const maxWidth = Math.min(120, radius * 0.64 * angle - 10)
@@ -422,11 +409,6 @@ export function drawWheel(c, { x, y, radius, people, rotation, names = true }) {
       c.fillStyle = '#fff'
       setFont(c, size, 800)
       centerText(c, fitText(c, person.name, maxWidth), 0, 0)
-      if (person.self) {
-        c.fillStyle = HIGHLIGHT
-        setFont(c, 13, 800)
-        centerText(c, 'あなた', 0, -21)
-      }
       c.restore()
     })
   }
@@ -441,7 +423,7 @@ export function drawWheel(c, { x, y, radius, people, rotation, names = true }) {
   c.beginPath()
   c.arc(x, y, radius * 0.2, 0, 7)
   c.fill()
-  c.fillStyle = SELF_COLOR
+  c.fillStyle = RED
   c.beginPath()
   c.arc(x, y, radius * 0.14, 0, 7)
   c.fill()

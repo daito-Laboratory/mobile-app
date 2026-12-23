@@ -114,12 +114,6 @@
   border-radius: var(--radius-control);
 }
 
-.game-players li.is-self {
-  border-color: var(--color-primary);
-  background: var(--color-primary-faint);
-  font-weight: 700;
-}
-
 .game-number {
   display: grid;
   flex-shrink: 0;
@@ -134,15 +128,6 @@
 
 .game-name {
   min-width: 0;
-}
-
-.game-you {
-  flex-shrink: 0;
-  padding: 1px 10px;
-  border-radius: 999px;
-  background: var(--color-primary);
-  color: #fff;
-  font-size: 0.8rem;
 }
 
 .game-place {
@@ -183,11 +168,6 @@
   font-size: 0.8rem;
 }
 
-.game-status p.is-self {
-  border-color: var(--color-primary);
-  background: var(--color-primary-faint);
-}
-
 .game-status strong {
   display: block;
   color: var(--color-text);
@@ -206,18 +186,14 @@
   cursor: pointer;
 }
 
-/* 結果。セーフは緑、自分のおごりは赤 */
+/* 結果 */
 .game-result {
   padding: 22px 16px;
   border-radius: var(--radius-card);
-  background: var(--color-success);
+  background: var(--color-primary);
   color: #fff;
   text-align: center;
   animation: game-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
-}
-
-.game-result.is-lose {
-  background: var(--color-primary);
 }
 
 .game-result p {

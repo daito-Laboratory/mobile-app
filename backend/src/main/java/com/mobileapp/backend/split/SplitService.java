@@ -118,6 +118,7 @@ public class SplitService {
     /**
      * 勝負する：割る人の中から、全額おごる1人をくじで決める。1つの支払いにつき1回だけで、取り消せない。
      * 決まると、その支払いの割る人はおごる人だけになる（精算の計算はふだんと同じ）。
+     * ほかの人が先に始めていたら、くじは引かずにその結果を返す（だれが押しても同じ勝負になる）。
      * expectedAmount と expectedCodes は、始めた人の画面に出ていた内容。ほかの人が直していたら始めない
      */
     @Transactional
@@ -127,7 +128,7 @@ public class SplitService {
         var row = splits.expenses(split).stream().filter(e -> e.id() == expense).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "支払いが見つかりません"));
         if (splits.hasGame(expense)) {
-            throw new ResponseStatusException(CONFLICT, "この支払いの勝負は、もう終わっています");
+            return out(splits.games(split).get(expense), user);
         }
         var players = row.participants();
         var codes = new HashSet<>(players.stream().map(Person::userCode).toList());

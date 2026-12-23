@@ -84,14 +84,13 @@ export function planRace(people, seed) {
 
 /**
  * 競馬のアニメーション。
- * people：馬の番号の順の { name, self, place }。seed：同じ数なら同じレースになる
- * onTick：{ talk（実況）, selfPlace, last（いまビリの人の名前） }。スタート前は順位が null、名前が空、onEnd：最後の馬がゴールしたとき
+ * people：馬の番号の順の { name, place }。seed：同じ数なら同じレースになる
+ * onTick：{ talk（実況）, first（いま先頭の人の名前）, last（いまビリの人の名前） }。スタート前は名前が空、onEnd：最後の馬がゴールしたとき
  * 返り値を呼ぶと止まる
  */
 export function startRace(canvas, { people, seed, onTick, onEnd }) {
   const horses = planRace(people, seed)
   const count = people.length
-  const selfLane = people.findIndex((p) => p.self)
   const finish = horses.map((h) => h.goalTime).sort((a, b) => a - b)
   const [rivalGoal, lastGoal] = finish.slice(-2) // ビリから2番目と、ビリのゴールの時刻
 
@@ -152,7 +151,7 @@ export function startRace(canvas, { people, seed, onTick, onEnd }) {
     const target = Math.min(middle * distance - width * 0.42, distance - width * 0.5)
     camera += (target - camera) * Math.min(1, dt * 6)
 
-    drawCourse(c, { width, height, sky: SKY, camera: camera + 9000, lanes: count, laneHeight, selfLane })
+    drawCourse(c, { width, height, sky: SKY, camera: camera + 9000, lanes: count, laneHeight })
     const startX = nose + 6 - camera
     if (startX > -60) drawStart(c, { x: startX, sky: SKY, height, lanes: count, laneHeight, open: wait <= 0 })
     const goalX = distance + nose - camera // 鼻先が着いたらゴール
@@ -168,7 +167,7 @@ export function startRace(canvas, { people, seed, onTick, onEnd }) {
       const graze = event?.kind === 'STOP' ? Math.min(1, (time - event.start) / 0.02, (event.end - time) / 0.02) : 0
       drawHorse(c, { x, y, scale, phase: phases[lane], lane, back: speed < -0.05, graze, still: Math.abs(speed) < 0.05 })
       if (event?.kind === 'TIRED') drawSweat(c, { x, y, scale, time: time * SECONDS })
-      drawNameTag(c, { x: x - 74 * scale, y: y - 22 * scale, name: person.name, self: person.self, lane, width })
+      drawNameTag(c, { x: x - 74 * scale, y: y - 22 * scale, name: person.name, lane, width })
       if (event) drawBubble(c, { x: x + 84 * scale, y: y - 46 * scale, text: EVENTS[event.kind].bubble, width })
     })
 
@@ -183,7 +182,7 @@ export function startRace(canvas, { people, seed, onTick, onEnd }) {
     const started = wait <= 0
     onTick({
       talk,
-      selfPlace: started && selfLane >= 0 ? rank.indexOf(selfLane) + 1 : null,
+      first: started ? people[rank[0]].name : '',
       last: started ? people[rank[count - 1]].name : '',
     })
 

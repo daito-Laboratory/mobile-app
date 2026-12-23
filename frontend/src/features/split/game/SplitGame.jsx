@@ -18,7 +18,7 @@ function Preview({ kind, count }) {
     const height = 128
     const [c, width] = fitCanvas(ref.current, height)
     if (kind === 'RACE') {
-      drawCourse(c, { width, height, sky: 50, camera: 40, lanes: 2, laneHeight: 32, selfLane: -1 })
+      drawCourse(c, { width, height, sky: 50, camera: 40, lanes: 2, laneHeight: 32 })
       drawHorse(c, { x: width * 0.36, y: 92, scale: 0.85, phase: 2.2, lane: 0 })
       drawHorse(c, { x: width * 0.62, y: 116, scale: 0.85, phase: 0.6, lane: 1 })
     } else {
@@ -31,13 +31,12 @@ function Preview({ kind, count }) {
   return <canvas ref={ref} aria-hidden="true" />
 }
 
-// 参加する人の1行（馬の番号と同じ色の札・名前・「あなた」）
+// 参加する人の1行（馬の番号と同じ色の札・名前）。1台のスマホをみんなで見ることもあるので、「あなた」は出さず、全員を同じ見た目にする
 function PlayerRow({ person, lane, children }) {
   return (
-    <li className={person.self ? 'is-self' : undefined}>
+    <li>
       <span className="game-number" style={{ background: playerColor(lane) }}>{lane + 1}</span>
       <span className="game-name">{person.displayName}</span>
-      {person.self && <span className="game-you">あなた</span>}
       {children}
     </li>
   )
@@ -46,12 +45,12 @@ function PlayerRow({ person, lane, children }) {
 // アニメーション（終わるか「結果までとばす」で onEnd）
 function Stage({ game, seed, onEnd }) {
   const canvasRef = useRef(null)
-  const [tick, setTick] = useState({ talk: '', selfPlace: null, last: '' })
+  const [tick, setTick] = useState({ talk: '', first: '', last: '' })
   const isRace = game.kind === 'RACE'
   const count = game.players.length
 
   useEffect(() => {
-    const people = game.players.map(({ person, place }) => ({ name: person.displayName, self: person.self, place }))
+    const people = game.players.map(({ person, place }) => ({ name: person.displayName, place }))
     const start = game.kind === 'RACE' ? startRace : startRoulette
     return start(canvasRef.current, {
       people,
@@ -59,19 +58,18 @@ function Stage({ game, seed, onEnd }) {
       onEnd,
       // 毎コマ呼ばれるので、文字が変わったときだけ描き直す
       onTick: (next) => setTick((old) =>
-        old.talk === next.talk && old.selfPlace === next.selfPlace && old.last === next.last ? old : next),
+        old.talk === next.talk && old.first === next.first && old.last === next.last ? old : next),
     })
   }, [game, seed, onEnd])
 
-  const joined = game.players.some(({ person }) => person.self)
   return (
     <>
       <p className="game-talk" aria-live="polite">{tick.talk}</p>
       <canvas ref={canvasRef} className="game-stage" role="img" aria-label={isRace ? '競馬のレース' : 'ルーレット'} />
       <div className="game-status">
-        <p className="is-self">
-          {isRace ? 'あなたの順位' : 'あなたが当たる確率'}
-          <strong>{!joined ? '観戦中' : !isRace ? `${count}人に1人` : tick.selfPlace ? `${tick.selfPlace}位 / ${count}人` : '—'}</strong>
+        <p>
+          {isRace ? 'いま先頭' : '当たる確率'}
+          <strong>{isRace ? tick.first || '—' : `${count}人に1人`}</strong>
         </p>
         <p>
           {isRace ? 'いまビリ' : 'いま指している人'}
@@ -85,13 +83,12 @@ function Stage({ game, seed, onEnd }) {
 
 function Result({ expense, game, onClose, onReplay }) {
   const { loser, players } = game
-  const joined = players.some(({ person }) => person.self)
   const isPayer = loser.userCode === expense.payer.userCode
   const ranking = players.map((player, lane) => ({ ...player, lane })).sort((a, b) => a.place - b.place)
   return (
     <div className="game-body">
-      <div className={'game-result' + (loser.self ? ' is-lose' : '')} role="status">
-        <p>{loser.self ? 'あなたの負け…' : joined ? 'あなたはセーフ！' : '結果が出ました'}</p>
+      <div className="game-result" role="status">
+        <p>勝負の結果</p>
         <strong>{loser.displayName}のおごり</strong>
         <p>{expense.purpose} {formatYen(expense.amount)}</p>
       </div>
@@ -142,6 +139,7 @@ export default function SplitGame({ splitId, expense, onClose }) {
     setStarting(kind)
     setError('')
     try {
+      // ほかの人が先に始めていたら、その勝負が返る（だれが押しても同じ結果になる）
       setGame(await playGame(splitId, expense, kind))
       setStep(calm ? 'result' : 'play')
     } catch (e) {

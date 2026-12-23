@@ -50,7 +50,7 @@ export function startRoulette(canvas, { people, seed, onTick, onEnd }) {
     drawWheel(c, { x: width / 2, y: height / 2 + 10, radius, people, rotation })
     const tilt = u > 0 && u < 1 ? -0.35 * Math.max(0, 1 - (now - changedAt) / 110) : 0 // マスが変わるたびに針がはねる
     drawPointer(c, { x: width / 2, y: height / 2 - radius - 6, scale: 1.25, tilt })
-    onTick({ talk: comment(u), selfPlace: null, last: people[pointed].name })
+    onTick({ talk: comment(u), last: people[pointed].name })
 
     if (seconds > WAIT_SECONDS + SPIN_SECONDS + 0.9) onEnd()
     else frame = requestAnimationFrame(draw)

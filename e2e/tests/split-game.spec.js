@@ -30,13 +30,12 @@ test('競馬で勝負すると、おごる人が決まって精算が変わり�
   await page.getByRole('button', { name: '勝負する' }).click()
   const game = page.getByRole('dialog', { name: '夕食 9,000円' })
   await expect(game.getByRole('listitem')).toHaveCount(3)
-  await expect(game.getByText('あなた', { exact: true })).toBeVisible()
   await shot(page, '64-split-game', '割り勘：支払いの勝負（競馬かルーレットを選ぶ）')
 
-  // 競馬：自分の順位が出る。最後まで待たずに結果へ
+  // 競馬：最後まで待たずに結果へ
   await game.getByRole('button', { name: /競馬で勝負/ }).click()
   await expect(game.getByRole('img', { name: '競馬のレース' })).toBeVisible()
-  await expect(game.getByText(/[1-3]位 \/ 3人/)).toBeVisible({ timeout: 10_000 }) // スタート前の「3・2・1」のあとに出る
+  await expect(game.locator('.game-status strong').first()).toHaveText(/^(幹事|参加者|友人)$/, { timeout: 10_000 }) // スタート前の「3・2・1」のあとに、先頭の人が出る
   await game.getByRole('button', { name: '結果までとばす' }).click()
   const result = await game.getByText(/のおごり$/).textContent()
   await expect(game.getByRole('list', { name: '順位' }).getByRole('listitem').last()).toContainText('ビリ')
@@ -59,6 +58,25 @@ test('競馬で勝負すると、おごる人が決まって精算が変わり�
   await expect.poll(() => race.evaluate((canvas) => canvas.width), { message: '競馬の絵の幅' }).toBeGreaterThan(300)
   await other.getByRole('button', { name: '結果までとばす' }).click()
   await expect(other.getByRole('dialog').getByText(result)).toBeVisible()
+  await other.context().close()
+})
+
+test('2人が別々に「勝負する」を押しても、同じ結果になる', async ({ page, request, browser }) => {
+  const { owner, friend, id } = await setup(request)
+  const other = await (await browser.newContext()).newPage()
+  await openSplit(page, owner, id)
+  await openSplit(other, friend, id)
+
+  // 幹事は競馬、友人はルーレットを押す。先に始まった幹事の競馬が、友人の画面にも出る
+  const results = []
+  for (const [screen, kind] of [[page, '競馬'], [other, 'ルーレット']]) {
+    await screen.getByRole('button', { name: '勝負する' }).click()
+    await screen.getByRole('button', { name: new RegExp(`${kind}で勝負`) }).click()
+    await expect(screen.getByRole('img', { name: '競馬のレース' })).toBeVisible()
+    await screen.getByRole('button', { name: '結果までとばす' }).click()
+    results.push(await screen.getByRole('dialog').getByRole('listitem').allTextContents())
+  }
+  expect(results[1]).toEqual(results[0])
   await other.context().close()
 })
 

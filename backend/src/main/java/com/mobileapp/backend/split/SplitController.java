@@ -79,7 +79,7 @@ public class SplitController {
             @NotEmpty(message = "参加する人を指定してください")
             List<@NotBlank(message = "参加する人を指定してください") String> participantUserCodes) {}
 
-    /** 勝負する：割る人の中から、全額おごる1人を決める */
+    /** 勝負する：割る人の中から、全額おごる1人を決める。もう決まっていれば、その結果を返す */
     @PostMapping("/splits/{id}/expenses/{expenseId}/game")
     public SplitResponse.Game playGame(@PathVariable long id, @PathVariable long expenseId,
             @Valid @RequestBody GameRequest request) {

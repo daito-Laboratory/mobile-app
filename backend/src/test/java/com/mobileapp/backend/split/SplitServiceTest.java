@@ -247,10 +247,20 @@ class SplitServiceTest {
     }
 
     @Test
-    void 勝負は1つの支払いにつき1回だけ() {
-        支払い7がある(CAROL);
+    void もう勝負が決まっていればだれが押しても同じ結果を返す() {
+        支払い7がある(CAROL); // 決まったあとは、割る人がおごる人だけになっている
         when(repo.hasGame(7)).thenReturn(true);
-        勝負できない(1, 3000, ALL, HttpStatus.CONFLICT);
+        when(repo.games(5)).thenReturn(Map.of(7L, new GameRow(SplitGameKind.RACE,
+                List.of(new PlayerRow(ALICE, 1), new PlayerRow(BOB, 2), new PlayerRow(CAROL, 3)))));
+
+        for (long user : List.of(1L, 2L, 3L)) {
+            var game = service.playGame(user, 5, 7, SplitGameKind.ROULETTE, 3000, ALL);
+            assertThat(game.kind()).isEqualTo(SplitGameKind.RACE);
+            assertThat(game.players()).extracting(SplitResponse.Player::place).containsExactly(1, 2, 3);
+            assertThat(game.loser().userCode()).isEqualTo("carol");
+        }
+        verify(repo, never()).addGame(anyLong(), any(), anyLong());
+        verify(repo, never()).removeParticipants(anyLong());
     }
 
     @Test
