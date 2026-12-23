@@ -44,5 +44,5 @@ test('使いすぎの上限を設定すると、更新のお知らせが出て�
   await page.goto('/')
   await expect(card).toContainText('1,500円 / 1,000円')
   await expect(card).toContainText('上限を500円超えています')
-  await shot(page, '52-home-budget-over', 'ホーム：上限を超えたとき', { mask: [page.locator('ul.partner-list')] })
+  await shot(page, '52-home-budget-over', 'ホーム：上限を超えたとき', { mask: [page.locator('#quick-partner')] })
 })
