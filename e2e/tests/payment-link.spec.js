@@ -31,7 +31,7 @@ test('請求リンクを、アカウントのない人が登録してから払�
   // 登録のあとは、請求の画面に戻ってくる。だれに・いくらかは DB から読む
   await expect(guest).toHaveURL(url)
   await expect(guest.getByText(`E2E幹事（${requester.userCode}）さんから`)).toBeVisible()
-  await expect(guest.getByText('¥700', { exact: true })).toBeVisible()
+  await expect(guest.getByText('700円', { exact: true })).toBeVisible()
 
   // 登録したばかりで残高が0円なので払えず、チャージを案内する
   await guest.getByRole('button', { name: '承認して送金' }).click()
@@ -52,7 +52,7 @@ test('請求リンクを、アカウントのない人が登録してから払�
 
   // 請求した人の残高が増えている（請求の個人の画面には下部タブがないので、ホームを直接開く）
   await page.goto('/')
-  await expect(page.locator('.balance-amount')).toHaveText('¥700')
+  await expect(page.locator('.balance-amount')).toHaveText('700円')
 })
 
 test('請求リンクを、アカウントを持っている人がログインしてから払う', async ({ page, browser, baseURL }) => {
