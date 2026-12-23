@@ -13,7 +13,7 @@ test('グループで割り勘を作り、支払いを入力すると精算が�
   await login(page, owner.userCode, owner.password)
   await expect(page.getByRole('link', { name: '取引履歴を見る' })).toBeVisible()
   await page.goto('/payment/groups')
-  await page.getByText('旅行メンバー（3人）').click()
+  await expect(page.getByText('旅行メンバー（3人）')).toBeVisible()
   await page.getByRole('link', { name: '割り勘', exact: true }).click()
   await expect(page.getByRole('heading', { name: '旅行メンバーの割り勘' })).toBeVisible()
   await expect(page.getByText('まだ割り勘はありません')).toBeVisible()

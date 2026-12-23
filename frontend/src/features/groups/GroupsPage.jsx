@@ -57,7 +57,7 @@ function MemberForm({ group, busy, run }) {
           onClick={() => setCodes([...codes, ''])}>＋ もう1人招待する</button>
       )}
       <small>招待した人は承認なしですぐに参加します。</small>
-      <button className="button" disabled={busy}>{group ? 'メンバーを追加' : 'グループを作成'}</button>
+      <button className={group ? 'button button-outline' : 'button'} disabled={busy}>{group ? 'メンバーを追加' : 'グループを作成'}</button>
     </form>
   )
 }
@@ -75,34 +75,39 @@ function GroupCard({ group, busy, run }) {
   }
 
   return (
-    <details className="group-card">
-      <summary>{name}（{members.length}人）</summary>
-      <ul>
-        {members.map((member) => (
-          <li key={member.userCode}>
-            <div>
-              <strong>{member.displayName}{member.self && '（自分）'}</strong>
-              <small>@{member.userCode}</small>
-            </div>
-            {member.owner ? <span>管理者</span> : me.owner ? (
-              <label>
-                <input type="checkbox" checked={member.canInvite} disabled={busy}
-                  aria-label={`@${member.userCode} の招待権限`}
-                  onChange={(event) => {
-                    const enabled = event.target.checked
-                    run(() => changePermission(id, member.userCode, enabled),
-                      `@${member.userCode} さんの招待権限を${enabled ? '付与' : '解除'}しました`)
-                  }} />
-                招待を許可
-              </label>
-            ) : member.canInvite && <span>招待可</span>}
-          </li>
-        ))}
-      </ul>
-      <Link className="button button-outline" to={`/payment/groups/${id}/splits`}>割り勘</Link>
-      {me.canInvite && <MemberForm group={group} busy={busy} run={run} />}
-      <button className="button button-danger" disabled={busy} onClick={leave}>グループを退会</button>
-    </details>
+    <div className="group-card">
+      <p className="group-card__title">{name}（{members.length}人）</p>
+      <p className="group-card__names">{members.map((member) => member.displayName).join('・')}</p>
+      {/* グループでいちばん使うのは割り勘なので、開かなくても押せるところに置く */}
+      <Link className="button" to={`/payment/groups/${id}/splits`}>割り勘</Link>
+      <details className="group-card__settings">
+        <summary>メンバー・招待</summary>
+        <ul>
+          {members.map((member) => (
+            <li key={member.userCode}>
+              <div>
+                <strong>{member.displayName}{member.self && '（自分）'}</strong>
+                <small>@{member.userCode}</small>
+              </div>
+              {member.owner ? <span>管理者</span> : me.owner ? (
+                <label>
+                  <input type="checkbox" checked={member.canInvite} disabled={busy}
+                    aria-label={`@${member.userCode} の招待権限`}
+                    onChange={(event) => {
+                      const enabled = event.target.checked
+                      run(() => changePermission(id, member.userCode, enabled),
+                        `@${member.userCode} さんの招待権限を${enabled ? '付与' : '解除'}しました`)
+                    }} />
+                  招待を許可
+                </label>
+              ) : member.canInvite && <span>招待可</span>}
+            </li>
+          ))}
+        </ul>
+        {me.canInvite && <MemberForm group={group} busy={busy} run={run} />}
+        <button type="button" className="group-leave" disabled={busy} onClick={leave}>グループを退会</button>
+      </details>
+    </div>
   )
 }
 
