@@ -46,7 +46,8 @@ export default function HomePage() {
 
   return (
     <section className="page home">
-      <HomeHeader displayName={home.user.displayName} />
+      {/* 請求を承認するとお知らせが既読になるので、ベルの件数も取り直す */}
+      <HomeHeader key={`header-${revision}`} displayName={home.user.displayName} />
 
       {/* 残高表示は残高機能（山崎）の部品 */}
       <BalanceCard key={`balance-${revision}`} />

@@ -1,8 +1,10 @@
 // 担当: 植木（送金機能） 仕様: docs/transfer.md
-import { useEffect, useId, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { fetchBalance } from '../balance/balanceApi.js'
-import { fetchRecipient, fetchRecipientSuggestions, MAX_TRANSFER_AMOUNT } from './transferApi.js'
+import PaymentRequests from '../payment/PaymentRequests.jsx'
+import RecipientField from './RecipientField.jsx'
+import { fetchRecipient, MAX_TRANSFER_AMOUNT } from './transferApi.js'
 import { formatYen } from '../../utils/format.js'
 import './transfer.css'
 
@@ -10,6 +12,7 @@ import './transfer.css'
 export default function TransferPage() {
   const navigate = useNavigate()
   // 確認画面から「戻る」で来たときは、入力していた値を復元する
+  // お知らせの請求を押して来たときは、その請求の番号（paymentRequestId）が入っている
   const back = useLocation().state
 
   const [userCode, setUserCode] = useState(back?.recipient?.userCode ?? '')
@@ -17,44 +20,12 @@ export default function TransferPage() {
   const [balance, setBalance] = useState(null)
   const [error, setError] = useState('')
   const [checking, setChecking] = useState(false)
-  const [suggestions, setSuggestions] = useState([])
-  const [suggestionsLoading, setSuggestionsLoading] = useState(false)
-  const [suggestionsRequested, setSuggestionsRequested] = useState(false)
-  const [suggestionsError, setSuggestionsError] = useState('')
-  const [selectedRecipientCode, setSelectedRecipientCode] = useState('')
-  const suggestionsId = useId()
-
-  useEffect(() => {
+  const loadBalance = useCallback(() => {
     fetchBalance()
       .then((data) => setBalance(data.balance))
       .catch((e) => setError(e.message))
   }, [])
-
-  useEffect(() => {
-    const prefix = userCode.trim()
-    if (!prefix || prefix === selectedRecipientCode) return undefined
-
-    let active = true
-    const timeoutId = setTimeout(() => {
-      setSuggestionsLoading(true)
-      setSuggestionsRequested(true)
-      fetchRecipientSuggestions(prefix)
-        .then((results) => {
-          if (active) setSuggestions(results)
-        })
-        .catch((requestError) => {
-          if (active) setSuggestionsError(requestError.message)
-        })
-        .finally(() => {
-          if (active) setSuggestionsLoading(false)
-        })
-    }, 200)
-
-    return () => {
-      active = false
-      clearTimeout(timeoutId)
-    }
-  }, [userCode, selectedRecipientCode])
+  useEffect(loadBalance, [loadBalance])
 
   const value = Number(amount)
   const amountError =
@@ -85,71 +56,13 @@ export default function TransferPage() {
     }
   }
 
-  function handleUserCodeChange(e) {
-    setUserCode(e.target.value)
-    setSelectedRecipientCode('')
-    setSuggestions([])
-    setSuggestionsLoading(false)
-    setSuggestionsRequested(false)
-    setSuggestionsError('')
-  }
-
-  function selectSuggestion(suggestion) {
-    setUserCode(suggestion.userCode)
-    setSelectedRecipientCode(suggestion.userCode)
-    setSuggestions([])
-    setSuggestionsRequested(false)
-    setSuggestionsError('')
-  }
-
   return (
     <section className="page">
       <h1>送金</h1>
       <p className="muted">現在の残高：{balance === null ? '…' : formatYen(balance)}</p>
 
       <form className="transfer-form" onSubmit={handleSubmit}>
-        <div className="transfer-field recipient-field">
-          <label htmlFor={`${suggestionsId}-input`}>送金先のユーザーID</label>
-          <input
-            id={`${suggestionsId}-input`}
-            type="text"
-            autoCapitalize="none"
-            autoComplete="off"
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded={suggestions.length > 0}
-            aria-controls={suggestions.length > 0 ? suggestionsId : undefined}
-            placeholder="例：bob"
-            value={userCode}
-            onChange={handleUserCodeChange}
-          />
-          {suggestionsLoading && (
-            <p className="recipient-suggestion-status" role="status">候補を検索中…</p>
-          )}
-          {suggestionsError && <p className="error">{suggestionsError}</p>}
-          {suggestionsRequested && !suggestionsLoading && !suggestionsError
-            && suggestions.length === 0 && (
-              <p className="recipient-suggestion-status">該当する候補はありません</p>
-            )}
-          {suggestions.length > 0 && (
-            <ul className="recipient-suggestions" id={suggestionsId} role="listbox">
-              {suggestions.map((suggestion) => (
-                <li key={suggestion.userCode}>
-                  <button
-                    className="recipient-suggestion"
-                    type="button"
-                    role="option"
-                    aria-selected="false"
-                    onClick={() => selectSuggestion(suggestion)}
-                  >
-                    <span className="recipient-suggestion-code">{suggestion.userCode}</span>
-                    <span className="recipient-suggestion-name">{suggestion.displayName}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <RecipientField label="送金先のユーザーID" value={userCode} onChange={setUserCode} />
 
         <label className="transfer-field">
           金額（円）
@@ -170,6 +83,8 @@ export default function TransferPage() {
           {checking ? '確認中…' : '確認へ'}
         </button>
       </form>
+
+      <PaymentRequests onPaid={loadBalance} focusId={back?.paymentRequestId} />
     </section>
   )
 }

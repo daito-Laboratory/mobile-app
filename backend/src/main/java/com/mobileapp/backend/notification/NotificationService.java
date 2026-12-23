@@ -28,6 +28,21 @@ public class NotificationService {
         notificationRepository.insertTransferReceived(receiverId, transferId);
     }
 
+    /**
+     * 請求された人へお知らせを作る（請求機能から呼ぶ）。
+     * 請求の作成と同じトランザクションの中で呼ぶ。
+     */
+    @Transactional
+    public void notifyPaymentRequested(long payerId, long paymentRequestId) {
+        notificationRepository.insertPaymentRequested(payerId, paymentRequestId);
+    }
+
+    /** 請求を支払ったとき、その請求のお知らせを既読にする（請求機能から呼ぶ）。 */
+    @Transactional
+    public void markPaymentRequestRead(long payerId, long paymentRequestId) {
+        notificationRepository.markPaymentRequestRead(payerId, paymentRequestId, OffsetDateTime.now());
+    }
+
     /** 自分宛てのお知らせを新しい順に返す。 */
     @Transactional(readOnly = true)
     public List<NotificationItem> getNotifications(long userId) {
