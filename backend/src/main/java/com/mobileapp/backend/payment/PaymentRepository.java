@@ -2,6 +2,7 @@ package com.mobileapp.backend.payment;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -15,12 +16,16 @@ public class PaymentRepository {
 
     /** 請求を保存して id を返す。同じ requestId の再送なら保存せず、空を返す。 */
     public Optional<Long> create(long requester, long payer, PaymentRequest request) {
+        return create(requester, payer, request.amount().longValueExact(), request.requestId());
+    }
+
+    /** 金額を円の整数で渡す形（割り勘の確定から使う）。同じ requestId の再送なら空を返す。 */
+    public Optional<Long> create(long requester, long payer, long amount, UUID requestId) {
         return jdbc.query("""
                 INSERT INTO payment_requests (requester_id, payer_id, amount, request_id)
                 VALUES (?, ?, ?, ?) ON CONFLICT (requester_id, request_id) DO NOTHING
                 RETURNING id
-                """, (rs, i) -> rs.getLong("id"), requester, payer, request.amount().longValueExact(),
-                request.requestId()).stream().findFirst();
+                """, (rs, i) -> rs.getLong("id"), requester, payer, amount, requestId).stream().findFirst();
     }
 
     public List<PaymentResponse> pending(long payer) {

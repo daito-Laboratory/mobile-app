@@ -61,6 +61,7 @@ flowchart LR
 | `transfer/` | 送金と履歴。残高は直接変えず、`balance/` の `BalanceService` を呼ぶ |
 | `user/` | 新規登録、ログイン、プロフィール。登録時に残高0円の口座も作る。ほかの機能が利用者を探すときは `UserService` を呼ぶ |
 | `notification/` | お知らせ（送金の受け取り、請求が届いた、グループに追加された）。`TransferService`、`PaymentService`、`GroupService` から作られる |
+| `split/` | 割り勘（グループの中で支払いを記録し、精算を計算する）。計算は `SplitCalculator`。確定すると `payment/` の `PaymentService` で請求を作る。仕様は [split.md](split.md) |
 | `home/` | ホーム画面に出す情報（自分の名前、よく取引する相手）。残高は `balance/` の API を使う |
 | `common/` | 全機能で使うもの（ログイン中のユーザー、入力エラーの返し方、動作確認用 API） |
 
@@ -85,6 +86,11 @@ erDiagram
   users ||--o{ user_groups : "管理する"
   users ||--o{ group_members : "参加する"
   user_groups ||--|{ group_members : "所属する"
+  user_groups ||--o{ splits : "割り勘"
+  splits ||--o{ split_expenses : "支払い"
+  split_expenses ||--|{ split_expense_members : "割る人"
+  splits ||--o{ split_payment_requests : "確定して請求"
+  payment_requests ||--o| split_payment_requests : "割り勘の請求"
   users ||--|| accounts : "1人に1口座"
   users ||--o| budgets : "上限を設定"
   users ||--o{ expenses : "支出を記録"
@@ -104,6 +110,10 @@ erDiagram
 | `accounts` | 残高 |
 | `user_groups` | グループ名と管理者 |
 | `group_members` | 所属、参加順と招待権限 |
+| `splits` | 割り勘（グループの中に名前を付けて作る） |
+| `split_expenses` | 割り勘の支払い。立て替えた人、金額、用途 |
+| `split_expense_members` | 支払いを割る人 |
+| `split_payment_requests` | 割り勘を確定したときに送った請求 |
 | `budgets` | 使いすぎの月の上限。設定した人だけ行がある |
 | `expenses` | 手で記録した支出（買い物・その他）。今は使っていない（記録済みのデータを残してある） |
 | `transfers` | 送金の記録。履歴画面にも使う |

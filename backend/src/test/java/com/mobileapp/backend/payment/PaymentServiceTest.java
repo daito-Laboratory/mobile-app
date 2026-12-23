@@ -23,6 +23,20 @@ class PaymentServiceTest {
     private final UserProfile alice = new UserProfile(1, "alice", "Alice");
 
     @Test
+    void ほかの機能から請求すると番号を返し_相手にお知らせする() {
+        when(repo.create(eq(1L), eq(2L), eq(500L), any(UUID.class))).thenReturn(Optional.of(9L));
+        assertEquals(9, service.request(1, 2, 500));
+        verify(notifications).notifyPaymentRequested(2, 9);
+    }
+
+    @Test
+    void ほかの機能からでも10万円を超える請求や自分への請求はできない() {
+        assertThrows(ResponseStatusException.class, () -> service.request(1, 2, 100_001));
+        assertThrows(ResponseStatusException.class, () -> service.request(1, 1, 500));
+        verifyNoInteractions(repo, notifications);
+    }
+
+    @Test
     void 自分には請求できない() {
         when(users.getUserByCodeOrPhone("alice")).thenReturn(alice);
         var request = new PaymentRequest("alice", BigDecimal.TEN, UUID.randomUUID());

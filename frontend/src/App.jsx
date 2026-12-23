@@ -9,6 +9,8 @@ import PaymentLinkPage from './features/payment-link/PaymentLinkPage.jsx'
 import CreatePaymentLinkPage from './features/payment-link/CreatePaymentLinkPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
 import GroupsPage from './features/groups/GroupsPage.jsx'
+import SplitListPage from './features/split/SplitListPage.jsx'
+import SplitPage from './features/split/SplitPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
@@ -41,6 +43,8 @@ export default function App() {
           <Route path="/payment/individual" element={<PaymentPage />} />
           <Route path="/payment/link" element={<CreatePaymentLinkPage />} />
           <Route path="/payment/groups" element={<GroupsPage />} />
+          <Route path="/payment/groups/:groupId/splits" element={<SplitListPage />} />
+          <Route path="/payment/splits/:id" element={<SplitPage />} />
           {/* 請求リンクを開いた画面。ログインしていなければ、新規登録のあとにここへ戻る */}
           <Route path="/pay/:id" element={<PaymentLinkPage />} />
           <Route path="/history" element={<HistoryPage />} />

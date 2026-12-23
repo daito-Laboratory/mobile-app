@@ -1,0 +1,13 @@
+// 割り勘の API（仕様：docs/split.md）
+import { api } from '../../api/client.js'
+
+export const fetchSplits = (groupId) => api.get(`/groups/${groupId}/splits`)
+export const createSplit = (groupId, title) => api.post(`/groups/${groupId}/splits`, { title })
+export const fetchSplit = (id) => api.get(`/splits/${id}`)
+export const addExpense = (id, expense) => api.post(`/splits/${id}/expenses`, expense)
+export const updateExpense = (id, expenseId, expense) => api.put(`/splits/${id}/expenses/${expenseId}`, expense)
+export const confirmSplit = (id) => api.post(`/splits/${id}/confirm`)
+export const deleteExpense = (id, expenseId) => api.delete(`/splits/${id}/expenses/${expenseId}`)
+
+// 1つの支払いの上限（円）。サーバーの SplitController と同じ値
+export const MAX_EXPENSE_AMOUNT = 1_000_000
