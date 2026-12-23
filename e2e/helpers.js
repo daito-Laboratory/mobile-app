@@ -21,13 +21,25 @@ export async function shot(page, name, caption, { mask = [], style = '' } = {}) 
   // 入力欄の中の文字が、1〜2ピクセル縦にずれて撮れることがある（入力のあと、入力欄の中の表示がわずかに
   // スクロールすることがあり、実行のタイミングで変わる）。変更がなくても「変更あり」になるので、
   // フォーカスを外して、入力欄の中のスクロールを戻し、描画が落ち着く（2フレーム）のを待ってから撮る。
+  // 画面のなめらかなスクロール（割り勘の「編集」で入力欄へ動くなど）の途中で撮ると、位置が数ピクセルずれるので、
+  // 画面のスクロール位置が5フレーム続けて変わらなくなるまで待つ（長くても2秒）。
   await page.evaluate(async () => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     for (const input of document.querySelectorAll('input, textarea')) {
       input.scrollTop = 0
       input.scrollLeft = 0
     }
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    const deadline = performance.now() + 2000
+    let lastY = window.scrollY
+    let still = 0
+    while (still < 5 && performance.now() < deadline) {
+      await nextFrame()
+      still = window.scrollY === lastY ? still + 1 : 0
+      lastY = window.scrollY
+    }
+    await nextFrame()
+    await nextFrame()
   })
 
   await page.screenshot({
