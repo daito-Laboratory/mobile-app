@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import Avatar from '../../components/Avatar.jsx'
 import { SkeletonList } from '../../components/Loading.jsx'
 import { formatYen } from '../../utils/format.js'
-import { fetchNotifications, markAllNotificationsRead } from './notificationApi.js'
+import { fetchNotifications, markNotificationRead, markNotificationsWithoutLinkRead } from './notificationApi.js'
 import './notification.css'
 import PageHeader from '../../components/PageHeader.jsx'
 
@@ -17,10 +17,15 @@ const dateTimeFormatter = new Intl.DateTimeFormat('ja-JP', {
   timeZone: 'Asia/Tokyo',
 })
 
-// 押すと進むお知らせの文
-function NotificationLink({ to, state, children }) {
+// 押すと進むお知らせの文。押して先を見たときに、そのお知らせを既読にする
+function NotificationLink({ item, to, state, children }) {
+  function read() {
+    // 既読にできなくても先へは進めるので、失敗は画面に出さない（次に押したときにまた既読にする）
+    if (!item.read) markNotificationRead(item.id).catch(() => {})
+  }
+
   return (
-    <Link className="notification-link" to={to} state={state}>
+    <Link className="notification-link" to={to} state={state} onClick={read}>
       {children}
       <span className="notification-arrow" aria-hidden="true">›</span>
     </Link>
@@ -33,7 +38,7 @@ function NotificationText({ item }) {
     const text = `${item.sender.displayName} さんがグループ「${item.group.name}」に追加しました`
     // 退会したあとは開けないので、文だけにする
     if (!item.group.joined) return text
-    return <NotificationLink to="/payment/groups" state={{ groupId: item.group.id }}>{text}</NotificationLink>
+    return <NotificationLink item={item} to="/payment/groups" state={{ groupId: item.group.id }}>{text}</NotificationLink>
   }
 
   const from = `${item.sender.displayName} さんから ${formatYen(item.amount)}`
@@ -49,11 +54,12 @@ function NotificationText({ item }) {
     return <>{text} <span className="notification-paid">支払い済み</span></>
   }
   return (
-    <NotificationLink to="/transfer" state={{ paymentRequestId: item.paymentRequest.id }}>{text}</NotificationLink>
+    <NotificationLink item={item} to="/transfer" state={{ paymentRequestId: item.paymentRequest.id }}>{text}</NotificationLink>
   )
 }
 
-// お知らせ一覧画面。開いたら未読をすべて既読にする（この画面では、開く前に未読だったものを目立たせたまま）
+// お知らせ一覧画面。開いたら、押しても先へ進めないお知らせを既読にする。
+// 先へ進めるもの（未払いの請求、参加中のグループ）は、押したときに既読にする。この画面では、開く前に未読だったものを目立たせたまま
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState([])
   const [loading, setLoading] = useState(true)
@@ -68,7 +74,7 @@ export default function NotificationsPage() {
         setNotifications(items)
         if (items.some((item) => !item.read)) {
           // 既読にできなくても一覧は見られるので、失敗は画面に出さない（次に開いたときにまた既読にする）
-          markAllNotificationsRead().catch(() => {})
+          markNotificationsWithoutLinkRead().catch(() => {})
         }
       })
       .catch((requestError) => { if (!ignore) setError(requestError.message) })

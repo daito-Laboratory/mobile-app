@@ -3,8 +3,10 @@ package com.mobileapp.backend.notification;
 import java.time.OffsetDateTime;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 /** お知らせの業務ロジック（担当: 植木）。仕様は docs/notification.md を参照。 */
 @Service
@@ -64,9 +66,20 @@ public class NotificationService {
         return notificationRepository.countUnread(userId);
     }
 
-    /** 自分宛ての未読をすべて既読にする（お知らせ一覧を開いたときに呼ぶ）。 */
+    /**
+     * 押しても先へ進めないお知らせ（送金の受け取り、支払い済みの請求、退会したグループ）を既読にする（お知らせ一覧を開いたときに呼ぶ）。
+     * 未払いの請求と参加中のグループは、押して先を見たときに markRead で既読にする。
+     */
     @Transactional
-    public void markAllRead(long userId) {
-        notificationRepository.markAllRead(userId, OffsetDateTime.now());
+    public void markReadWithoutLink(long userId) {
+        notificationRepository.markReadWithoutLink(userId, OffsetDateTime.now());
+    }
+
+    /** 自分宛てのお知らせを1件既読にする（お知らせを押して先へ進むときに呼ぶ）。既読でも成功にする。 */
+    @Transactional
+    public void markRead(long userId, long id) {
+        if (!notificationRepository.markRead(userId, id, OffsetDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "お知らせが見つかりません");
+        }
     }
 }
