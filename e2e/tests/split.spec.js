@@ -41,13 +41,13 @@ test('グループで割り勘を作り、支払いを入力すると精算が�
   await expect(page.locator('.split-total__amount')).toHaveText('4,001円')
   // 割る人は名前で出る（タクシーは友人を外した）
   const taxi = page.locator('.split-expenses > li').filter({ hasText: 'タクシー' })
-  await expect(taxi.getByRole('list', { name: '割る人' }).getByRole('listitem')).toHaveText(['幹事（自分）', '参加者'])
+  await expect(taxi.getByRole('list', { name: '割る人' }).getByRole('listitem')).toHaveText(['幹事', '参加者'])
   // 精算：払う額が大きい友人から
   const settlements = page.locator('.split-settlements > li')
   await expect(settlements).toHaveCount(2)
-  await expect(settlements.nth(0)).toContainText('友人 → 幹事（自分）')
+  await expect(settlements.nth(0)).toContainText('友人 → 幹事')
   await expect(settlements.nth(0)).toContainText('1,000円')
-  await expect(settlements.nth(1)).toContainText('参加者 → 幹事（自分）')
+  await expect(settlements.nth(1)).toContainText('参加者 → 幹事')
   await expect(settlements.nth(1)).toContainText('500円')
   await shot(page, '60-split', '割り勘：支払いの入力')
   await page.locator('.split-settlements').scrollIntoViewIfNeeded()
@@ -63,8 +63,8 @@ test('グループで割り勘を作り、支払いを入力すると精算が�
   await edit.getByRole('button', { name: '保存する' }).click()
   await expect(page.getByRole('form', { name: '支払いを追加' })).toBeVisible()
   await expect(page.locator('.split-total__amount')).toHaveText('7,001円')
-  await expect(settlements.nth(0)).toContainText('友人 → 幹事（自分）2,000円')
-  await expect(settlements.nth(1)).toContainText('参加者 → 幹事（自分）1,500円')
+  await expect(settlements.nth(0)).toContainText('友人 → 幹事2,000円')
+  await expect(settlements.nth(1)).toContainText('参加者 → 幹事1,500円')
 
   // 支払いを消すと、計算し直される
   page.on('dialog', (dialog) => dialog.accept())
@@ -72,8 +72,8 @@ test('グループで割り勘を作り、支払いを入力すると精算が�
   await expect(page.getByText('支払い（1件）')).toBeVisible()
   await expect(page.locator('.split-total__amount')).toHaveText('6,000円')
   await expect(settlements).toHaveCount(2)
-  await expect(settlements.nth(0)).toContainText('参加者 → 幹事（自分）2,000円')
-  await expect(settlements.nth(1)).toContainText('友人 → 幹事（自分）2,000円')
+  await expect(settlements.nth(0)).toContainText('参加者 → 幹事2,000円')
+  await expect(settlements.nth(1)).toContainText('友人 → 幹事2,000円')
 
   // 一覧に戻ると、件数と合計が出る
   await page.getByRole('link', { name: '割り勘の一覧に戻る' }).click()

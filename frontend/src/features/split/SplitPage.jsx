@@ -6,7 +6,7 @@ import { formatYen } from '../../utils/format.js'
 import { addExpense, deleteExpense, fetchSplit, MAX_EXPENSE_AMOUNT, updateExpense } from './splitApi.js'
 import './split.css'
 
-const nameOf = (person) => person.displayName + (person.self ? '（自分）' : '')
+const nameOf = (person) => person.displayName
 
 // 支払いの入力欄（用途・金額・立て替えた人・割る人）。editing を渡すと、その支払いを直す欄になる
 function ExpenseForm({ members, editing, busy, onSubmit, onCancel, formRef }) {
