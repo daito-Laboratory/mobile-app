@@ -1,7 +1,9 @@
 // 担当: 植木（送金機能） 仕様: docs/transfer.md
 import { useEffect, useId, useState } from 'react'
+import UserLabel from '../../components/UserLabel.jsx'
 import { fetchRecipientSuggestions } from './transferApi.js'
 import './transfer.css'
+import './RecipientField.css'
 
 // 相手のユーザーIDの入力欄。入力した文字で始まるIDの候補を出し、押すと入る（送金と、IDでの請求で使う）
 export default function RecipientField({ label, value, onChange }) {
@@ -90,8 +92,7 @@ export default function RecipientField({ label, value, onChange }) {
                 aria-selected="false"
                 onClick={() => selectSuggestion(suggestion)}
               >
-                <span className="recipient-suggestion-code">{suggestion.userCode}</span>
-                <span className="recipient-suggestion-name">{suggestion.displayName}</span>
+                <UserLabel user={suggestion} />
               </button>
             </li>
           ))}
