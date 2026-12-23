@@ -28,7 +28,7 @@ CREATE TABLE budgets (
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 使いすぎ：手で記録した支出（買い物・その他）。残高は減らさない。送金は transfers から集計するので入れない
+-- 使いすぎ：手で記録した支出（買い物・その他）。今はアプリから使っていない（記録済みのデータを残すため、テーブルは消さない）
 CREATE TABLE expenses (
     id         BIGSERIAL   PRIMARY KEY,
     user_id    BIGINT      NOT NULL REFERENCES users (id) ON DELETE CASCADE,

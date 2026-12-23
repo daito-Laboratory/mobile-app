@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { changePermission, createGroup, fetchGroups, inviteMember, leaveGroup } from './groupsApi.js'
+import PageHeader from '../../components/PageHeader.jsx'
 import './groups.css'
 
 function MemberForm({ group, busy, run }) {
@@ -144,8 +144,7 @@ export default function GroupsPage() {
 
   return (
     <section className="page groups-page">
-      <Link to="/payment">‹ 請求方法の選択に戻る</Link>
-      <h1>グループ</h1>
+      <PageHeader title="グループ" backTo="/payment" backLabel="請求方法の選択に戻る" />
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert" className="error">{error}</p>}
       {!groups ? !error && <p>読み込み中…</p> : (

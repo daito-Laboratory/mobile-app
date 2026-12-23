@@ -20,7 +20,7 @@
 | 金額選択 | `pages/home/AmountSelect.jsx` | 決まった金額から選ぶ。残高が足りないときは「送金する」を押したときに「残高が足りません」と出す |
 | 相手選択 | `pages/home/PartnerSelect.jsx` | よく取引する相手からプルダウンで選ぶ（表示名だけ出す） |
 
-下部タブ（ホーム・送金・請求・履歴）は、タブを押した直後の4つのメイン画面（`/`、`/transfer`、`/payment`、`/history`）にだけ出す。ホームから開く詳細（残高、使いすぎ、お知らせなど）、設定、送金の確認・完了、請求の個人・グループ、請求リンクの画面では出さない。決まりは `components/Layout.jsx` の `tabs` にまとめてある。
+下部タブ（ホーム・送金・請求・履歴）は、ホームと、送金・請求・履歴とその中の画面（`/transfer/...`、`/payment/...`、`/history`）に出す。ホームから開く画面（残高、チャージ、使いすぎ、お知らせ、設定）では出さず、見出しの左にホームに戻る「‹」を置く（`docs/architecture.md` の「画面の共通ルール」）。請求リンクの画面（`/pay/番号`）は、決まるまでタブを出さない。判定は `components/Layout.jsx` にまとめてある。
 
 かんたん送金は `/transfer/confirm` に `{ receiverUserCode, receiverDisplayName, amount }` を渡す（`docs/transfer.md`）。
 

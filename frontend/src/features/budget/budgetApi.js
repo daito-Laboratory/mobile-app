@@ -8,8 +8,7 @@ import { api } from '../../api/client.js'
  * @typedef {Object} Budget
  * @property {string} month               集計している月（例: 2026-12）
  * @property {number | null} monthlyLimit 月の上限（未設定なら null）
- * @property {number} spent               今月の使用金額（下の3つの合計）
- * @property {{ shopping: number, transfer: number, other: number }} breakdown
+ * @property {number} spent               今月の使用金額（送金の合計）
  * @property {BudgetStatus} status
  */
 
@@ -28,20 +27,5 @@ export function updateBudgetLimit(monthlyLimit) {
   return api.put('/budget', { monthlyLimit })
 }
 
-// 今月記録した支出（新しい順） → [{ id, category, amount, spentOn }]
-export function fetchExpenses() {
-  return api.get('/budget/expenses')
-}
-
-// 支出を記録する。category は 'SHOPPING' か 'OTHER'、spentOn は '2026-12-22' の形
-export function addExpense({ category, amount, spentOn }) {
-  return api.post('/budget/expenses', { category, amount, spentOn })
-}
-
-// 記録した支出を消す
-export function deleteExpense(id) {
-  return api.delete(`/budget/expenses/${id}`)
-}
-
-// 画面側の入力チェックに使う最大の金額（バックエンドの BudgetService.MAX_AMOUNT と同じ値）
+// 画面側の入力チェックに使う上限の最大（バックエンドの BudgetService.MAX_AMOUNT と同じ値）
 export const MAX_AMOUNT = 1000000

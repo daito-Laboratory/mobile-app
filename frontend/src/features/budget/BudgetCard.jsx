@@ -1,11 +1,11 @@
 // 担当: 山崎（使いすぎ機能） 仕様: docs/budget.md
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { formatYen } from '../../utils/format.js'
 import BudgetAvatar from './BudgetAvatar.jsx'
 import BudgetMeter from './BudgetMeter.jsx'
 import { fetchBudget } from './budgetApi.js'
 import { statusMessage } from './budgetText.js'
+import { formatYen } from '../../utils/format.js'
 import './budget.css'
 
 // ホームに置くカード。自分のアイコン（使いすぎで色が変わる）と今月の使用金額。押すと /budget へ
