@@ -16,11 +16,11 @@ test('グループを作成し、招待権限を付与・解除して退会す�
   await shot(page, 'groups-choose', '請求タブで個人かグループを選択')
   await page.getByRole('link', { name: '個人', exact: true }).click()
   await expect(page.getByLabel('相手のユーザーID')).toBeVisible()
-  await expect(page.locator('.tab-bar')).toHaveCount(0) // 下部タブはメイン画面だけに出す
+  await expect(tab(page, '請求')).toHaveAttribute('aria-current', 'page') // 請求の中の画面にも下部タブを出す
   await shot(page, 'groups-individual', '個人への請求と請求リンク')
   await page.getByRole('link', { name: '請求方法の選択に戻る' }).click()
   await page.getByRole('link', { name: 'グループ', exact: true }).click()
-  await expect(page.locator('.tab-bar')).toHaveCount(0) // 下部タブはメイン画面だけに出す
+  await expect(tab(page, '請求')).toHaveAttribute('aria-current', 'page') // 請求の中の画面にも下部タブを出す
   await page.getByRole('link', { name: '請求方法の選択に戻る' }).click()
   await page.getByRole('link', { name: 'グループ', exact: true }).click()
   await page.getByRole('button', { name: 'グループを作成する' }).click()

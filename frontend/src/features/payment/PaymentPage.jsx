@@ -4,6 +4,7 @@ import { formatYen } from '../../utils/format.js'
 import { MAX_TRANSFER_AMOUNT } from '../transfer/transferApi.js'
 import { createRequest } from './paymentApi.js'
 import PaymentLinkCreator from '../payment-link/PaymentLinkCreator.jsx'
+import PageHeader from '../../components/PageHeader.jsx'
 import './payment.css'
 
 export default function PaymentPage() {
@@ -45,8 +46,7 @@ export default function PaymentPage() {
 
   return (
     <section className="page payment">
-      <Link className="payment-back" to="/payment">‹ 請求方法の選択に戻る</Link>
-      <h1>個人への請求</h1>
+      <PageHeader title="個人への請求" backTo="/payment" backLabel="請求方法の選択に戻る" />
       {step === 'input' ? (
         <form onSubmit={review}>
           <h2>① IDと金額を入力</h2>

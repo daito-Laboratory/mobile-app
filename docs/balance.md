@@ -41,7 +41,7 @@
 | --- | --- | --- |
 | `/` | ホームの残高カード（残高 + チャージボタン） | `frontend/src/features/balance/BalanceCard.jsx`（`HomePage` に配置） |
 | `/balance` | 残高画面（左上のホームへ戻る矢印、残高・最終更新・更新ボタン、チャージ/送金への入口、あとチャージできる金額。下部タブは出ない） | `frontend/src/features/balance/BalancePage.jsx`（ホームの残高カードの「詳細」から） |
-| `/charge` | チャージ（入力 → 完了表示） | `frontend/src/features/balance/ChargePage.jsx` |
+| `/charge` | チャージ（左上のホームへ戻る矢印、入力 → 完了表示。下部タブは出ない） | `frontend/src/features/balance/ChargePage.jsx` |
 
 API 呼び出しは `frontend/src/features/balance/balanceApi.js`、スタイルは同フォルダの `balance.css`、金額表示は `frontend/src/utils/format.js` の `formatYen`。
 

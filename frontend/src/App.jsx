@@ -28,7 +28,7 @@ export default function App() {
 
       {/* ここから下は、ログインしている人だけが入れる（ログインしていなければログイン画面へ） */}
       <Route element={<RequireAuth />}>
-        {/* 共通の枠の画面。下部タブは、ホーム・送金・請求・履歴の4つのメイン画面にだけ出す（Layout.jsx） */}
+        {/* 共通の枠の画面。下部タブは、ホームと、送金・請求・履歴とその中の画面にだけ出す（Layout.jsx） */}
         <Route element={<Layout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/balance" element={<BalancePage />} />
