@@ -87,6 +87,7 @@ h1 {
 }
 
 .tab-icon {
+  position: relative;
   display: grid;
   place-items: center;
   width: 56px;
@@ -106,6 +107,29 @@ h1 {
 
 .tab.active .tab-icon {
   background: var(--color-primary-soft);
+}
+
+/* アイコンの右上に重ねる件数（components/CountBadge.jsx） */
+.count-badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  box-shadow: 0 0 0 2px #fff;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.tab-icon .count-badge {
+  top: -4px;
+  right: 4px;
 }
 
 /* 画面 */

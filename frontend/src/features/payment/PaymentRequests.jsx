@@ -1,43 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import { formatYen } from '../../utils/format.js'
-import { fetchPending, payRequest } from './paymentApi.js'
+import { payRequest } from './paymentApi.js'
 import './payment.css'
 
-export default function PaymentRequests({ onPaid }) {
-  const [items, setItems] = useState([])
+// 届いた請求の一覧と承認（送金画面に置く）。一覧は Layout.jsx が取ったものを使う
+// focusId：お知らせから開いた請求の番号（なければ undefined）
+export default function PaymentRequests({ onPaid, focusId }) {
+  const { items, loadError, reload } = useOutletContext().paymentRequests
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
-  const [loadError, setLoadError] = useState('')
 
+  // お知らせから来たときは、その請求まで動かして目立たせる
+  const focusRef = useRef(null)
+  const focusLoaded = items.some((item) => item.id === focusId)
   useEffect(() => {
-    if (busy) return
-    let ignore = false
-    let loading = false
-    async function refresh() {
-      if (document.hidden || loading) return
-      loading = true
-      try {
-        const data = await fetchPending()
-        if (!ignore) {
-          setItems(data)
-          setLoadError('')
-        }
-      } catch (e) {
-        if (!ignore) setLoadError(e.message)
-      } finally {
-        loading = false
-      }
-    }
-    refresh()
-    const timer = setInterval(refresh, 30000)
-    window.addEventListener('focus', refresh)
-    return () => {
-      ignore = true
-      clearInterval(timer)
-      window.removeEventListener('focus', refresh)
-    }
-  }, [busy])
+    if (focusLoaded) focusRef.current?.scrollIntoView({ block: 'center' })
+  }, [focusLoaded])
 
   async function pay(item) {
     const summary = `${item.displayName}（${item.userCode}）さんに ${formatYen(item.amount)}`
@@ -47,7 +27,7 @@ export default function PaymentRequests({ onPaid }) {
     setNotice('')
     try {
       await payRequest(item.id)
-      setItems((list) => list.filter((row) => row.id !== item.id))
+      await reload()
       setNotice(`${summary} を送金しました`)
       onPaid()
     } catch (e) {
@@ -66,7 +46,11 @@ export default function PaymentRequests({ onPaid }) {
       {loadError && <p role="alert" className="error">請求を取得できません。{loadError}</p>}
       {items.length > 0 && <h2>届いた請求（{items.length}件）</h2>}
       {items.map((item) => (
-        <article key={item.id}>
+        <article
+          key={item.id}
+          ref={item.id === focusId ? focusRef : undefined}
+          className={item.id === focusId ? 'payment-focused' : undefined}
+        >
           <span>{item.displayName}（{item.userCode}）さんから</span>
           <strong>{formatYen(item.amount)}</strong>
           <button className="button" disabled={busy} onClick={() => pay(item)}>承認して送金</button>

@@ -1,6 +1,8 @@
 // 担当: 植木（お知らせ） 仕様: docs/notification.md
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
+import CountBadge from '../../components/CountBadge.jsx'
+import { useAutoRefresh } from '../../utils/useAutoRefresh.js'
 import { fetchUnreadCount } from './notificationApi.js'
 import './notification.css'
 
@@ -8,23 +10,20 @@ import './notification.css'
 export default function NotificationBell() {
   const [unread, setUnread] = useState(0)
 
-  useEffect(() => {
+  const refresh = useCallback(() => {
     fetchUnreadCount()
       .then((data) => setUnread(data.count))
       // 件数が取れなくてもホームは使えるので、バッジを出さないだけにする
       .catch(() => setUnread(0))
   }, [])
+  useAutoRefresh(refresh)
 
   const label = unread > 0 ? `お知らせ（未読 ${unread} 件）` : 'お知らせ'
 
   return (
     <Link to="/notifications" className="notification-bell" aria-label={label}>
       <BellIcon />
-      {unread > 0 && (
-        <span className="notification-badge" aria-hidden="true">
-          {unread > 9 ? '9+' : unread}
-        </span>
-      )}
+      <CountBadge count={unread} />
     </Link>
   )
 }

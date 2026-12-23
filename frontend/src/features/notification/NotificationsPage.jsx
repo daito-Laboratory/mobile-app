@@ -1,5 +1,6 @@
 // 担当: 植木（お知らせ） 仕様: docs/notification.md
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { formatYen } from '../../utils/format.js'
 import { fetchNotifications, markAllNotificationsRead } from './notificationApi.js'
 import './notification.css'
@@ -13,6 +14,28 @@ const dateTimeFormatter = new Intl.DateTimeFormat('ja-JP', {
   minute: '2-digit',
   timeZone: 'Asia/Tokyo',
 })
+
+// お知らせ1件の文。未払いの請求は、押すと送金画面の「届いた請求」へ進む
+function NotificationText({ item }) {
+  const from = `${item.sender.displayName} さんから ${formatYen(item.amount)}`
+  if (!item.paymentRequest) return `${from} を受け取りました`
+
+  // 自分の請求が支払われたとき（送金の受け取りと1件にまとめている）
+  if (item.type === 'TRANSFER_RECEIVED') {
+    return `${item.sender.displayName} さんが ${formatYen(item.amount)} の請求を支払いました`
+  }
+
+  const text = `${from} の請求`
+  if (item.paymentRequest.paid) {
+    return <>{text} <span className="notification-paid">支払い済み</span></>
+  }
+  return (
+    <Link className="notification-link" to="/transfer" state={{ paymentRequestId: item.paymentRequest.id }}>
+      {text}
+      <span className="notification-arrow" aria-hidden="true">›</span>
+    </Link>
+  )
+}
 
 // お知らせ一覧画面。開いたら未読をすべて既読にする（この画面では、開く前に未読だったものを目立たせたまま）
 export default function NotificationsPage() {
@@ -47,7 +70,7 @@ export default function NotificationsPage() {
             <li key={item.id} className={item.read ? 'notification-item' : 'notification-item unread'}>
               {!item.read && <span className="notification-new">新着</span>}
               <p className="notification-text">
-                {item.sender.displayName} さんから {formatYen(item.amount)} を受け取りました
+                <NotificationText item={item} />
               </p>
               <time className="notification-date" dateTime={item.createdAt}>
                 {dateTimeFormatter.format(new Date(item.createdAt))}

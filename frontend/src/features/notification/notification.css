@@ -19,26 +19,6 @@
   color: var(--color-primary);
 }
 
-/* 未読の件数 */
-.notification-badge {
-  position: absolute;
-  top: 4px;
-  right: 2px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border: 2px solid #fff;
-  border-radius: 999px;
-  background: var(--color-primary);
-  color: #fff;
-  font-size: 0.65rem;
-  font-weight: 700;
-  line-height: 14px;
-  text-align: center;
-  box-sizing: content-box;
-  transform: translateX(25%);
-}
-
 /* 一覧 */
 .notification-list {
   margin: 0;
@@ -78,4 +58,23 @@
 .notification-date {
   color: var(--color-muted);
   font-size: 0.8rem;
+}
+
+/* 請求のお知らせ（押すと、送金画面の「届いた請求」へ） */
+.notification-item .notification-link {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.notification-arrow {
+  color: var(--color-primary);
+}
+
+.notification-paid {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
 }

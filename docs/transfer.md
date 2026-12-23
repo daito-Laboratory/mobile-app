@@ -49,7 +49,7 @@
 
 | URL | 画面 | ファイル |
 | --- | --- | --- |
-| `/transfer` | 送金（ユーザーID・金額の入力。現在の残高も表示） | `frontend/src/features/transfer/TransferPage.jsx` |
+| `/transfer` | 送金（ユーザーID・金額の入力。現在の残高も表示。下に[届いた請求](payment-request.md)を出す） | `frontend/src/features/transfer/TransferPage.jsx` |
 | `/transfer/confirm` | 送金確認 | `frontend/src/features/transfer/TransferConfirmPage.jsx` |
 | `/transfer/complete` | 送金完了 | `frontend/src/features/transfer/TransferCompletePage.jsx` |
 

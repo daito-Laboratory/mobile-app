@@ -9,23 +9,25 @@
 | テスト | `backend/src/test/java/com/mobileapp/backend/notification/` |
 | DB | `db/init/01_schema.sql` の `notifications` |
 
-送金を受け取ったときに、受け取った人へお知らせを出す。ホーム右上のベルに未読の件数を出し、ベルを押すとお知らせ一覧を開く。
+送金を受け取ったときと、[請求](payment-request.md)が届いたときに、受け取った人へお知らせを出す。ホーム右上のベルに未読の件数を出し、ベルを押すとお知らせ一覧を開く。
 
 ## 1. 機能要件
 
 | ID | 要件 | 備考 |
 | --- | --- | --- |
-| N-1 | 送金を受け取ると、受け取った人宛てのお知らせが1件できる | 送った人には出さない。お知らせの種類は今は「送金の受け取り」だけ |
-| N-2 | ホーム右上のベルに未読の件数を出す | 0件なら出さない。10件以上は「9+」 |
+| N-1 | 送金を受け取ると、受け取った人宛てのお知らせが1件できる | 送った人には出さない。自分の請求が支払われたときも、この1件にまとめる（「〇〇 さんが 1,000円 の請求を支払いました」） |
+| N-2 | ホーム右上のベルに未読の件数を出す | 送金と請求の合計。0件なら出さない。10件以上は「9+」。ホームに戻ったときと、表示中は30秒ごとに取り直す |
 | N-3 | ベルを押すとお知らせ一覧（`/notifications`）を開く | 新しい順、最大50件。「〇〇 さんから 1,000円 を受け取りました」と日時 |
 | N-4 | 一覧を開くと、自分宛ての未読をすべて既読にする | 開く前に未読だったものは、その画面では「新着」として目立たせる |
+| N-5 | 1対1の請求が届くと、請求された人宛てのお知らせが1件できる | 「〇〇 さんから 500円 の請求」。押すと送金画面（`/transfer`）の「届いた請求」へ進む。支払ったあとは「支払い済み」と出し、押せない |
+| N-6 | 請求を承認して支払うと、その請求のお知らせも既読になる | ベルを開かずに承認しても、件数が残らない |
 
 ## 2. 非機能要件
 
 | 区分 | 要件 | 実現方法 |
 | --- | --- | --- |
 | 一貫性 | 送金が取り消されたのにお知らせだけ残る、ということがない | お知らせの作成は送金と同じトランザクションで行う |
-| 二重防止 | 1回の送金でお知らせが2件できない | 同じ `requestId` の再送ではお知らせを作らない。DB でも `notifications.transfer_id` を UNIQUE にする |
+| 二重防止 | 1回の送金でお知らせが2件できない | 同じ `requestId` の再送ではお知らせを作らない。請求も、再送ではお知らせを作らない。DB でも `transfer_id` と `payment_request_id` を UNIQUE にする |
 | セキュリティ | 自分宛てのお知らせしか見られない・既読にできない | ユーザーIDは URL ではなくログイン情報（`currentUser.id()`）から取る。送った人は `userCode`・`displayName` だけを返す |
 | 応答性 | ホームを開くたびに件数を取っても重くない | 未読だけの部分インデックス（`idx_notifications_user_unread`） |
 
@@ -59,10 +61,14 @@
     "sender": { "userCode": "bob", "displayName": "Bob" },
     "amount": 500,
     "read": false,
-    "createdAt": "2026-12-22T10:55:00+09:00"
+    "createdAt": "2026-12-22T10:55:00+09:00",
+    "paymentRequest": null
   }
 ]
 ```
+
+- `type`：`TRANSFER_RECEIVED`（送金の受け取り）か `PAYMENT_REQUESTED`（請求が届いた。`sender` は請求した人）
+- `paymentRequest`：請求が届いたときと、自分の請求が支払われたときに `{ "id": 7, "paid": false }` が入る。ほかは `null`
 
 ### GET /api/notifications/unread-count — 未読の件数
 
@@ -84,9 +90,10 @@
 [Spring Boot] backend/src/main/java/com/mobileapp/backend/notification/
    ├─ NotificationController … URL
    ├─ NotificationService    … 作成・一覧・未読数・既読
-   └─ NotificationRepository … notifications テーブル（一覧は transfers・users とつなぐ SQL）
+   └─ NotificationRepository … notifications テーブル（一覧は transfers・payment_requests・users とつなぐ SQL）
    ▲
-   └─ transfer/TransferService が送金の最後に notifyTransferReceived() を呼ぶ
+   ├─ transfer/TransferService が送金の最後に notifyTransferReceived() を呼ぶ
+   └─ payment/PaymentService が請求の作成で notifyPaymentRequested()、支払いで markPaymentRequestRead() を呼ぶ
 ```
 
 ### データ（`notifications`）
@@ -95,8 +102,9 @@
 | --- | --- |
 | `id` | 連番 |
 | `user_id` | お知らせを受け取る人（`users.id`） |
-| `type` | 種類。今は `TRANSFER_RECEIVED` だけ |
-| `transfer_id` | もとになった送金（`transfers.id`、UNIQUE）。送った人と金額はここからたどる |
+| `type` | 種類。`TRANSFER_RECEIVED` か `PAYMENT_REQUESTED` |
+| `transfer_id` | もとになった送金（`transfers.id`、UNIQUE）。送った人と金額はここからたどる。請求が届いたお知らせでは NULL |
+| `payment_request_id` | もとになった請求（`payment_requests.id`、UNIQUE）。請求した人と金額はここからたどる。送金のお知らせでは NULL |
 | `read_at` | 既読にした日時。未読なら NULL |
 | `created_at` | 作った日時 |
 
@@ -106,5 +114,6 @@
 
 - **DB の変更**：`notifications` テーブルを追加した。既に DB を起動している人は `docker compose down -v && docker compose up -d` で作り直す（データは消える）。作り直さないと、バックエンドが起動時にエラーになるのではなく、送金とお知らせの API が 500 になる（JdbcTemplate で読むため）。
 - 一覧は最大50件（`NotificationService.LIST_LIMIT`）。古いお知らせの削除はしていない。
-- お知らせは画面を開いたときに取る。開いたままの画面に自動で届く（プッシュ通知・定期的な再取得）仕組みはない。
-- チャージなど、送金の受け取り以外のお知らせは作らない。増やすときは `type` の CHECK 制約に値を足す。
+- お知らせ一覧は開いたときに取る。ベルの件数だけ、表示中に30秒ごとに取り直す。プッシュ通知はない。
+- 請求のお知らせができる前（V5 より前）に届いた請求には、お知らせがない。送金画面の「届いた請求」には出る。
+- チャージなど、ほかのお知らせは作らない。増やすときは `type` と `notifications_source_check` の CHECK 制約を直す。
