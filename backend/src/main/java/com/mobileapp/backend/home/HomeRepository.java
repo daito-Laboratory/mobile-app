@@ -20,6 +20,7 @@ public class HomeRepository {
             WHERE (t.sender_id = :userId OR t.receiver_id = :userId)
               AND t.status = 'COMPLETED'
             GROUP BY partner.id, partner.user_code, partner.display_name
+            HAVING COUNT(*) >= 2
             ORDER BY transfer_count DESC, MAX(t.created_at) DESC
             LIMIT :limit
             """;
