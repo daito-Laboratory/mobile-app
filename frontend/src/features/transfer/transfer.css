@@ -64,7 +64,7 @@
 /* 送金先の選び方（請求が来てる人・友達・検索）の切り替え */
 .transfer-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1.7fr 1fr 1fr; /* 「請求が来てる人」は長いので広くする */
   gap: 4px;
   margin: 8px 0 12px;
   padding: 4px;
@@ -86,6 +86,7 @@
   font: inherit;
   font-size: 0.8rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
