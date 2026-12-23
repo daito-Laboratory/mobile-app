@@ -5,7 +5,14 @@ import { createUser, login, randomPhoneNumber, shot, tab } from '../helpers.js'
 const balance = (page) => page.locator('.balance-amount')
 
 // 毎回変わる値（隠して撮る）。ランダムなIDは文字の幅が変わるので、値だけでなく、幅の変わらない行・一覧ごと隠す
-const receiverInput = (page) => page.getByLabel('送金先のユーザーID')
+const receiverCard = (page) => page.locator('.person.is-selected') // 金額を入れる画面の、選んだ相手
+
+// 送金画面の「検索」で、ユーザーIDか電話番号から相手を探す
+async function searchRecipient(page, query) {
+  await page.getByRole('tab', { name: '検索' }).click()
+  await page.getByLabel('ユーザーIDまたは電話番号').fill(query)
+  await page.getByRole('button', { name: '検索', exact: true }).click()
+}
 const receiverRow = (page) => page.locator('dl.summary > div').filter({ hasText: '送金先' }) // 送金先の名前の行
 const dateRow = (page) => page.locator('dl.summary > div').filter({ hasText: '日時' })
 const partnerList = (page) => page.locator('#quick-partner') // ホームのかんたん送金の「相手」
@@ -26,9 +33,10 @@ test('ログインして送金する', async ({ page, request }) => {
 
   // 送金：受け取る人に 500円
   await tab(page, '送金').click()
-  await page.getByLabel('送金先のユーザーID').fill(receiver.userCode)
+  await searchRecipient(page, receiver.userCode)
+  await page.getByRole('button', { name: 'E2E受取' }).click()
   await page.getByLabel('金額（円）').fill('500')
-  await shot(page, '12-transfer-input', '送金の入力（500円）', { mask: [receiverInput(page)] })
+  await shot(page, '12-transfer-input', '送金の入力（500円）', { mask: [receiverCard(page)] })
   await page.getByRole('button', { name: '確認へ' }).click()
 
   await expect(page.getByRole('heading', { name: '送金確認' })).toBeVisible()
@@ -65,12 +73,10 @@ test('送金先のユーザーIDが存在しないと、送金できない', asy
   const user = await createUser(request, { charge: 1000 })
   await login(page, user.userCode, user.password)
   await tab(page, '送金').click()
-  await page.getByLabel('送金先のユーザーID').fill('nobody-here')
-  await page.getByLabel('金額（円）').fill('100')
-  await page.getByRole('button', { name: '確認へ' }).click()
+  await searchRecipient(page, 'nobody-here')
 
   await expect(page.getByText('ユーザーIDまたは電話番号が見つかりません')).toBeVisible()
-  await expect(page.getByRole('heading', { name: '送金' })).toBeVisible() // 確認画面には進まない
+  await expect(page.getByRole('heading', { name: '送金' })).toBeVisible() // 金額の画面には進まない
   await shot(page, '20-transfer-not-found', '存在しないIDへの送金はエラー')
 })
 
@@ -78,7 +84,8 @@ test('残高が足りないと、送金できない', async ({ page, request }) 
   const user = await createUser(request, { charge: 1000 })
   await login(page, user.userCode, user.password)
   await tab(page, '送金').click()
-  await page.getByLabel('送金先のユーザーID').fill('alice')
+  await searchRecipient(page, 'alice')
+  await page.getByRole('button', { name: 'Alice' }).click()
   await page.getByLabel('金額（円）').fill('5000')
 
   // 残高（1,000円）を超える金額は、入力した時点でエラーになり、確認へ進めない

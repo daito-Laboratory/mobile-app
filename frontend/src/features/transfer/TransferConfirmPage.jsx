@@ -1,13 +1,16 @@
 // 担当: 植木（送金機能） 仕様: docs/transfer.md
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { fetchBalance } from '../balance/balanceApi.js'
+import { payRequest } from '../payment/paymentApi.js'
 import { sendTransfer } from './transferApi.js'
 import { formatYen } from '../../utils/format.js'
 import './transfer.css'
 
-// 画面遷移で渡されたデータを { recipient: { userCode, displayName }, amount } の形にそろえる。
+// 画面遷移で渡されたデータを { recipient: { userCode, displayName }, amount, paymentRequestId? } の形にそろえる。
 // 次の2か所から来る：
 //   - 送金画面（TransferPage）          … { recipient: { userCode, displayName }, amount }
+//                                         届いた請求を選んだときは paymentRequestId（請求の id）も付く
 //   - ホームのかんたん送金（HomePage）  … { receiverUserCode, receiverDisplayName, amount }
 function toTransferInput(state) {
   if (state?.recipient) return state
@@ -38,14 +41,23 @@ export default function TransferConfirmPage() {
   if (!input?.recipient || !input?.amount) {
     return <Navigate to="/transfer" replace />
   }
-  const { recipient, amount } = input
+  const { recipient, amount, paymentRequestId } = input
+  const isRequest = paymentRequestId !== undefined // 届いた請求に払う（金額は請求で決まっている）
 
   async function handleSend() {
     if (sending) return
     setSending(true) // 送信中はボタンを無効化
     setError('')
     try {
-      const result = await sendTransfer({ receiverUserCode: recipient.userCode, amount, requestId })
+      let result
+      if (isRequest) {
+        // 届いた請求に払う。請求の API で払うと、請求も「支払い済み」になる（docs/payment-request.md）
+        await payRequest(paymentRequestId)
+        const { balance } = await fetchBalance()
+        result = { receiver: recipient, amount, balance, createdAt: new Date().toISOString() }
+      } else {
+        result = await sendTransfer({ receiverUserCode: recipient.userCode, amount, requestId })
+      }
       // replace: ブラウザの「戻る」でこの画面に戻って再送できないようにする
       navigate('/transfer/complete', { replace: true, state: result })
     } catch (err) {
@@ -68,6 +80,12 @@ export default function TransferConfirmPage() {
           <dt>金額</dt>
           <dd className="summary-amount">{formatYen(amount)}</dd>
         </div>
+        {isRequest && (
+          <div>
+            <dt>内容</dt>
+            <dd>届いた請求</dd>
+          </div>
+        )}
       </dl>
 
       {error && <p className="error">{error}</p>}
@@ -79,9 +97,9 @@ export default function TransferConfirmPage() {
         className="button button-light button-outline"
         type="button"
         disabled={sending}
-        onClick={() => navigate('/transfer', { state: input })}
+        onClick={() => navigate('/transfer', { state: isRequest ? null : input })}
       >
-        戻って修正する
+        {isRequest ? '戻る' : '戻って修正する'}
       </button>
     </section>
   )
