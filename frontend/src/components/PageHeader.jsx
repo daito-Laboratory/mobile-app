@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 
 // 画面の見出し。左に「‹」の矢印を置き、押すと backTo の画面へ戻る（戻り方の見せ方は、この部品にそろえる）
-export default function PageHeader({ title, backTo = '/', backLabel = 'ホームに戻る' }) {
+// children：見出しのすぐ右に置くもの（「？」のヘルプマーク）
+export default function PageHeader({ title, backTo = '/', backLabel = 'ホームに戻る', children }) {
   return (
     <div className="page-header">
       <Link className="back-arrow" to={backTo} aria-label={backLabel}>
@@ -17,6 +18,7 @@ export default function PageHeader({ title, backTo = '/', backLabel = 'ホーム
         </svg>
       </Link>
       <h1>{title}</h1>
+      {children}
     </div>
   )
 }
