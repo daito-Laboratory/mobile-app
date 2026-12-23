@@ -59,8 +59,19 @@ public class NotificationRepository {
             SELECT COUNT(*) FROM notifications WHERE user_id = :userId AND read_at IS NULL
             """;
 
-    private static final String MARK_ALL_READ = """
-            UPDATE notifications SET read_at = :now WHERE user_id = :userId AND read_at IS NULL
+    // 押しても先へ進めないお知らせ（未払いの請求と、参加中のグループ以外）。一覧で読めば済むので、開いたときに既読にする
+    private static final String MARK_READ_WITHOUT_LINK = """
+            UPDATE notifications n SET read_at = :now
+            WHERE n.user_id = :userId AND n.read_at IS NULL
+              AND NOT (n.type = 'PAYMENT_REQUESTED' AND EXISTS (
+                    SELECT 1 FROM payment_requests p WHERE p.id = n.payment_request_id AND p.transfer_id IS NULL))
+              AND NOT (n.type = 'GROUP_ADDED' AND EXISTS (
+                    SELECT 1 FROM group_members m WHERE m.group_id = n.group_id AND m.user_id = n.user_id))
+            """;
+
+    // 既読のものは日時を変えない（2回押しても、最初に読んだ日時のまま）
+    private static final String MARK_READ = """
+            UPDATE notifications SET read_at = COALESCE(read_at, :now) WHERE id = :id AND user_id = :userId
             """;
 
     private static final String MARK_PAYMENT_REQUEST_READ = """
@@ -130,8 +141,13 @@ public class NotificationRepository {
         return count == null ? 0 : count;
     }
 
-    /** 自分宛ての未読をすべて既読にする。既読にした件数を返す。 */
-    public int markAllRead(long userId, OffsetDateTime now) {
-        return jdbcTemplate.update(MARK_ALL_READ, Map.of("userId", userId, "now", now));
+    /** 自分宛ての未読のうち、押しても先へ進めないものを既読にする。既読にした件数を返す。 */
+    public int markReadWithoutLink(long userId, OffsetDateTime now) {
+        return jdbcTemplate.update(MARK_READ_WITHOUT_LINK, Map.of("userId", userId, "now", now));
+    }
+
+    /** 自分宛てのお知らせを1件既読にする。自分宛てのお知らせがなければ false。 */
+    public boolean markRead(long userId, long id, OffsetDateTime now) {
+        return jdbcTemplate.update(MARK_READ, Map.of("userId", userId, "id", id, "now", now)) > 0;
     }
 }

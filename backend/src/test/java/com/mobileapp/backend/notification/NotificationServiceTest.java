@@ -1,6 +1,7 @@
 package com.mobileapp.backend.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -12,6 +13,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 // DB なしで動くテスト（NotificationRepository をモックに置き換える）
 class NotificationServiceTest {
@@ -70,9 +73,29 @@ class NotificationServiceTest {
     }
 
     @Test
-    void 自分宛ての未読をすべて既読にする() {
-        service.markAllRead(1L);
+    void 一覧を開くと押しても進めないお知らせを既読にする() {
+        service.markReadWithoutLink(1L);
 
-        verify(notificationRepository).markAllRead(eq(1L), any(OffsetDateTime.class));
+        verify(notificationRepository).markReadWithoutLink(eq(1L), any(OffsetDateTime.class));
+    }
+
+    @Test
+    void お知らせを1件既読にする() {
+        when(notificationRepository.markRead(eq(1L), eq(5L), any(OffsetDateTime.class))).thenReturn(true);
+
+        service.markRead(1L, 5L);
+
+        verify(notificationRepository).markRead(eq(1L), eq(5L), any(OffsetDateTime.class));
+    }
+
+    @Test
+    void 自分宛てでないお知らせは既読にできず404() {
+        when(notificationRepository.markRead(eq(1L), eq(5L), any(OffsetDateTime.class))).thenReturn(false);
+
+        assertThatThrownBy(() -> service.markRead(1L, 5L))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+                    assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+                    assertThat(e.getReason()).isEqualTo("お知らせが見つかりません");
+                });
     }
 }

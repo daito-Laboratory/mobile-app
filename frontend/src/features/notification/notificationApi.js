@@ -15,7 +15,12 @@ export function fetchUnreadCount() {
   return api.get('/notifications/unread-count')
 }
 
-// 自分宛ての未読をすべて既読にする（返事なし）
-export function markAllNotificationsRead() {
-  return api.post('/notifications/read-all')
+// 押しても先へ進めないお知らせ（送金の受け取り、支払い済みの請求、退会したグループ）を既読にする（返事なし）
+export function markNotificationsWithoutLinkRead() {
+  return api.post('/notifications/read-without-link')
+}
+
+// お知らせを1件既読にする（返事なし）
+export function markNotificationRead(id) {
+  return api.post(`/notifications/${id}/read`)
 }

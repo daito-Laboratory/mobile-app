@@ -1,5 +1,6 @@
 package com.mobileapp.backend.notification;
 
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -15,8 +16,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.mobileapp.backend.common.CurrentUser;
 
@@ -75,11 +78,28 @@ class NotificationControllerTest {
     }
 
     @Test
-    void すべて既読にすると204() throws Exception {
-        mockMvc.perform(post("/api/notifications/read-all").sessionAttr(CurrentUser.SESSION_KEY, 1L))
+    void 押しても進めないお知らせを既読にすると204() throws Exception {
+        mockMvc.perform(post("/api/notifications/read-without-link").sessionAttr(CurrentUser.SESSION_KEY, 1L))
                 .andExpect(status().isNoContent());
 
-        verify(notificationService).markAllRead(1L);
+        verify(notificationService).markReadWithoutLink(1L);
+    }
+
+    @Test
+    void お知らせを1件既読にすると204() throws Exception {
+        mockMvc.perform(post("/api/notifications/5/read").sessionAttr(CurrentUser.SESSION_KEY, 1L))
+                .andExpect(status().isNoContent());
+
+        verify(notificationService).markRead(1L, 5L);
+    }
+
+    @Test
+    void 見つからないお知らせを既読にすると404() throws Exception {
+        doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "お知らせが見つかりません"))
+                .when(notificationService).markRead(1L, 5L);
+
+        mockMvc.perform(post("/api/notifications/5/read").sessionAttr(CurrentUser.SESSION_KEY, 1L))
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -88,7 +108,9 @@ class NotificationControllerTest {
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/notifications/unread-count"))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/api/notifications/read-all"))
+        mockMvc.perform(post("/api/notifications/read-without-link"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/notifications/5/read"))
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(notificationService);
