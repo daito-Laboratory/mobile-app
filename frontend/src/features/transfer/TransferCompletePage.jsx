@@ -22,10 +22,7 @@ export default function TransferCompletePage() {
       <dl className="summary">
         <div>
           <dt>送金先</dt>
-          <dd>
-            {result.receiver.displayName}
-            <span className="muted"> @{result.receiver.userCode}</span>
-          </dd>
+          <dd>{result.receiver.displayName}</dd>
         </div>
         <div>
           <dt>金額</dt>

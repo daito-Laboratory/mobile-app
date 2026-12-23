@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { formatYen } from '../../utils/format.js'
 import AmountSelect from './AmountSelect.jsx'
-import PartnerList from './PartnerList.jsx'
+import PartnerSelect from './PartnerSelect.jsx'
 
 // かんたん送金で選べる金額（円）
 const QUICK_AMOUNTS = [500, 1000, 2000, 3000, 5000, 10000]
@@ -13,14 +12,25 @@ export default function QuickSend({ partners, balance, balanceError }) {
   const navigate = useNavigate()
   const [amount, setAmount] = useState(QUICK_AMOUNTS[0])
   const [partnerCode, setPartnerCode] = useState('') // 選んだ相手の users.user_code
+  const [error, setError] = useState('') // 「送金する」を押したときだけ出す
 
   const partner = partners.find((p) => p.userCode === partnerCode)
-  const balanceKnown = balance !== null
-  const notEnough = balanceKnown && amount > balance
-  const canSend = Boolean(partner) && balanceKnown && !notEnough
+
+  const changeAmount = (value) => {
+    setAmount(value)
+    setError('')
+  }
+  const changePartner = (value) => {
+    setPartnerCode(value)
+    setError('')
+  }
 
   const handleSend = () => {
-    if (!canSend) return
+    if (!partner) return
+    // 残高が足りるかは、押したときに確かめて知らせる
+    if (balanceError) return setError('残高を確認できないため送金できません')
+    if (balance === null) return setError('残高を確認中です。少し待ってからもう一度押してください')
+    if (amount > balance) return setError('残高が足りません')
     // 実際の送金（transfers への登録・残高の更新）は送金確認画面で行う
     navigate('/transfer/confirm', {
       state: {
@@ -31,13 +41,6 @@ export default function QuickSend({ partners, balance, balanceError }) {
     })
   }
 
-  let hint
-  if (balanceError) hint = '残高を確認できないため送金できません'
-  else if (!balanceKnown) hint = '残高を確認中…'
-  else if (notEnough) hint = '残高が足りません'
-  else if (partner) hint = `${partner.displayName} さんへ ${formatYen(amount)}`
-  else hint = '相手を選んでください'
-
   return (
     <div className="quick-send" role="group" aria-labelledby="quick-send-title">
       <h2 id="quick-send-title" className="quick-send__title">
@@ -46,19 +49,22 @@ export default function QuickSend({ partners, balance, balanceError }) {
 
       <div className="quick-send__body">
         <div>
-          <AmountSelect amounts={QUICK_AMOUNTS} value={amount} onChange={setAmount} balance={balance} />
-
-          <button type="button" className="button send-button" onClick={handleSend} disabled={!canSend}>
-            送金する
-          </button>
-
-          <p className="quick-send__hint" aria-live="polite">
-            {hint}
-          </p>
+          <AmountSelect amounts={QUICK_AMOUNTS} value={amount} onChange={changeAmount} />
         </div>
-
-        <PartnerList partners={partners} selectedCode={partnerCode} onSelect={setPartnerCode} />
+        <div>
+          <PartnerSelect partners={partners} value={partnerCode} onChange={changePartner} />
+        </div>
       </div>
+
+      <button type="button" className="button send-button" onClick={handleSend} disabled={!partner}>
+        送金する
+      </button>
+
+      {error && (
+        <p className="error quick-send__error" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   )
 }
