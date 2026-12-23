@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import HelpMark from '../../components/HelpMark.jsx'
+import { Skeleton, SkeletonList } from '../../components/Loading.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { formatYen } from '../../utils/format.js'
 import { addExpense, confirmSplit, deleteExpense, fetchSplit, MAX_EXPENSE_AMOUNT, updateExpense } from './splitApi.js'
@@ -8,8 +9,8 @@ import './split.css'
 
 const nameOf = (person) => person.displayName
 
-// 支払いの入力欄（用途・金額・立て替えた人・割る人）。editing を渡すと、その支払いを直す欄になる
-function ExpenseForm({ members, editing, busy, onSubmit, onCancel, formRef }) {
+// 支払いの入力欄（用途・金額・立て替えた人・割る人）。editing を渡すと、その支払いを直す欄になる。saving は送っている途中か
+function ExpenseForm({ members, editing, busy, saving, onSubmit, onCancel, formRef }) {
   const self = members.find((m) => m.self)
   const everyone = members.map((m) => m.userCode)
   const isMember = (code) => everyone.includes(code)
@@ -128,7 +129,7 @@ function ExpenseForm({ members, editing, busy, onSubmit, onCancel, formRef }) {
           </button>
         )}
         <button className="button" disabled={!canSubmit}>
-          {editing ? '保存する' : '追加する'}
+          {saving ? (editing ? '保存中…' : '追加中…') : editing ? '保存する' : '追加する'}
         </button>
       </div>
     </form>
@@ -141,6 +142,7 @@ export default function SplitPage() {
   const [split, setSplit] = useState(null)
   const [editing, setEditing] = useState(null) // 直している支払い（なければ null）
   const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState('') // 押したボタン（save・confirm・delete-<支払いの番号>）。文字を「〜中…」に変える
   const [error, setError] = useState('')
   const formRef = useRef(null)
 
@@ -150,8 +152,9 @@ export default function SplitPage() {
     load().catch((e) => setError(e.message))
   }, [load])
 
-  async function run(action) {
+  async function run(action, kind) {
     setBusy(true)
+    setPending(kind)
     setError('')
     try {
       await action()
@@ -162,12 +165,13 @@ export default function SplitPage() {
       return false
     } finally {
       setBusy(false)
+      setPending('')
     }
   }
 
   async function handleSubmit(expense) {
-    if (!editing) return run(() => addExpense(id, expense))
-    const ok = await run(() => updateExpense(id, editing.id, expense))
+    if (!editing) return run(() => addExpense(id, expense), 'save')
+    const ok = await run(() => updateExpense(id, editing.id, expense), 'save')
     if (ok) setEditing(null)
     return ok
   }
@@ -183,7 +187,7 @@ export default function SplitPage() {
     const message = ['精算どおりに請求を送ります。確定すると、支払いは直せません。', ...lines].join('\n')
     if (!window.confirm(message)) return
     setEditing(null)
-    run(() => confirmSplit(id))
+    run(() => confirmSplit(id), 'confirm')
   }
 
   function handleDelete(expense) {
@@ -191,7 +195,7 @@ export default function SplitPage() {
     run(async () => {
       await deleteExpense(id, expense.id)
       if (editing?.id === expense.id) setEditing(null)
-    })
+    }, `delete-${expense.id}`)
   }
 
   if (!split) {
@@ -203,7 +207,16 @@ export default function SplitPage() {
             {error}
           </p>
         ) : (
-          <p className="muted">読み込み中…</p>
+          <>
+            <div className="split-card split-total">
+              <Skeleton width="8em" />
+              <span className="split-total__amount">
+                <Skeleton width="5em" />
+              </span>
+            </div>
+            <h2 className="split-heading">支払い</h2>
+            <SkeletonList />
+          </>
         )}
       </section>
     )
@@ -233,6 +246,7 @@ export default function SplitPage() {
           members={split.members}
           editing={editing}
           busy={busy}
+          saving={pending === 'save'}
           onSubmit={handleSubmit}
           onCancel={() => setEditing(null)}
           formRef={formRef}
@@ -267,7 +281,7 @@ export default function SplitPage() {
                     disabled={busy}
                     onClick={() => handleDelete(e)}
                   >
-                    消す
+                    {pending === `delete-${e.id}` ? '消去中…' : '消す'}
                   </button>
                 </div>
               )}
@@ -327,7 +341,7 @@ export default function SplitPage() {
           disabled={busy || split.expenses.length === 0}
           onClick={handleConfirm}
         >
-          確定して請求する
+          {pending === 'confirm' ? '請求中…' : '確定して請求する'}
         </button>
       )}
     </section>

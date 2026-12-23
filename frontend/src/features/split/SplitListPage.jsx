@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { SkeletonList } from '../../components/Loading.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { formatYen } from '../../utils/format.js'
 import { fetchGroups } from '../groups/groupsApi.js'
@@ -60,7 +61,7 @@ export default function SplitListPage() {
           />
         </label>
         <button className="button" disabled={busy}>
-          割り勘を作る
+          {busy ? '作成中…' : '割り勘を作る'}
         </button>
       </form>
 
@@ -70,7 +71,7 @@ export default function SplitListPage() {
         </p>
       )}
       {!splits ? (
-        !error && <p className="muted">読み込み中…</p>
+        !error && <SkeletonList />
       ) : splits.length === 0 ? (
         <p className="muted">まだ割り勘はありません</p>
       ) : (
