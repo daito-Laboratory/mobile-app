@@ -15,7 +15,8 @@ const arrow = (
 
 // 画面の見出し。左に「‹」の矢印を置き、押すと backTo の画面へ戻る（戻り方の見せ方は、この部品にそろえる）
 // 同じ画面の中で一つ前の段階に戻るときは、backTo の代わりに onBack を渡す（例：送金先を選び直す）
-export default function PageHeader({ title, backTo = '/', backLabel = 'ホームに戻る', onBack }) {
+// children：見出しのすぐ右に置くもの（「？」のヘルプマーク）
+export default function PageHeader({ title, backTo = '/', backLabel = 'ホームに戻る', onBack, children }) {
   return (
     <div className="page-header">
       {onBack ? (
@@ -28,6 +29,7 @@ export default function PageHeader({ title, backTo = '/', backLabel = 'ホーム
         </Link>
       )}
       <h1>{title}</h1>
+      {children}
     </div>
   )
 }

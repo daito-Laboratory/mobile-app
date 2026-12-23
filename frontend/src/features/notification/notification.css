@@ -28,10 +28,18 @@
 
 .notification-item {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 12px;
   padding: 14px 12px;
   border-bottom: 1px solid var(--color-border);
+}
+
+.notification-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
 /* 開く前に未読だったもの */

@@ -1,19 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-
-// 相手1人分の表示（頭文字のアイコン・表示名・ユーザーID）
-function PartnerCard({ partner }) {
-  return (
-    <>
-      <span className="partner__avatar" aria-hidden="true">
-        {partner.displayName.charAt(0)}
-      </span>
-      <span className="partner__text">
-        <span className="partner__name">{partner.displayName}</span>
-        <span className="partner__code">@{partner.userCode}</span>
-      </span>
-    </>
-  )
-}
+import UserLabel from '../../components/UserLabel.jsx'
 
 // かんたん送金の相手選択（よく取引する相手のプルダウン）。選んだ相手はアイコン付きで出す
 // partners: [{ userCode, displayName }]、value: 選んでいる相手の users.user_code（なければ ''）
@@ -61,7 +47,7 @@ export default function PartnerSelect({ partners, value, onChange }) {
         onClick={() => setOpen((o) => !o)}
       >
         {selected ? (
-          <PartnerCard partner={selected} />
+          <UserLabel user={selected} />
         ) : (
           <span className="partner-picker__placeholder">{empty ? 'まだ取引がありません' : '選んでください'}</span>
         )}
@@ -80,7 +66,7 @@ export default function PartnerSelect({ partners, value, onChange }) {
                   className={'partner' + (isSelected ? ' is-selected' : '')}
                   onClick={() => choose(isSelected ? '' : p.userCode)}
                 >
-                  <PartnerCard partner={p} />
+                  <UserLabel user={p} />
                 </button>
               </li>
             )
