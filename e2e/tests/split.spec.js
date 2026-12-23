@@ -1,0 +1,67 @@
+import { expect, test } from '@playwright/test'
+import { createUser, login, shot } from '../helpers.js'
+
+test('グループで割り勘を作り、支払いを入力すると精算が計算される', async ({ page, request }) => {
+  // 準備：3人のグループ（最後に作った「幹事」のログイン状態で、API からグループを作る）
+  const member = await createUser(request, { displayName: '参加者' })
+  const friend = await createUser(request, { displayName: '友人' })
+  const owner = await createUser(request, { displayName: '幹事' })
+  const group = await request.post('/api/groups', { data: { name: '旅行メンバー', userCodes: [member.userCode, friend.userCode] } })
+  expect(group.status(), 'グループの作成').toBe(204)
+
+  // グループから割り勘を作る
+  await login(page, owner.userCode, owner.password)
+  await expect(page.getByRole('link', { name: '取引履歴を見る' })).toBeVisible()
+  await page.goto('/payment/groups')
+  await page.getByText('旅行メンバー（3人）').click()
+  await page.getByRole('link', { name: '割り勘', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '旅行メンバーの割り勘' })).toBeVisible()
+  await expect(page.getByText('まだ割り勘はありません')).toBeVisible()
+  await page.getByLabel('割り勘の名前').fill('京都旅行')
+  await page.getByRole('button', { name: '割り勘を作る' }).click()
+  await expect(page.getByRole('heading', { name: '京都旅行' })).toBeVisible()
+
+  // 1つめ：幹事が3人の夕食 3,000円 を立て替え（初期値のまま：立て替えた人は自分、割る人は全員）
+  const form = page.getByRole('form', { name: '支払いを追加' })
+  await form.getByLabel('用途').fill('夕食')
+  await form.getByLabel('金額（円）').fill('3000')
+  await form.getByRole('button', { name: '追加する' }).click()
+  await expect(page.getByText('支払い（1件）')).toBeVisible()
+
+  // 2つめ：参加者が、幹事と自分のタクシー 1,001円 を立て替え（友人は外す。端数の1円は参加者）
+  await form.getByLabel('用途').fill('タクシー')
+  await form.getByLabel('金額（円）').fill('1001')
+  await form.getByLabel('立て替えた人').selectOption({ label: '参加者' })
+  await form.locator('.split-chip').filter({ hasText: '友人' }).click()
+  await expect(form.getByText('割る人（2人）')).toBeVisible()
+  await form.getByRole('button', { name: '追加する' }).click()
+  await expect(page.getByText('支払い（2件）')).toBeVisible()
+
+  // 合計 4,001円。幹事 +1,500、参加者 −500（1,001 − 1,000 − 501）、友人 −1,000
+  await expect(page.locator('.split-total__amount')).toHaveText('4,001円')
+  const shares = page.locator('.split-shares li')
+  await expect(shares.filter({ hasText: '幹事（自分）' })).toContainText('1,500円 受け取る')
+  await expect(shares.filter({ hasText: '参加者' })).toContainText('500円 払う')
+  await expect(shares.filter({ hasText: '友人' })).toContainText('1,000円 払う')
+  // 精算：払う額が大きい友人から
+  const settlements = page.locator('.split-settlements li')
+  await expect(settlements).toHaveCount(2)
+  await expect(settlements.nth(0)).toContainText('友人 → 幹事（自分）')
+  await expect(settlements.nth(0)).toContainText('1,000円')
+  await expect(settlements.nth(1)).toContainText('参加者 → 幹事（自分）')
+  await expect(settlements.nth(1)).toContainText('500円')
+  await shot(page, '60-split', '割り勘：支払いの入力')
+  await page.locator('.split-settlements').scrollIntoViewIfNeeded()
+  await shot(page, '61-split-result', '割り勘：計算結果と精算')
+
+  // 支払いを消すと、計算し直される
+  page.on('dialog', (dialog) => dialog.accept())
+  await page.locator('.split-expenses li').filter({ hasText: 'タクシー' }).getByRole('button', { name: '消す' }).click()
+  await expect(page.getByText('支払い（1件）')).toBeVisible()
+  await expect(page.locator('.split-total__amount')).toHaveText('3,000円')
+  await expect(shares.filter({ hasText: '幹事（自分）' })).toContainText('2,000円 受け取る')
+
+  // 一覧に戻ると、件数と合計が出る
+  await page.getByRole('link', { name: '割り勘の一覧に戻る' }).click()
+  await expect(page.getByRole('link', { name: /京都旅行/ })).toContainText('1件 ・ 3,000円')
+})

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import PageHeader from '../../components/PageHeader.jsx'
 import { changePermission, createGroup, fetchGroups, inviteMember, leaveGroup } from './groupsApi.js'
 import './groups.css'
@@ -98,6 +99,7 @@ function GroupCard({ group, busy, run }) {
           </li>
         ))}
       </ul>
+      <Link className="button button-outline" to={`/payment/groups/${id}/splits`}>割り勘</Link>
       {me.canInvite && <MemberForm group={group} busy={busy} run={run} />}
       <button className="button button-danger" disabled={busy} onClick={leave}>グループを退会</button>
     </details>
