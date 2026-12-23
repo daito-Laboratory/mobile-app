@@ -57,6 +57,7 @@ flowchart LR
 | フォルダ | 内容 |
 | --- | --- |
 | `balance/` | 残高の表示とチャージ。残高を変える処理はすべてここに置く |
+| `budget/` | 使いすぎ（今月の使用金額と上限）。`transfers` は読み取りだけ。画面は今はなく、API だけを残してある。仕様は [budget.md](budget.md) |
 | `transfer/` | 送金と履歴。残高は直接変えず、`balance/` の `BalanceService` を呼ぶ |
 | `user/` | 新規登録、ログイン、プロフィール。登録時に残高0円の口座も作る。ほかの機能が利用者を探すときは `UserService` を呼ぶ |
 | `notification/` | お知らせ（送金の受け取り）。送金のときに `transfer/` の `TransferService` から作られる |
@@ -101,8 +102,8 @@ erDiagram
 | `accounts` | 残高 |
 | `user_groups` | グループ名と管理者 |
 | `group_members` | 所属、参加順と招待権限 |
-| `budgets` | 使っていない（なくした使いすぎ機能の、月の上限） |
-| `expenses` | 使っていない（なくした使いすぎ機能の、手で記録した支出） |
+| `budgets` | 使いすぎの月の上限。設定した人だけ行がある |
+| `expenses` | 手で記録した支出（買い物・その他）。今は使っていない（記録済みのデータを残してある） |
 | `transfers` | 送金の記録。履歴画面にも使う |
 | `notifications` | お知らせ（送金を受け取った人宛て）。`read_at` が NULL なら未読 |
 | `payment_requests` | 1対1の請求。transfer_id が空なら承認待ち、記録済みなら支払い済み |

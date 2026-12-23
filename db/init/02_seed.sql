@@ -9,6 +9,10 @@ INSERT INTO users (user_code, display_name, password_hash) VALUES
 INSERT INTO accounts (user_id, balance)
 SELECT id, 10000 FROM users;
 
+-- 使いすぎのデモ（alice だけ上限を設定済み。bob と carol は未設定の表示を確認できる）
+INSERT INTO budgets (user_id, monthly_limit)
+SELECT id, 30000 FROM users WHERE user_code = 'alice';
+
 -- 履歴画面で送受信の両方を確認できるデモ取引
 -- request_id（二重送金防止用、必須・重複不可）は取引ごとにランダムな UUID を入れる
 INSERT INTO transfers (sender_id, receiver_id, amount, request_id, created_at)

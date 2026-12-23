@@ -21,14 +21,14 @@ CREATE TABLE accounts (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 使いすぎ：月の上限。機能をなくしたので、アプリから使っていない
+-- 使いすぎ：月の上限（設定した人だけ行がある。行がなければ「未設定」で、警告を出さない）
 CREATE TABLE budgets (
     user_id       BIGINT      PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
     monthly_limit BIGINT      NOT NULL CHECK (monthly_limit > 0),  -- 1か月に使ってよい金額。円（整数）
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 使いすぎ：手で記録した支出（買い物・その他）。上と同じく、使っていない
+-- 使いすぎ：手で記録した支出（買い物・その他）。今はアプリから使っていない（記録済みのデータを残すため、テーブルは消さない）
 CREATE TABLE expenses (
     id         BIGSERIAL   PRIMARY KEY,
     user_id    BIGINT      NOT NULL REFERENCES users (id) ON DELETE CASCADE,
