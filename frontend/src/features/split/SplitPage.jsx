@@ -1,21 +1,27 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import HelpMark from '../../components/HelpMark.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { formatYen } from '../../utils/format.js'
-import { addExpense, deleteExpense, fetchSplit, MAX_EXPENSE_AMOUNT } from './splitApi.js'
+import { addExpense, deleteExpense, fetchSplit, MAX_EXPENSE_AMOUNT, updateExpense } from './splitApi.js'
 import './split.css'
 
 const nameOf = (person) => person.displayName + (person.self ? '（自分）' : '')
 
-// 支払いの入力欄（用途・金額・立て替えた人・割る人）
-function ExpenseForm({ members, busy, onSubmit }) {
+// 支払いの入力欄（用途・金額・立て替えた人・割る人）。editing を渡すと、その支払いを直す欄になる
+function ExpenseForm({ members, editing, busy, onSubmit, onCancel, formRef }) {
   const self = members.find((m) => m.self)
   const everyone = members.map((m) => m.userCode)
-  const [purpose, setPurpose] = useState('')
-  const [amount, setAmount] = useState('')
-  const [payer, setPayer] = useState(self?.userCode ?? everyone[0])
-  const [participants, setParticipants] = useState(everyone)
+  const isMember = (code) => everyone.includes(code)
+  // 直すときは、入力済みの値から始める（退会した人は選べないので外す）
+  const [purpose, setPurpose] = useState(editing?.purpose ?? '')
+  const [amount, setAmount] = useState(editing ? String(editing.amount) : '')
+  const [payer, setPayer] = useState(
+    editing && isMember(editing.payer.userCode) ? editing.payer.userCode : (self?.userCode ?? everyone[0]),
+  )
+  const [participants, setParticipants] = useState(
+    editing ? everyone.filter((c) => editing.participants.some((p) => p.userCode === c)) : everyone,
+  )
 
   const value = Number(amount)
   const amountError =
@@ -43,7 +49,7 @@ function ExpenseForm({ members, busy, onSubmit }) {
       payerUserCode: payer,
       participantUserCodes: participants,
     })
-    if (ok) {
+    if (ok && !editing) {
       setPurpose('')
       setAmount('')
       setPayer(self?.userCode ?? everyone[0])
@@ -51,9 +57,15 @@ function ExpenseForm({ members, busy, onSubmit }) {
     }
   }
 
+  const title = editing ? '支払いを編集' : '支払いを追加'
   return (
-    <form className="split-card split-form" onSubmit={handleSubmit} aria-label="支払いを追加">
-      <h2>支払いを追加</h2>
+    <form
+      ref={formRef}
+      className={'split-card split-form' + (editing ? ' is-editing' : '')}
+      onSubmit={handleSubmit}
+      aria-label={title}
+    >
+      <h2>{title}</h2>
       <div className="split-form__row">
         <label className="field">
           用途
@@ -84,7 +96,12 @@ function ExpenseForm({ members, busy, onSubmit }) {
 
       <label className="field">
         立て替えた人
-        <select className="amount-select split-form__select" value={payer} disabled={busy} onChange={(e) => setPayer(e.target.value)}>
+        <select
+          className="amount-select split-form__select"
+          value={payer}
+          disabled={busy}
+          onChange={(e) => setPayer(e.target.value)}
+        >
           {members.map((m) => (
             <option key={m.userCode} value={m.userCode}>
               {nameOf(m)}
@@ -104,19 +121,28 @@ function ExpenseForm({ members, busy, onSubmit }) {
       </fieldset>
       {participants.length === 0 && <p className="error">割る人を1人以上選んでください</p>}
 
-      <button className="button" disabled={!canSubmit}>
-        追加する
-      </button>
+      <div className={'split-form__actions' + (editing ? ' is-editing' : '')}>
+        {editing && (
+          <button type="button" className="button button-outline" disabled={busy} onClick={onCancel}>
+            やめる
+          </button>
+        )}
+        <button className="button" disabled={!canSubmit}>
+          {editing ? '保存する' : '追加する'}
+        </button>
+      </div>
     </form>
   )
 }
 
-// 割り勘の画面（支払いの入力と、割り勘の計算結果）
+// 割り勘の画面（支払いの入力・編集と、精算）
 export default function SplitPage() {
   const { id } = useParams()
   const [split, setSplit] = useState(null)
+  const [editing, setEditing] = useState(null) // 直している支払い（なければ null）
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const formRef = useRef(null)
 
   const load = useCallback(() => fetchSplit(id).then(setSplit), [id])
 
@@ -139,9 +165,25 @@ export default function SplitPage() {
     }
   }
 
+  async function handleSubmit(expense) {
+    if (!editing) return run(() => addExpense(id, expense))
+    const ok = await run(() => updateExpense(id, editing.id, expense))
+    if (ok) setEditing(null)
+    return ok
+  }
+
+  function startEdit(expense) {
+    setEditing(expense)
+    setError('')
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   function handleDelete(expense) {
     if (!window.confirm(`「${expense.purpose}」（${formatYen(expense.amount)}）を消しますか？`)) return
-    run(() => deleteExpense(id, expense.id))
+    run(async () => {
+      await deleteExpense(id, expense.id)
+      if (editing?.id === expense.id) setEditing(null)
+    })
   }
 
   if (!split) {
@@ -174,7 +216,15 @@ export default function SplitPage() {
         </p>
       )}
 
-      <ExpenseForm members={split.members} busy={busy} onSubmit={(expense) => run(() => addExpense(id, expense))} />
+      <ExpenseForm
+        key={editing?.id ?? 'new'}
+        members={split.members}
+        editing={editing}
+        busy={busy}
+        onSubmit={handleSubmit}
+        onCancel={() => setEditing(null)}
+        formRef={formRef}
+      />
 
       <h2 className="split-heading">支払い（{split.expenses.length}件）</h2>
       {split.expenses.length === 0 ? (
@@ -182,16 +232,27 @@ export default function SplitPage() {
       ) : (
         <ul className="split-card split-expenses">
           {split.expenses.map((e) => (
-            <li key={e.id}>
+            <li key={e.id} className={editing?.id === e.id ? 'is-editing' : undefined}>
               <div className="split-expenses__main">
                 <span className="split-expenses__purpose">{e.purpose}</span>
                 <span className="split-expenses__amount">{formatYen(e.amount)}</span>
               </div>
-              <div className="split-expenses__sub">
-                <span>
-                  {nameOf(e.payer)}が立て替え ・ {e.participants.length}人で割る
-                </span>
-                <button type="button" className="split-expenses__delete" disabled={busy} onClick={() => handleDelete(e)}>
+              <p className="split-expenses__payer">{nameOf(e.payer)}が立て替え</p>
+              <ul className="split-expenses__people" aria-label="割る人">
+                {e.participants.map((p) => (
+                  <li key={p.userCode}>{nameOf(p)}</li>
+                ))}
+              </ul>
+              <div className="split-expenses__actions">
+                <button type="button" className="split-expenses__button" disabled={busy} onClick={() => startEdit(e)}>
+                  編集
+                </button>
+                <button
+                  type="button"
+                  className="split-expenses__button is-danger"
+                  disabled={busy}
+                  onClick={() => handleDelete(e)}
+                >
                   消す
                 </button>
               </div>
@@ -201,31 +262,15 @@ export default function SplitPage() {
       )}
 
       <h2 className="split-heading">
-        計算結果
-        <HelpMark topic="割り勘の計算">
+        精算
+        <HelpMark topic="精算">
           <ul>
             <li>1つの支払いを、割る人で同じ額ずつ分けます</li>
             <li>1円未満の端数は、立て替えた人が負担します</li>
-            <li>精算は、やり取りの回数ができるだけ少なくなるように組み合わせます</li>
+            <li>やり取りの回数ができるだけ少なくなるように組み合わせます</li>
           </ul>
         </HelpMark>
       </h2>
-      <ul className="split-card split-shares">
-        {split.shares.map((s) => (
-          <li key={s.person.userCode}>
-            <span className="split-shares__name">{nameOf(s.person)}</span>
-            <span
-              className={
-                'split-shares__balance' + (s.balance > 0 ? ' is-receive' : s.balance < 0 ? ' is-pay' : '')
-              }
-            >
-              {s.balance > 0 ? `${formatYen(s.balance)} 受け取る` : s.balance < 0 ? `${formatYen(-s.balance)} 払う` : formatYen(0)}
-            </span>
-          </li>
-        ))}
-      </ul>
-
-      <h2 className="split-heading">精算</h2>
       {split.settlements.length === 0 ? (
         <p className="muted">精算はありません</p>
       ) : (

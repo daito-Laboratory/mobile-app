@@ -39,12 +39,11 @@ test('グループで割り勘を作り、支払いを入力すると精算が�
 
   // 合計 4,001円。幹事 +1,500、参加者 −500（1,001 − 1,000 − 501）、友人 −1,000
   await expect(page.locator('.split-total__amount')).toHaveText('4,001円')
-  const shares = page.locator('.split-shares li')
-  await expect(shares.filter({ hasText: '幹事（自分）' })).toContainText('1,500円 受け取る')
-  await expect(shares.filter({ hasText: '参加者' })).toContainText('500円 払う')
-  await expect(shares.filter({ hasText: '友人' })).toContainText('1,000円 払う')
+  // 割る人は名前で出る（タクシーは友人を外した）
+  const taxi = page.locator('.split-expenses > li').filter({ hasText: 'タクシー' })
+  await expect(taxi.getByRole('list', { name: '割る人' }).getByRole('listitem')).toHaveText(['幹事（自分）', '参加者'])
   // 精算：払う額が大きい友人から
-  const settlements = page.locator('.split-settlements li')
+  const settlements = page.locator('.split-settlements > li')
   await expect(settlements).toHaveCount(2)
   await expect(settlements.nth(0)).toContainText('友人 → 幹事（自分）')
   await expect(settlements.nth(0)).toContainText('1,000円')
@@ -52,16 +51,31 @@ test('グループで割り勘を作り、支払いを入力すると精算が�
   await expect(settlements.nth(1)).toContainText('500円')
   await shot(page, '60-split', '割り勘：支払いの入力')
   await page.locator('.split-settlements').scrollIntoViewIfNeeded()
-  await shot(page, '61-split-result', '割り勘：計算結果と精算')
+  await shot(page, '61-split-result', '割り勘：支払いの一覧と精算')
+
+  // 夕食を 6,000円 に直す → 幹事 +3,500、参加者 −1,500、友人 −2,000
+  await page.locator('.split-expenses > li').filter({ hasText: '夕食' }).getByRole('button', { name: '編集' }).click()
+  const edit = page.getByRole('form', { name: '支払いを編集' })
+  await expect(edit.getByLabel('用途')).toHaveValue('夕食')
+  await expect(edit.getByLabel('金額（円）')).toHaveValue('3000')
+  await edit.getByLabel('金額（円）').fill('6000')
+  await shot(page, '62-split-edit', '割り勘：支払いの編集')
+  await edit.getByRole('button', { name: '保存する' }).click()
+  await expect(page.getByRole('form', { name: '支払いを追加' })).toBeVisible()
+  await expect(page.locator('.split-total__amount')).toHaveText('7,001円')
+  await expect(settlements.nth(0)).toContainText('友人 → 幹事（自分）2,000円')
+  await expect(settlements.nth(1)).toContainText('参加者 → 幹事（自分）1,500円')
 
   // 支払いを消すと、計算し直される
   page.on('dialog', (dialog) => dialog.accept())
-  await page.locator('.split-expenses li').filter({ hasText: 'タクシー' }).getByRole('button', { name: '消す' }).click()
+  await taxi.getByRole('button', { name: '消す' }).click()
   await expect(page.getByText('支払い（1件）')).toBeVisible()
-  await expect(page.locator('.split-total__amount')).toHaveText('3,000円')
-  await expect(shares.filter({ hasText: '幹事（自分）' })).toContainText('2,000円 受け取る')
+  await expect(page.locator('.split-total__amount')).toHaveText('6,000円')
+  await expect(settlements).toHaveCount(2)
+  await expect(settlements.nth(0)).toContainText('参加者 → 幹事（自分）2,000円')
+  await expect(settlements.nth(1)).toContainText('友人 → 幹事（自分）2,000円')
 
   // 一覧に戻ると、件数と合計が出る
   await page.getByRole('link', { name: '割り勘の一覧に戻る' }).click()
-  await expect(page.getByRole('link', { name: /京都旅行/ })).toContainText('1件 ・ 3,000円')
+  await expect(page.getByRole('link', { name: /京都旅行/ })).toContainText('1件 ・ 6,000円')
 })

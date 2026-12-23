@@ -102,6 +102,16 @@ public class SplitRepository {
         jdbc.update("INSERT INTO split_expense_members (expense_id, user_id) VALUES (?, ?)", expense, user);
     }
 
+    /** 支払いを直す。その割り勘の支払いでなければ false */
+    public boolean updateExpense(long split, long expense, long payer, long amount, String purpose) {
+        return jdbc.update("UPDATE split_expenses SET payer_id = ?, amount = ?, purpose = ? WHERE id = ? AND split_id = ?",
+                payer, amount, purpose, expense, split) == 1;
+    }
+
+    public void removeParticipants(long expense) {
+        jdbc.update("DELETE FROM split_expense_members WHERE expense_id = ?", expense);
+    }
+
     public boolean deleteExpense(long split, long expense) {
         return jdbc.update("DELETE FROM split_expenses WHERE id = ? AND split_id = ?", expense, split) == 1;
     }

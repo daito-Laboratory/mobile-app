@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -67,7 +68,27 @@ public class SplitService {
     @Transactional
     public void addExpense(long user, long split, String purpose, long amount, String payerCode,
             List<String> participantCodes) {
-        var info = findForMember(split, user);
+        var people = resolve(findForMember(split, user), payerCode, participantCodes);
+        long expense = splits.addExpense(split, people.payer(), amount, purpose.strip(), user);
+        people.participants().forEach(p -> splits.addParticipant(expense, p));
+    }
+
+    /** 入力した支払いを直す（用途・金額・立て替えた人・割る人をすべて入れ替える） */
+    @Transactional
+    public void updateExpense(long user, long split, long expense, String purpose, long amount, String payerCode,
+            List<String> participantCodes) {
+        var people = resolve(findForMember(split, user), payerCode, participantCodes);
+        if (!splits.updateExpense(split, expense, people.payer(), amount, purpose.strip())) {
+            throw new ResponseStatusException(NOT_FOUND, "支払いが見つかりません");
+        }
+        splits.removeParticipants(expense);
+        people.participants().forEach(p -> splits.addParticipant(expense, p));
+    }
+
+    private record People(long payer, Set<Long> participants) {}
+
+    /** ユーザーIDを、今のグループのメンバーの users.id にする */
+    private People resolve(SplitRepository.SplitInfo info, String payerCode, List<String> participantCodes) {
         Map<String, Long> byCode = new HashMap<>();
         splits.members(info.groupId()).forEach(m -> byCode.put(m.userCode(), m.id()));
 
@@ -78,8 +99,7 @@ public class SplitService {
                 throw new ResponseStatusException(BAD_REQUEST, "同じ人を複数回指定できません");
             }
         }
-        long expense = splits.addExpense(split, payer, amount, purpose.strip(), user);
-        participants.forEach(p -> splits.addParticipant(expense, p));
+        return new People(payer, participants);
     }
 
     @Transactional

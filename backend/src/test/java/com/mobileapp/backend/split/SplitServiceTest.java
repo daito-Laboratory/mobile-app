@@ -78,6 +78,25 @@ class SplitServiceTest {
     }
 
     @Test
+    void 支払いを直すと割る人を入れ替える() {
+        when(repo.updateExpense(5, 7, 3, 1200, "昼食")).thenReturn(true);
+        service.updateExpense(1, 5, 7, "昼食", 1200, "carol", List.of("bob", "carol"));
+        var order = inOrder(repo);
+        order.verify(repo).removeParticipants(7);
+        order.verify(repo).addParticipant(7, 2);
+        order.verify(repo).addParticipant(7, 3);
+    }
+
+    @Test
+    void ほかの割り勘の支払いは直せない() {
+        when(repo.updateExpense(5, 8, 1, 100, "夕食")).thenReturn(false);
+        assertThatThrownBy(() -> service.updateExpense(1, 5, 8, "夕食", 100, "alice", List.of("alice")))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+        verify(repo, never()).removeParticipants(anyLong());
+    }
+
+    @Test
     void ない支払いは消せない() {
         when(repo.deleteExpense(5, 8)).thenReturn(false);
         assertThatThrownBy(() -> service.deleteExpense(1, 5, 8))

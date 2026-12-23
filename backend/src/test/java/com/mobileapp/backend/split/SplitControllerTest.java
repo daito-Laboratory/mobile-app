@@ -76,6 +76,15 @@ class SplitControllerTest {
     }
 
     @Test
+    void 支払いを直す() throws Exception {
+        mvc.perform(put("/api/splits/5/expenses/8").sessionAttr(CurrentUser.SESSION_KEY, 1L)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"purpose":"昼食","amount":1200,"payerUserCode":"bob","participantUserCodes":["bob"]}
+                        """)).andExpect(status().isNoContent());
+        verify(splits).updateExpense(1, 5, 8, "昼食", 1200, "bob", List.of("bob"));
+    }
+
+    @Test
     void 支払いを消す() throws Exception {
         mvc.perform(delete("/api/splits/5/expenses/8").sessionAttr(CurrentUser.SESSION_KEY, 1L))
                 .andExpect(status().isNoContent());

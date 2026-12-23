@@ -64,6 +64,14 @@ public class SplitController {
                 request.payerUserCode(), request.participantUserCodes());
     }
 
+    @PutMapping("/splits/{id}/expenses/{expenseId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateExpense(@PathVariable long id, @PathVariable long expenseId,
+            @Valid @RequestBody ExpenseRequest request) {
+        splits.updateExpense(currentUser.id(), id, expenseId, request.purpose(), request.amount(),
+                request.payerUserCode(), request.participantUserCodes());
+    }
+
     @DeleteMapping("/splits/{id}/expenses/{expenseId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteExpense(@PathVariable long id, @PathVariable long expenseId) {
