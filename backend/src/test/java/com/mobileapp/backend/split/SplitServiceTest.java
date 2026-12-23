@@ -2,11 +2,14 @@ package com.mobileapp.backend.split;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -16,7 +19,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.mobileapp.backend.payment.PaymentService;
 import com.mobileapp.backend.split.SplitRepository.ExpenseRow;
+import com.mobileapp.backend.split.SplitRepository.GameRow;
 import com.mobileapp.backend.split.SplitRepository.Person;
+import com.mobileapp.backend.split.SplitRepository.PlayerRow;
 import com.mobileapp.backend.split.SplitRepository.SplitInfo;
 
 class SplitServiceTest {
@@ -193,6 +198,113 @@ class SplitServiceTest {
             assertThat(r.from().userCode()).isEqualTo("bob");
             assertThat(r.to().self()).isTrue();
             assertThat(r.paid()).isTrue();
+        });
+    }
+
+    // ---- 勝負（おごる人を決める） ----
+
+    static final List<String> ALL = List.of("alice", "bob", "carol");
+
+    void 支払い7がある(Person... participants) {
+        when(repo.expenses(5)).thenReturn(List.of(new ExpenseRow(7, "夕食", 3000, ALICE, List.of(participants))));
+    }
+
+    void 勝負できない(long user, long amount, List<String> codes, HttpStatus status) {
+        assertThatThrownBy(() -> service.playGame(user, 5, 7, SplitGameKind.RACE, amount, codes))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(status));
+        verify(repo, never()).addGame(anyLong(), any(), anyLong());
+        verify(repo, never()).removeParticipants(anyLong());
+    }
+
+    @Test
+    void 勝負すると順位が決まり割る人がビリの1人だけになる() {
+        支払い7がある(ALICE, BOB, CAROL);
+        var game = service.playGame(2, 5, 7, SplitGameKind.RACE, 3000, ALL);
+
+        assertThat(game.players()).extracting(p -> p.person().userCode()).containsExactly("alice", "bob", "carol");
+        assertThat(game.players()).extracting(SplitResponse.Player::place).containsExactlyInAnyOrder(1, 2, 3);
+        assertThat(game.players()).filteredOn(p -> p.place() == 3)
+                .extracting(SplitResponse.Player::person).containsExactly(game.loser());
+        int loser = ALL.indexOf(game.loser().userCode()) + 1;
+        verify(repo).addGame(7, SplitGameKind.RACE, 2);
+        verify(repo).addPlayer(7, loser, loser, 3);
+        verify(repo).removeParticipants(7);
+        verify(repo).addParticipant(7, loser);
+        verify(repo, times(1)).addParticipant(anyLong(), anyLong());
+    }
+
+    @Test
+    void 勝負はだれがおごるかがかたよらない() {
+        支払い7がある(ALICE, BOB, CAROL);
+        var counts = new HashMap<String, Integer>();
+        for (int i = 0; i < 3000; i++) {
+            counts.merge(service.playGame(1, 5, 7, SplitGameKind.ROULETTE, 3000, ALL).loser().userCode(), 1,
+                    Integer::sum);
+        }
+        // 1人あたり1,000回前後（この幅を外れるのは、かたよりがなければほぼ起きない）
+        assertThat(counts).hasSize(3).allSatisfy((code, n) -> assertThat(n).isBetween(800, 1200));
+    }
+
+    @Test
+    void 勝負は1つの支払いにつき1回だけ() {
+        支払い7がある(CAROL);
+        when(repo.hasGame(7)).thenReturn(true);
+        勝負できない(1, 3000, ALL, HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void 確定した割り勘では勝負できない() {
+        支払い7がある(ALICE, BOB, CAROL);
+        when(repo.lock(5)).thenReturn(Optional.of(new SplitInfo(5, "京都旅行", 9, "旅行メンバー", true)));
+        勝負できない(1, 3000, ALL, HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void 画面を開いたあとに金額か割る人が変わっていたら勝負を始めない() {
+        支払い7がある(ALICE, BOB, CAROL);
+        勝負できない(1, 300, ALL, HttpStatus.CONFLICT);
+        勝負できない(1, 3000, List.of("alice", "bob"), HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void 割る人に入っていない人は勝負を始められない() {
+        支払い7がある(ALICE, BOB);
+        勝負できない(3, 3000, List.of("alice", "bob"), HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void 割る人が1人の支払いでは勝負できない() {
+        支払い7がある(ALICE);
+        勝負できない(1, 3000, List.of("alice"), HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+
+    @Test
+    void 退会した人が入っている支払いでは勝負できない() {
+        支払い7がある(ALICE, new Person(4, "dave", "Dave"));
+        勝負できない(1, 3000, List.of("alice", "dave"), HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+
+    @Test
+    void 勝負で決めた支払いは編集できない() {
+        when(repo.hasGame(7)).thenReturn(true);
+        assertThatThrownBy(() -> service.updateExpense(1, 5, 7, "昼食", 1200, "carol", List.of("bob")))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+        verify(repo, never()).removeParticipants(anyLong());
+    }
+
+    @Test
+    void 勝負の結果は詳細に入りおごる人が全額を払う精算になる() {
+        支払い7がある(CAROL);
+        when(repo.games(5)).thenReturn(Map.of(7L, new GameRow(SplitGameKind.RACE,
+                List.of(new PlayerRow(ALICE, 2), new PlayerRow(BOB, 1), new PlayerRow(CAROL, 3)))));
+        var d = service.detail(2, 5);
+        assertThat(d.expenses().getFirst().game().loser().userCode()).isEqualTo("carol");
+        assertThat(d.settlements()).singleElement().satisfies(s -> {
+            assertThat(s.from().userCode()).isEqualTo("carol");
+            assertThat(s.to().userCode()).isEqualTo("alice");
+            assertThat(s.amount()).isEqualTo(3000);
         });
     }
 }

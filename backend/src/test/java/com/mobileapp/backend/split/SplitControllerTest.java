@@ -97,4 +97,27 @@ class SplitControllerTest {
                 .andExpect(status().isNoContent());
         verify(splits).deleteExpense(1, 5, 8);
     }
+
+    @Test
+    void 勝負を始める人はセッションから取る() throws Exception {
+        var bob = new SplitResponse.Person("bob", "Bob", false);
+        when(splits.playGame(1, 5, 8, SplitGameKind.RACE, 3000, List.of("alice", "bob"))).thenReturn(
+                new SplitResponse.Game(SplitGameKind.RACE, List.of(new SplitResponse.Player(bob, 2)), bob));
+        mvc.perform(post("/api/splits/5/expenses/8/game").sessionAttr(CurrentUser.SESSION_KEY, 1L)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"kind":"RACE","amount":3000,"participantUserCodes":["alice","bob"]}
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.kind").value("RACE"))
+                .andExpect(jsonPath("$.loser.userCode").value("bob"));
+    }
+
+    @Test
+    void 競馬かルーレットを選ばないと勝負できない() throws Exception {
+        mvc.perform(post("/api/splits/5/expenses/8/game").sessionAttr(CurrentUser.SESSION_KEY, 1L)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"amount":3000,"participantUserCodes":["alice","bob"]}
+                        """)).andExpect(status().isBadRequest());
+        verifyNoInteractions(splits);
+    }
 }

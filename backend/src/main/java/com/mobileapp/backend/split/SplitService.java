@@ -2,10 +2,16 @@ package com.mobileapp.backend.split;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.CONFLICT;
+import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY;
 
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -16,12 +22,17 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.mobileapp.backend.payment.PaymentService;
+import com.mobileapp.backend.split.SplitRepository.GameRow;
 import com.mobileapp.backend.split.SplitRepository.Person;
+import com.mobileapp.backend.split.SplitRepository.PlayerRow;
 import com.mobileapp.backend.transfer.TransferService;
 
 /** 割り勘：グループのメンバーだけが見たり入力したりできる（メンバーでなければ 404） */
 @Service
 public class SplitService {
+    /** 勝負のくじ。次の結果を予想できない乱数を使う */
+    private static final SecureRandom RANDOM = new SecureRandom();
+
     private final SplitRepository splits;
     private final PaymentService payments;
 
@@ -46,6 +57,7 @@ public class SplitService {
         var members = splits.members(info.groupId());
         var expenses = splits.expenses(split);
 
+        var games = splits.games(split);
         // 名前を出すための一覧（今のメンバーに、退会した人で支払いに出てくる人を足す）
         var people = new HashMap<Long, Person>();
         members.forEach(m -> people.put(m.id(), m));
@@ -60,7 +72,8 @@ public class SplitService {
         return new SplitResponse.Detail(info.id(), info.title(), info.groupId(), info.groupName(), info.confirmed(),
                 members.stream().map(m -> out(m, user)).toList(),
                 expenses.stream().map(e -> new SplitResponse.Expense(e.id(), e.purpose(), e.amount(),
-                        out(e.payer(), user), e.participants().stream().map(p -> out(p, user)).toList())).toList(),
+                        out(e.payer(), user), e.participants().stream().map(p -> out(p, user)).toList(),
+                        out(games.get(e.id()), user))).toList(),
                 expenses.stream().mapToLong(SplitRepository.ExpenseRow::amount).sum(),
                 result.shares().stream().map(s -> new SplitResponse.Share(out(people.get(s.user()), user),
                         s.paid(), s.owed(), s.balance())).toList(),
@@ -84,6 +97,9 @@ public class SplitService {
     public void updateExpense(long user, long split, long expense, String purpose, long amount, String payerCode,
             List<String> participantCodes) {
         var people = resolve(findOpen(split, user), payerCode, participantCodes);
+        if (splits.hasGame(expense)) {
+            throw new ResponseStatusException(CONFLICT, "勝負で決めた支払いは編集できません");
+        }
         if (!splits.updateExpense(split, expense, people.payer(), amount, purpose.strip())) {
             throw new ResponseStatusException(NOT_FOUND, "支払いが見つかりません");
         }
@@ -97,6 +113,50 @@ public class SplitService {
         if (!splits.deleteExpense(split, expense)) {
             throw new ResponseStatusException(NOT_FOUND, "支払いが見つかりません");
         }
+    }
+
+    /**
+     * 勝負する：割る人の中から、全額おごる1人をくじで決める。1つの支払いにつき1回だけで、取り消せない。
+     * 決まると、その支払いの割る人はおごる人だけになる（精算の計算はふだんと同じ）。
+     * expectedAmount と expectedCodes は、始めた人の画面に出ていた内容。ほかの人が直していたら始めない
+     */
+    @Transactional
+    public SplitResponse.Game playGame(long user, long split, long expense, SplitGameKind kind, long expectedAmount,
+            List<String> expectedCodes) {
+        var info = findOpen(split, user); // 行をロックするので、2人が同時に始めても1回だけになる
+        var row = splits.expenses(split).stream().filter(e -> e.id() == expense).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "支払いが見つかりません"));
+        if (splits.hasGame(expense)) {
+            throw new ResponseStatusException(CONFLICT, "この支払いの勝負は、もう終わっています");
+        }
+        var players = row.participants();
+        var codes = new HashSet<>(players.stream().map(Person::userCode).toList());
+        if (row.amount() != expectedAmount || !codes.equals(new HashSet<>(expectedCodes))) {
+            throw new ResponseStatusException(CONFLICT, "支払いの内容が変わりました。もう一度開いて確かめてください");
+        }
+        if (players.stream().noneMatch(p -> p.id() == user)) {
+            throw new ResponseStatusException(FORBIDDEN, "勝負を始められるのは、割る人に入っている人だけです");
+        }
+        if (players.size() < 2) {
+            throw new ResponseStatusException(UNPROCESSABLE_ENTITY, "勝負するには、割る人が2人以上必要です");
+        }
+        if (!splits.members(info.groupId()).containsAll(players)) {
+            throw new ResponseStatusException(UNPROCESSABLE_ENTITY, "退会した人が入っている支払いでは勝負できません");
+        }
+
+        var ranking = new ArrayList<>(players);
+        Collections.shuffle(ranking, RANDOM);
+        splits.addGame(expense, kind, user);
+        var rows = new ArrayList<PlayerRow>();
+        for (int i = 0; i < players.size(); i++) {
+            var player = players.get(i);
+            int place = ranking.indexOf(player) + 1;
+            splits.addPlayer(expense, player.id(), i + 1, place);
+            rows.add(new PlayerRow(player, place));
+        }
+        splits.removeParticipants(expense);
+        splits.addParticipant(expense, ranking.getLast().id());
+        return out(new GameRow(kind, rows), user);
     }
 
     /**
@@ -173,6 +233,16 @@ public class SplitService {
             throw new ResponseStatusException(BAD_REQUEST, "グループのメンバーではない人は選べません");
         }
         return id;
+    }
+
+    private static SplitResponse.Game out(GameRow game, long self) {
+        if (game == null) {
+            return null;
+        }
+        var loser = game.players().stream().max(Comparator.comparingInt(PlayerRow::place)).orElseThrow();
+        return new SplitResponse.Game(game.kind(),
+                game.players().stream().map(p -> new SplitResponse.Player(out(p.person(), self), p.place())).toList(),
+                out(loser.person(), self));
     }
 
     private static SplitResponse.Person out(Person p, long self) {

@@ -1,0 +1,244 @@
+/* 支払いの「勝負」（画面いっぱいに重ねて出す） */
+.split-game {
+  width: 100%;
+  max-width: var(--app-max-width);
+  height: 100dvh;
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+
+.game-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 8px 12px 20px;
+}
+
+.game-header h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.game-close {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.game-body {
+  display: grid;
+  gap: 14px;
+  padding: 0 20px 28px;
+}
+
+.game-body h3 {
+  margin: 4px 0 0;
+  font-size: 1rem;
+}
+
+.game-note {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+/* 競馬・ルーレットを選ぶボタン */
+.game-kinds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.game-kinds button {
+  display: grid;
+  gap: 4px;
+  padding: 0 0 14px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: #fff;
+  box-shadow: var(--shadow-card);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.game-kinds button:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+.game-kinds button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.game-kinds canvas {
+  display: block;
+  width: 100%;
+  height: 128px;
+  margin-bottom: 6px;
+}
+
+.game-kinds span {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+/* 参加する人・順位 */
+.game-players {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game-players li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.game-players li.is-self {
+  border-color: var(--color-primary);
+  background: var(--color-primary-faint);
+  font-weight: 700;
+}
+
+.game-number {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.game-name {
+  min-width: 0;
+}
+
+.game-you {
+  flex-shrink: 0;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 0.8rem;
+}
+
+.game-place {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-weight: 700;
+}
+
+/* アニメーション中 */
+.game-talk {
+  min-height: 56px;
+  margin: 0;
+  padding: 14px 20px;
+  background: var(--color-text);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.game-stage {
+  display: block;
+  width: 100%;
+}
+
+.game-status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 20px;
+}
+
+.game-status p {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.game-status p.is-self {
+  border-color: var(--color-primary);
+  background: var(--color-primary-faint);
+}
+
+.game-status strong {
+  display: block;
+  color: var(--color-text);
+  font-size: 1.2rem;
+}
+
+.game-skip {
+  display: block;
+  min-height: 44px;
+  margin: 0 auto 20px;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* 結果。セーフは緑、自分のおごりは赤 */
+.game-result {
+  padding: 22px 16px;
+  border-radius: var(--radius-card);
+  background: var(--color-success);
+  color: #fff;
+  text-align: center;
+  animation: game-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.game-result.is-lose {
+  background: var(--color-primary);
+}
+
+.game-result p {
+  margin: 0;
+}
+
+.game-result strong {
+  display: block;
+  font-size: 1.9rem;
+  line-height: 1.3;
+}
+
+@keyframes game-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-result {
+    animation: none;
+  }
+}
