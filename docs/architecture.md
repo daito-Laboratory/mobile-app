@@ -103,7 +103,7 @@ erDiagram
 | `user_groups` | グループ名と管理者 |
 | `group_members` | 所属、参加順と招待権限 |
 | `budgets` | 使いすぎの月の上限。設定した人だけ行がある |
-| `expenses` | 手で記録した支出（買い物・その他）。残高とは連動しない |
+| `expenses` | 手で記録した支出（買い物・その他）。今は使っていない（記録済みのデータを残してある） |
 | `transfers` | 送金の記録。履歴画面にも使う |
 | `notifications` | お知らせ（送金を受け取った人宛て）。`read_at` が NULL なら未読 |
 | `payment_requests` | 1対1の請求。transfer_id が空なら承認待ち、記録済みなら支払い済み |

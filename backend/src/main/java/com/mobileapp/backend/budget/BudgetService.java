@@ -1,11 +1,10 @@
 package com.mobileapp.backend.budget;
 
 import java.time.Clock;
-import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.Collection;
-import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -20,16 +19,16 @@ import com.mobileapp.backend.transfer.TransferService;
 /**
  * 使いすぎの業務ロジック。
  *
- * 使用金額 = 送った送金（transfers から自動で集計）＋ 手で記録した買い物・その他。
+ * 使用金額 = 今月送った送金の合計（transfers から毎回集計する）。
  * 毎月1日（日本時間）に0から数え直す。残高は変えず、上限を超えても送金は止めない。
  */
 @Service
 public class BudgetService {
 
-    /** 上限と、支出1件の金額の最大（円） */
+    /** 設定できる上限の最大（円） */
     public static final long MAX_AMOUNT = 1_000_000;
 
-    /** 「今月」「今日」を決めるタイムゾーン。サーバーの設定に左右されないよう固定する */
+    /** 「今月」を決めるタイムゾーン。サーバーの設定に左右されないよう固定する */
     private static final ZoneId ZONE = ZoneId.of("Asia/Tokyo");
 
     private final BudgetRepository repository;
@@ -80,41 +79,14 @@ public class BudgetService {
         return summarize(userId, 0);
     }
 
-    /** 今月記録した支出（新しい順）。 */
-    @Transactional(readOnly = true)
-    public List<Expense> getExpenses(long userId) {
-        YearMonth month = YearMonth.now(clock);
-        return repository.findExpenses(userId, month.atDay(1), month.plusMonths(1).atDay(1));
-    }
-
-    /** 支出を記録する。今月の集計に入らない日付（先月以前・明日以降）は 400。 */
-    @Transactional
-    public Expense addExpense(long userId, ExpenseCategory category, long amount, LocalDate spentOn) {
-        LocalDate today = LocalDate.now(clock);
-        if (spentOn.isBefore(today.withDayOfMonth(1)) || spentOn.isAfter(today)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "使った日は、今月1日から今日までの日付にしてください");
-        }
-        return repository.insertExpense(userId, category, amount, spentOn);
-    }
-
-    /** 自分が記録した支出を消す。なければ（ほかの人の記録も）404。 */
-    @Transactional
-    public void deleteExpense(long userId, long expenseId) {
-        if (!repository.deleteExpense(userId, expenseId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "記録が見つかりません");
-        }
-    }
-
     private BudgetResponse summarize(long userId, long additionalTransfer) {
         YearMonth month = YearMonth.now(clock);
-        LocalDate from = month.atDay(1);
-        LocalDate to = month.plusMonths(1).atDay(1);
-        long sent = repository.sumSentTransfers(userId,
-                from.atStartOfDay(ZONE).toOffsetDateTime(), to.atStartOfDay(ZONE).toOffsetDateTime());
-        SpendingBreakdown breakdown = new SpendingBreakdown(
-                repository.sumExpenses(userId, ExpenseCategory.SHOPPING, from, to),
-                sent + additionalTransfer,
-                repository.sumExpenses(userId, ExpenseCategory.OTHER, from, to));
-        return BudgetResponse.of(month, repository.findMonthlyLimit(userId).orElse(null), breakdown);
+        long sent = repository.sumSentTransfers(userId, startOf(month), startOf(month.plusMonths(1)));
+        return BudgetResponse.of(month, repository.findMonthlyLimit(userId).orElse(null), sent + additionalTransfer);
+    }
+
+    /** その月の1日0時（日本時間）。 */
+    private static OffsetDateTime startOf(YearMonth month) {
+        return month.atDay(1).atStartOfDay(ZONE).toOffsetDateTime();
     }
 }

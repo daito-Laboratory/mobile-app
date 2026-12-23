@@ -141,18 +141,9 @@
   background: var(--color-primary-soft);
 }
 
-.budget-notice__text,
-.budget-notice__sub {
-  margin: 0;
-}
-
 .budget-notice__text {
+  margin: 0;
   font-weight: 600;
-}
-
-.budget-notice__sub {
-  margin-top: 4px;
-  font-size: 0.8rem;
 }
 
 /* 使いすぎチェック画面 */
@@ -185,32 +176,6 @@
   font-weight: 600;
 }
 
-.budget-breakdown {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin: 4px 0;
-}
-
-.budget-breakdown dt {
-  color: var(--color-muted);
-  font-size: 0.8rem;
-}
-
-.budget-breakdown dd {
-  margin: 0;
-  font-weight: 600;
-}
-
-.budget-note {
-  font-size: 0.8rem;
-}
-
-.budget-heading {
-  margin: 16px 0 0;
-  font-size: 1.05rem;
-}
-
 .budget-form {
   display: flex;
   flex-direction: column;
@@ -224,71 +189,77 @@
   font-size: 0.9rem;
 }
 
-.budget-category {
-  display: flex;
-  gap: 20px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  font-size: 0.9rem;
-}
-
-.budget-category legend {
-  margin-bottom: 6px;
-  padding: 0;
-}
-
-.budget-category__item {
+/* 金額の入力欄と、右に置く単位の「円」 */
+.budget-form__amount {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 0;
+  gap: 8px;
   font-size: 1rem;
 }
 
-.budget-category__item input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--color-primary);
+.budget-form__amount input {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.1rem;
 }
 
-.expense-list {
-  margin: 0;
+/* 「？」ボタン（右上に置く。指で押しやすいよう、見た目の丸より広く押せる） */
+.budget-help {
+  display: grid;
+  align-self: flex-start;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -10px 0 auto;
   padding: 0;
-  list-style: none;
-}
-
-.expense-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.expense-item__date {
-  margin-left: 8px;
-  color: var(--color-muted);
-  font-size: 0.8rem;
-}
-
-.expense-item__amount {
-  margin-left: auto;
-  font-weight: 600;
-}
-
-.expense-item__delete {
-  padding: 8px;
   border: 0;
   background: none;
-  color: var(--color-danger);
   font: inherit;
-  font-size: 0.85rem;
   cursor: pointer;
 }
 
-.expense-item__delete:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.budget-help__icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--color-muted);
+  border-radius: 50%;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.budget-help[aria-expanded='true'] .budget-help__icon {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: #fff;
+}
+
+.budget-help-text {
+  margin: 4px 0 0;
+  padding: 12px 12px 12px 28px;
+  border-radius: var(--radius-control);
+  background: var(--color-bg);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+/* 「上限を更新しました」。画面の下に数秒だけ出す（下のタブに重ならない高さ） */
+.budget-toast {
+  position: fixed;
+  right: 0;
+  bottom: 96px;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.budget-toast__text {
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--color-text);
+  color: #fff;
+  font-size: 0.85rem;
 }

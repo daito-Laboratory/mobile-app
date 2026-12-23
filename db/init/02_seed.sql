@@ -13,11 +13,6 @@ SELECT id, 10000 FROM users;
 INSERT INTO budgets (user_id, monthly_limit)
 SELECT id, 30000 FROM users WHERE user_code = 'alice';
 
-INSERT INTO expenses (user_id, category, amount, spent_on)
-SELECT users.id, sample.category, sample.amount, (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Tokyo')::date
-FROM (VALUES ('SHOPPING', 8000), ('OTHER', 4500)) AS sample(category, amount)
-JOIN users ON users.user_code = 'alice';
-
 -- 履歴画面で送受信の両方を確認できるデモ取引
 -- request_id（二重送金防止用、必須・重複不可）は取引ごとにランダムな UUID を入れる
 INSERT INTO transfers (sender_id, receiver_id, amount, request_id, created_at)
