@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchMe, logout, updateDisplayName } from '../api/authApi.js'
+import Avatar from '../components/Avatar.jsx'
 import UserField from '../components/UserField.jsx'
 import { DISPLAY_NAME_MAX, validateDisplayName } from '../utils/userValidation.js'
 import './UserSettings.css'
@@ -84,9 +85,7 @@ export default function SettingsPage() {
       <PageHeader title="設定" />
 
       <div className="profile-card">
-        <div className="profile-avatar" aria-hidden="true">
-          {user.displayName.charAt(0)}
-        </div>
+        <Avatar name={user.displayName} large />
         <div>
           <p className="profile-name">{user.displayName}</p>
           <p className="profile-code">@{user.userCode}</p>

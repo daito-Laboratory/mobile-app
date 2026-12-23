@@ -17,7 +17,7 @@
 | 残高 | `features/balance/BalanceCard.jsx` | 残高機能（山崎）の部品をそのまま使う |
 | かんたん送金 | `pages/home/QuickSend.jsx` | 金額と相手を選んで送金確認画面へ |
 | 金額選択 | `pages/home/AmountSelect.jsx` | 決まった金額から選ぶ。残高が足りないときは「送金する」を押したときに「残高が足りません」と出す |
-| 相手選択 | `pages/home/PartnerSelect.jsx` | よく取引する相手からプルダウンで選ぶ（表示名だけ出す） |
+| 相手選択 | `pages/home/PartnerSelect.jsx` | よく取引する相手からプルダウンで選ぶ（アイコン・表示名・ユーザーIDを出す。`components/UserLabel.jsx`） |
 
 下部タブ（ホーム・送金・請求・履歴）は、ホームと、送金・請求・履歴とその中の画面（`/transfer/...`、`/payment/...`、`/history`）に出す。ホームから開く画面（残高、チャージ、お知らせ、設定）では出さず、見出しの左にホームに戻る「‹」を置く（`docs/architecture.md` の「画面の共通ルール」）。請求リンクの画面（`/pay/番号`）は、決まるまでタブを出さない。判定は `components/Layout.jsx` にまとめてある。
 
