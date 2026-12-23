@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Avatar from '../../components/Avatar.jsx'
+import Complete from '../../components/Complete.jsx'
 import { formatYen } from '../../utils/format.js'
 import CopyLinkButtons from './CopyLinkButtons.jsx'
 import { fetchPaymentLink, payPaymentLink, paymentLinkUrl } from './paymentLinkApi.js'
@@ -58,7 +59,17 @@ export default function PaymentLinkPage() {
   }
   if (!link) return <p className="page muted">読み込み中…</p>
 
-  const name = `${link.displayName}（${link.userCode}）さん`
+  const name = `${link.displayName} さん`
+
+  if (done) {
+    return (
+      <section className="page payment-link-page">
+        <h1>送金完了</h1>
+        <Complete amount={formatYen(link.amount)} message={`${name}に送金しました`} />
+        <Link className="button" to="/">ホームへ戻る</Link>
+      </section>
+    )
+  }
 
   return (
     <section className="page payment-link-page">
@@ -71,9 +82,9 @@ export default function PaymentLinkPage() {
             <p className="muted">払ってほしい人に、このリンクを送ってください</p>
             <CopyLinkButtons url={paymentLinkUrl(id)} />
           </>
-        ) : done || link.paid ? (
+        ) : link.paid ? (
           <>
-            <h2 role="status">{done ? '送金しました' : 'この請求は支払い済みです'}</h2>
+            <h2 role="status">この請求は支払い済みです</h2>
             <span className="payment-link-person"><Avatar name={link.displayName} />{name}へ</span>
             <strong className="payment-link-amount">{formatYen(link.amount)}</strong>
           </>

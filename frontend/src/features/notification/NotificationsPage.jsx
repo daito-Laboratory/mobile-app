@@ -23,7 +23,7 @@ function NotificationText({ item }) {
 
   // 自分の請求が支払われたとき（送金の受け取りと1件にまとめている）
   if (item.type === 'TRANSFER_RECEIVED') {
-    return `${item.sender.displayName} さんが ${formatYen(item.amount)} の請求を支払いました`
+    return `${item.sender.displayName} さんから請求分の ${formatYen(item.amount)} を受け取りました`
   }
 
   const text = `${from} の請求`

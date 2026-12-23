@@ -377,6 +377,74 @@ h1 {
   font-weight: 700;
 }
 
+/* 操作の完了（components/Complete.jsx）。丸がふくらんで出たあと、チェックを書く */
+.complete {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 0 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.complete-circle {
+  fill: var(--color-success);
+  transform-origin: center;
+  animation: complete-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.complete-check {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: complete-draw 0.35s 0.3s ease-out both;
+}
+
+.complete p {
+  margin: 0;
+}
+
+.complete .complete-amount {
+  margin-top: 8px;
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.complete-message {
+  max-width: 100%;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+@keyframes complete-pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes complete-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* 動きを減らす設定の人には、はじめから完成した形で出す */
+@media (prefers-reduced-motion: reduce) {
+  .complete-circle,
+  .complete-check {
+    animation: none;
+  }
+}
+
 a {
   color: var(--color-primary);
 }

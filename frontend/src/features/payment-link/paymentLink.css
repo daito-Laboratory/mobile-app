@@ -22,12 +22,6 @@
   font-size: 1rem;
 }
 
-.payment-link-heading {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .payment-link-person {
   display: flex;
   align-items: center;

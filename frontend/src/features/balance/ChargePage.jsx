@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { chargeBalance, fetchBalance, MAX_CHARGE_AMOUNT } from './balanceApi.js'
 import { formatYen } from '../../utils/format.js'
 import './balance.css'
+import Complete from '../../components/Complete.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 
 const PRESETS = [1000, 3000, 5000, 10000]
@@ -14,7 +15,7 @@ export default function ChargePage() {
   const [amount, setAmount] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
-  const [charged, setCharged] = useState(null) // 完了時: チャージした金額
+  const [charged, setCharged] = useState(null) // 完了時: { amount, balance }（チャージした金額と、その後の残高）
 
   useEffect(() => {
     fetchBalance()
@@ -39,8 +40,7 @@ export default function ChargePage() {
     setError('')
     try {
       const data = await chargeBalance(value)
-      setBalance(data.balance)
-      setCharged(value)
+      setCharged({ amount: value, balance: data.balance })
       setAmount('')
     } catch (err) {
       setError(err.message)
@@ -53,8 +53,11 @@ export default function ChargePage() {
     return (
       <section className="page">
         <PageHeader title="チャージ完了" />
-        <p className="charge-done">{formatYen(charged)} をチャージしました</p>
-        <p>現在の残高：{formatYen(balance)}</p>
+        <Complete
+          amount={formatYen(charged.amount)}
+          message="チャージしました"
+          details={[{ label: '現在の残高', value: formatYen(charged.balance) }]}
+        />
         <Link className="button" to="/">
           ホームへ戻る
         </Link>
