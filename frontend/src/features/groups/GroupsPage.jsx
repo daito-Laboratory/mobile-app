@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Avatar from '../../components/Avatar.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { changePermission, createGroup, fetchGroups, inviteMember, leaveGroup } from './groupsApi.js'
 import './groups.css'
@@ -79,7 +80,8 @@ function GroupCard({ group, busy, run }) {
       <ul>
         {members.map((member) => (
           <li key={member.userCode}>
-            <div>
+            <Avatar name={member.displayName} />
+            <div className="group-member">
               <strong>{member.displayName}{member.self && '（自分）'}</strong>
               <small>@{member.userCode}</small>
             </div>

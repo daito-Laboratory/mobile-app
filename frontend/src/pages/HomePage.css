@@ -186,46 +186,9 @@
 }
 
 /* アイコンは選ぶ前は薄いメインの色、選ぶと濃いメインの色 */
-.partner__avatar {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  font-weight: 700;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
-}
-
-.partner.is-selected .partner__avatar {
+.partner.is-selected .avatar {
   background: var(--color-primary);
   color: #fff;
-}
-
-.partner__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-/* display_name は最大50文字（VARCHAR(50)）なので、長いときは「…」で切る */
-.partner__name {
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.partner__code {
-  overflow: hidden;
-  font-size: 0.75rem;
-  color: var(--color-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* かんたん送金の相手のプルダウン。閉じているときは、選んだ相手をアイコン付きで出す */
