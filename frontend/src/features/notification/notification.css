@@ -47,6 +47,11 @@
   background: var(--color-primary-soft);
 }
 
+/* 背景と同じ色で丸が見えなくなるので、白にする */
+.notification-item.unread .avatar {
+  background: #fff;
+}
+
 .notification-new {
   align-self: flex-start;
   padding: 1px 8px;
