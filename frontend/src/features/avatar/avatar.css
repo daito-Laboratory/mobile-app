@@ -1,4 +1,11 @@
 /* 自分のアイコンを決める（features/avatar/AvatarEditor.jsx） */
+
+/* 絵文字は、カラーの絵文字の文字の種類で出す（画面全体の文字の種類のままだと、白黒の絵文字になる端末がある）。
+   サーバーが作る SVG（user/AvatarService.toSvg）と同じ並び */
+.avatar-preview__emoji,
+.avatar-choice {
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+}
 .avatar-editor {
   display: flex;
   flex-direction: column;
