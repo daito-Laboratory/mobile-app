@@ -56,7 +56,7 @@ export default function LoginPage() {
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="例：alice"
+          placeholder="例：k9bwjr4y"
           value={userCode}
           onChange={(e) => setUserCode(e.target.value.trim())}
           error={submitted ? errors.userCode : ''}

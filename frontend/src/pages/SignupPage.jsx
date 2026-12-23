@@ -97,7 +97,6 @@ export default function SignupPage() {
           請求が届いています。登録が済むと、請求の画面に進めます
         </p>
       )}
-      <p className="auth-lead">表示名とパスワードを決めるだけ。ユーザーIDは自動で作られます</p>
 
       <form className="user-form" onSubmit={handleSubmit} noValidate>
         <UserField

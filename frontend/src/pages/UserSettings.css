@@ -43,8 +43,40 @@
 
 /* 枠線・角丸・フォーカス・エラー時の赤枠は index.css の入力欄と共通 */
 .user-field input {
+  width: 100%;
   font-size: 1rem;
   font-weight: 400;
+}
+
+.user-input {
+  position: relative;
+}
+
+/* パスワード欄は、右の目のボタンに文字が重ならないようにする */
+.user-input:has(.user-reveal) input {
+  padding-right: 48px;
+}
+
+/* Edge が独自に出す「表示」ボタンは消す（目のボタンが2つにならないように） */
+.user-input input::-ms-reveal {
+  display: none;
+}
+
+.user-reveal {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
 }
 
 .user-hint {
