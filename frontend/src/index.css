@@ -316,6 +316,17 @@ a {
   outline-offset: -1px;
 }
 
+/* 数字の入力欄は打ち込むだけにする（右に出る、1ずつ増減する矢印を全画面で消す） */
+input[type='number'] {
+  appearance: textfield;
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
 input[aria-invalid='true'] {
   border-color: var(--color-danger);
 }

@@ -6,9 +6,9 @@ const balance = (page) => page.locator('.balance-amount')
 
 // 毎回変わる値（隠して撮る）。ランダムなIDは文字の幅が変わるので、値だけでなく、幅の変わらない行・一覧ごと隠す
 const receiverInput = (page) => page.getByLabel('送金先のユーザーID')
-const receiverRow = (page) => page.locator('dl.summary > div').filter({ hasText: '送金先' }) // 送金先の名前とID（@xxxx）の行
+const receiverRow = (page) => page.locator('dl.summary > div').filter({ hasText: '送金先' }) // 送金先の名前の行
 const dateRow = (page) => page.locator('dl.summary > div').filter({ hasText: '日時' })
-const partnerList = (page) => page.locator('ul.partner-list') // ホームの「よく取引する相手」
+const partnerList = (page) => page.locator('#quick-partner') // ホームのかんたん送金の「相手」
 
 test('ログインして送金する', async ({ page, request }) => {
   // 準備：送る人（3,000円をチャージ済み）と、受け取る人を、新しく作る（デモユーザーの残高を変えない）
@@ -32,7 +32,8 @@ test('ログインして送金する', async ({ page, request }) => {
   await page.getByRole('button', { name: '確認へ' }).click()
 
   await expect(page.getByRole('heading', { name: '送金確認' })).toBeVisible()
-  await expect(page.locator('dl.summary')).toContainText(`@${receiver.userCode}`)
+  await expect(page.locator('dl.summary')).toContainText('E2E受取')
+  await expect(page.locator('dl.summary')).not.toContainText(`@${receiver.userCode}`)
   await expect(page.locator('dl.summary')).toContainText('500円')
   await shot(page, '13-transfer-confirm', '送金の確認', { mask: [receiverRow(page)] })
   await page.getByRole('button', { name: '送金する' }).click()

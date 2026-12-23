@@ -63,10 +63,7 @@ export default function TransferConfirmPage() {
       <dl className="summary">
         <div>
           <dt>送金先</dt>
-          <dd>
-            {recipient.displayName}
-            <span className="muted"> @{recipient.userCode}</span>
-          </dd>
+          <dd>{recipient.displayName}</dd>
         </div>
         <div>
           <dt>金額</dt>
