@@ -22,13 +22,13 @@ import TransferPage from './features/transfer/TransferPage.jsx'
 export default function App() {
   return (
     <Routes>
-      {/* 下部タブなしの画面 */}
+      {/* 共通の枠を使わない画面 */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
 
       {/* ここから下は、ログインしている人だけが入れる（ログインしていなければログイン画面へ） */}
       <Route element={<RequireAuth />}>
-        {/* 下部タブありの画面 */}
+        {/* 共通の枠の画面。下部タブは、ホーム・送金・請求・履歴の4つのメイン画面にだけ出す（Layout.jsx） */}
         <Route element={<Layout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/balance" element={<BalancePage />} />

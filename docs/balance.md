@@ -15,7 +15,7 @@
 
 | ID | 要件 | 備考 |
 | --- | --- | --- |
-| B-1 | ログイン中ユーザーの残高をホーム画面に表示する | `¥12,345` 形式 |
+| B-1 | ログイン中ユーザーの残高をホーム画面に表示する | `12,345円` 形式 |
 | B-2 | チャージ画面で金額を指定して残高を増やせる | 金額ボタン（1,000 / 3,000 / 5,000 / 10,000円）か直接入力 |
 | B-3 | チャージ金額は 1円以上 100,000円以下の整数 | 画面とサーバーの両方でチェック |
 | B-4 | チャージ後の残高は 1,000,000円まで | 超える場合はエラーを表示し、残高は変えない |
@@ -40,7 +40,7 @@
 | URL | 画面 | ファイル |
 | --- | --- | --- |
 | `/` | ホームの残高カード（残高 + チャージボタン） | `frontend/src/features/balance/BalanceCard.jsx`（`HomePage` に配置） |
-| `/balance` | 残高画面（残高・最終更新・更新ボタン、チャージ/送金への入口、あとチャージできる金額） | `frontend/src/features/balance/BalancePage.jsx`（ホームの残高カードの「詳細」から） |
+| `/balance` | 残高画面（左上のホームへ戻る矢印、残高・最終更新・更新ボタン、チャージ/送金への入口、あとチャージできる金額。下部タブは出ない） | `frontend/src/features/balance/BalancePage.jsx`（ホームの残高カードの「詳細」から） |
 | `/charge` | チャージ（入力 → 完了表示） | `frontend/src/features/balance/ChargePage.jsx` |
 
 API 呼び出しは `frontend/src/features/balance/balanceApi.js`、スタイルは同フォルダの `balance.css`、金額表示は `frontend/src/utils/format.js` の `formatYen`。

@@ -20,6 +20,8 @@
 | 金額選択 | `pages/home/AmountSelect.jsx` | 残高を超える金額は選べない |
 | 相手一覧 | `pages/home/PartnerList.jsx` | よく取引する相手（1人だけ選べる） |
 
+下部タブ（ホーム・送金・請求・履歴）は、タブを押した直後の4つのメイン画面（`/`、`/transfer`、`/payment`、`/history`）にだけ出す。ホームから開く詳細（残高、使いすぎ、お知らせなど）、設定、送金の確認・完了、請求の個人・グループ、請求リンクの画面では出さない。決まりは `components/Layout.jsx` の `tabs` にまとめてある。
+
 かんたん送金は `/transfer/confirm` に `{ receiverUserCode, receiverDisplayName, amount }` を渡す（`docs/transfer.md`）。
 
 ## 2. API

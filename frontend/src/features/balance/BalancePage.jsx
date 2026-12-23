@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { fetchBalance, MAX_BALANCE, MAX_CHARGE_AMOUNT } from './balanceApi.js'
 import { formatYen } from '../../utils/format.js'
 import './balance.css'
+import PageHeader from '../../components/PageHeader.jsx'
 
 // 日時を「2026/12/21 15:00」の形にする
 function formatDateTime(iso) {
@@ -48,7 +49,7 @@ export default function BalancePage() {
 
   return (
     <section className="page">
-      <h1>残高</h1>
+      <PageHeader title="残高" />
 
       <div className="balance-card">
         <p className="balance-label">利用可能な残高</p>
