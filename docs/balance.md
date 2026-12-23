@@ -21,6 +21,7 @@
 | B-4 | チャージ後の残高は 1,000,000円まで | 超える場合はエラーを表示し、残高は変えない |
 | B-5 | チャージ完了後、チャージ額と新しい残高を表示する | |
 | B-6 | 送金機能に「残高を減らす / 増やす」処理を提供する | 残高不足なら送金を止める |
+| B-7 | 仮想の残高で、実際のお金は動かないことを「？」の説明で伝える | `components/HelpMark.jsx` を使う |
 
 ## 2. 非機能要件
 
@@ -40,8 +41,8 @@
 | URL | 画面 | ファイル |
 | --- | --- | --- |
 | `/` | ホームの残高カード（残高 + チャージボタン） | `frontend/src/features/balance/BalanceCard.jsx`（`HomePage` に配置） |
-| `/balance` | 残高画面（左上のホームへ戻る矢印、残高・最終更新・更新ボタン、チャージ/送金への入口、あとチャージできる金額。下部タブは出ない） | `frontend/src/features/balance/BalancePage.jsx`（ホームの残高カードの「詳細」から） |
-| `/charge` | チャージ（入力 → 完了表示。見出しの左の「‹」でホームに戻る） | `frontend/src/features/balance/ChargePage.jsx` |
+| `/balance` | 残高画面（左上のホームへ戻る矢印、残高・最終更新・更新ボタン、「？」の説明、チャージ/送金への入口、あとチャージできる金額。下部タブは出ない） | `frontend/src/features/balance/BalancePage.jsx`（ホームの残高カードの「詳細」から） |
+| `/charge` | チャージ（左上のホームへ戻る矢印、入力 → 完了表示。下部タブは出ない） | `frontend/src/features/balance/ChargePage.jsx` |
 
 API 呼び出しは `frontend/src/features/balance/balanceApi.js`、スタイルは同フォルダの `balance.css`、金額表示は `frontend/src/utils/format.js` の `formatYen`。
 

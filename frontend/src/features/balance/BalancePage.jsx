@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchBalance, MAX_BALANCE, MAX_CHARGE_AMOUNT } from './balanceApi.js'
 import { formatYen } from '../../utils/format.js'
-import HelpButton from '../budget/HelpButton.jsx'
 import './balance.css'
+import HelpMark from '../../components/HelpMark.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 
 // 日時を「2026/12/21 15:00」の形にする
@@ -23,7 +23,6 @@ export default function BalancePage() {
   const [data, setData] = useState(null) // { balance, updatedAt }
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
-  const [helpOpen, setHelpOpen] = useState(false)
 
   // 残高を取得して表示に反映する
   const load = useCallback(
@@ -56,12 +55,9 @@ export default function BalancePage() {
       <div className="balance-card">
         <div className="balance-card__head">
           <p className="balance-label">利用可能な残高</p>
-          <HelpButton
-            label="残高の説明"
-            controls="balance-help-text"
-            open={helpOpen}
-            onToggle={() => setHelpOpen(!helpOpen)}
-          />
+          <HelpMark topic="残高">
+            <p>この残高はアプリ内の仮想残高です。実際のお金は動きません。</p>
+          </HelpMark>
         </div>
         {error ? (
           <p className="error">{error}</p>
@@ -75,9 +71,6 @@ export default function BalancePage() {
           </button>
         </div>
       </div>
-      <p id="balance-help-text" className="balance-help-text" hidden={!helpOpen}>
-        この残高はアプリ内の仮想残高です。実際のお金は動きません。
-      </p>
 
       <div className="balance-actions">
         <Link className="button" to="/charge">

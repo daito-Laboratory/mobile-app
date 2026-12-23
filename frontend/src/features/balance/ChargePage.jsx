@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { chargeBalance, fetchBalance, MAX_CHARGE_AMOUNT } from './balanceApi.js'
 import { formatYen } from '../../utils/format.js'
-import PageHeader from '../../components/PageHeader.jsx'
 import './balance.css'
+import PageHeader from '../../components/PageHeader.jsx'
 
 const PRESETS = [1000, 3000, 5000, 10000]
 

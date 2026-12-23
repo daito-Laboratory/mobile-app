@@ -165,6 +165,78 @@ h1 {
   background: var(--color-bg);
 }
 
+/* 「？」のヘルプマークと、押したときに出る説明（components/HelpMark.jsx）
+   丸は文字の色に合わせるので、赤いカードの上では白くなる。指で押しやすいよう、見た目の丸より広く押せる */
+.help-mark {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -12px -8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.help-mark-icon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.help-dialog {
+  width: calc(100% - 40px);
+  max-width: calc(var(--app-max-width) - 40px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  font-size: 0.95rem;
+  font-weight: 400;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.help-dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.help-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+
+.help-dialog h2,
+.help-dialog p,
+.help-dialog ul {
+  margin: 0;
+}
+
+.help-dialog h2 {
+  font-size: 1.1rem;
+}
+
+.help-dialog ul {
+  padding-left: 1.2em;
+}
+
+.help-dialog li + li {
+  margin-top: 6px;
+}
+
 .history-error {
   color: var(--color-danger);
 }

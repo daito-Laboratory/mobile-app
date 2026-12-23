@@ -162,6 +162,13 @@
   gap: 14px;
 }
 
+/* 「12月の使用金額」と、右の「？」 */
+.budget-summary__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .budget-summary__amount,
 .budget-summary__message {
   margin: 0;
@@ -201,48 +208,6 @@
   flex: 1;
   min-width: 0;
   font-size: 1.1rem;
-}
-
-/* 「？」ボタン（右上に置く。指で押しやすいよう、見た目の丸より広く押せる） */
-.budget-help {
-  display: grid;
-  align-self: flex-start;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: -10px -10px 0 auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  cursor: pointer;
-}
-
-.budget-help__icon {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--color-muted);
-  border-radius: 50%;
-  color: var(--color-muted);
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.budget-help[aria-expanded='true'] .budget-help__icon {
-  border-color: var(--color-text);
-  background: var(--color-text);
-  color: #fff;
-}
-
-.budget-help-text {
-  margin: 4px 0 0;
-  padding: 12px 12px 12px 28px;
-  border-radius: var(--radius-control);
-  background: var(--color-bg);
-  font-size: 0.85rem;
-  line-height: 1.6;
 }
 
 /* 「上限を更新しました」。画面の下に数秒だけ出す */

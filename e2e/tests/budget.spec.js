@@ -19,7 +19,7 @@ test('使いすぎの上限を設定すると、更新のお知らせが出て�
   await help.click()
   await expect(helpText).toBeVisible()
   await shot(page, '50-budget-help', '使いすぎチェック：「？」の説明')
-  await help.click()
+  await page.getByRole('button', { name: '閉じる' }).click()
   await expect(helpText).toBeHidden()
 
   // 上限を設定すると、お知らせが出て、自動で消える

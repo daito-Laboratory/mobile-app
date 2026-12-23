@@ -1,11 +1,11 @@
 // 担当: 山崎（使いすぎ機能） 仕様: docs/budget.md
 import { useEffect, useState } from 'react'
 import { fetchMe } from '../../api/authApi.js'
+import HelpMark from '../../components/HelpMark.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { formatYen } from '../../utils/format.js'
 import BudgetAvatar from './BudgetAvatar.jsx'
 import BudgetMeter from './BudgetMeter.jsx'
-import HelpButton from './HelpButton.jsx'
 import LimitForm from './LimitForm.jsx'
 import { fetchBudget } from './budgetApi.js'
 import { statusMessage } from './budgetText.js'
@@ -19,7 +19,6 @@ export default function BudgetPage() {
   const [budget, setBudget] = useState(null)
   const [displayName, setDisplayName] = useState('')
   const [error, setError] = useState('')
-  const [helpOpen, setHelpOpen] = useState(false)
   const [savedAt, setSavedAt] = useState(null) // 上限を更新した時刻。お知らせを消したら null
 
   useEffect(() => {
@@ -60,7 +59,17 @@ export default function BudgetPage() {
             <div className="budget-summary__head">
               {displayName && <BudgetAvatar displayName={displayName} status={budget.status} showLabel={false} />}
               <div>
-                <p className="muted">{Number(budget.month.slice(5))}月の使用金額</p>
+                <div className="budget-summary__label">
+                  <p className="muted">{Number(budget.month.slice(5))}月の使用金額</p>
+                  <HelpMark topic="使用金額">
+                    <ul>
+                      <li>今月、送金した金額の合計です。毎月1日に0円に戻ります。</li>
+                      <li>チャージと受け取った金額は含みません。</li>
+                      <li>アイコンは、上限の80%で黄色、上限に達すると赤になります。</li>
+                      <li>上限を超えても送金はできます。</li>
+                    </ul>
+                  </HelpMark>
+                </div>
                 <p className="budget-summary__amount">
                   {formatYen(budget.spent)}
                   {budget.monthlyLimit !== null && (
@@ -68,21 +77,9 @@ export default function BudgetPage() {
                   )}
                 </p>
               </div>
-              <HelpButton
-                label="使用金額の説明"
-                controls="budget-help-text"
-                open={helpOpen}
-                onToggle={() => setHelpOpen(!helpOpen)}
-              />
             </div>
             <BudgetMeter budget={budget} />
             <p className="budget-summary__message">{statusMessage(budget)}</p>
-            <ul id="budget-help-text" className="budget-help-text" hidden={!helpOpen}>
-              <li>今月、送金した金額の合計です。毎月1日に0円に戻ります。</li>
-              <li>チャージと受け取った金額は含みません。</li>
-              <li>アイコンは、上限の80%で黄色、上限に達すると赤になります。</li>
-              <li>上限を超えても送金はできます。</li>
-            </ul>
           </div>
 
           <LimitForm monthlyLimit={budget.monthlyLimit} onSaved={handleSaved} />
