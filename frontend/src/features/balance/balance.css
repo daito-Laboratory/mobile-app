@@ -113,10 +113,3 @@
   margin: 0;
   font-weight: 600;
 }
-
-/* 「利用可能な残高」と、右の「？」 */
-.balance-card__head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
