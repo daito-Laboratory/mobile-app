@@ -1,55 +1,46 @@
 // 担当: 山崎（使いすぎ機能） 仕様: docs/budget.md
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { fetchMe } from '../../api/authApi.js'
+import HelpMark from '../../components/HelpMark.jsx'
+import PageHeader from '../../components/PageHeader.jsx'
 import { formatYen } from '../../utils/format.js'
 import BudgetAvatar from './BudgetAvatar.jsx'
 import BudgetMeter from './BudgetMeter.jsx'
-import ExpenseForm from './ExpenseForm.jsx'
 import LimitForm from './LimitForm.jsx'
-import { deleteExpense, fetchBudget, fetchExpenses } from './budgetApi.js'
+import { fetchBudget } from './budgetApi.js'
 import { statusMessage } from './budgetText.js'
-import { CATEGORY_LABELS } from './categories.js'
 import './budget.css'
-import PageHeader from '../../components/PageHeader.jsx'
 
-// 使いすぎチェック画面（/budget）：今月の使用金額、上限の設定、買い物・その他の記録
+// 「上限を更新しました」を出しておく時間（ミリ秒）
+const TOAST_MS = 3000
+
+// 使いすぎチェック画面（/budget）：今月の使用金額と、上限の設定
 export default function BudgetPage() {
   const [budget, setBudget] = useState(null)
   const [displayName, setDisplayName] = useState('')
-  const [expenses, setExpenses] = useState([])
   const [error, setError] = useState('')
-  const [deletingId, setDeletingId] = useState(null)
-
-  const load = useCallback(
-    () =>
-      Promise.all([fetchBudget(), fetchExpenses()])
-        .then(([nextBudget, nextExpenses]) => {
-          setBudget(nextBudget)
-          setExpenses(nextExpenses)
-          setError('')
-        })
-        .catch((e) => setError(e.message)),
-    [],
-  )
+  const [savedAt, setSavedAt] = useState(null) // 上限を更新した時刻。お知らせを消したら null
 
   useEffect(() => {
-    load()
+    fetchBudget()
+      .then(setBudget)
+      .catch((e) => setError(e.message))
     // 名前はアイコンに使うだけなので、取れなければアイコンを出さないだけにする
     fetchMe()
       .then((me) => setDisplayName(me.displayName))
       .catch(() => {})
-  }, [load])
+  }, [])
 
-  async function handleDelete(id) {
-    setDeletingId(id)
-    try {
-      await deleteExpense(id)
-      await load()
-    } catch (e) {
-      setError(e.message)
-    } finally {
-      setDeletingId(null)
-    }
+  // 続けて更新したときは、最後の更新から数え直す
+  useEffect(() => {
+    if (savedAt === null) return undefined
+    const timer = setTimeout(() => setSavedAt(null), TOAST_MS)
+    return () => clearTimeout(timer)
+  }, [savedAt])
+
+  function handleSaved(nextBudget) {
+    setBudget(nextBudget)
+    setSavedAt(Date.now())
   }
 
   return (
@@ -68,7 +59,17 @@ export default function BudgetPage() {
             <div className="budget-summary__head">
               {displayName && <BudgetAvatar displayName={displayName} status={budget.status} showLabel={false} />}
               <div>
-                <p className="muted">{Number(budget.month.slice(5))}月の使用金額</p>
+                <div className="budget-summary__label">
+                  <p className="muted">{Number(budget.month.slice(5))}月の使用金額</p>
+                  <HelpMark topic="使用金額">
+                    <ul>
+                      <li>今月、送金した金額の合計です。毎月1日に0円に戻ります。</li>
+                      <li>チャージと受け取った金額は含みません。</li>
+                      <li>アイコンは、上限の80%で黄色、上限に達すると赤になります。</li>
+                      <li>上限を超えても送金はできます。</li>
+                    </ul>
+                  </HelpMark>
+                </div>
                 <p className="budget-summary__amount">
                   {formatYen(budget.spent)}
                   {budget.monthlyLimit !== null && (
@@ -79,59 +80,16 @@ export default function BudgetPage() {
             </div>
             <BudgetMeter budget={budget} />
             <p className="budget-summary__message">{statusMessage(budget)}</p>
-            <dl className="budget-breakdown">
-              <div>
-                <dt>買い物</dt>
-                <dd>{formatYen(budget.breakdown.shopping)}</dd>
-              </div>
-              <div>
-                <dt>送金</dt>
-                <dd>{formatYen(budget.breakdown.transfer)}</dd>
-              </div>
-              <div>
-                <dt>その他</dt>
-                <dd>{formatYen(budget.breakdown.other)}</dd>
-              </div>
-            </dl>
-            <p className="muted budget-note">
-              毎月1日に0円に戻ります。チャージと受け取った金額は含みません。上限を超えても送金はできます。
-            </p>
           </div>
 
-          <h2 className="budget-heading">上限</h2>
-          <LimitForm monthlyLimit={budget.monthlyLimit} onSaved={setBudget} />
-
-          <h2 className="budget-heading">買い物・その他を記録</h2>
-          <p className="muted budget-note">送金は自動で入ります。ここで記録しても残高は減りません。</p>
-          <ExpenseForm onAdded={load} />
-
-          <h2 className="budget-heading">今月の記録</h2>
-          {expenses.length === 0 ? (
-            <p className="muted">まだ記録はありません</p>
-          ) : (
-            <ul className="expense-list">
-              {expenses.map((expense) => (
-                <li key={expense.id} className="expense-item">
-                  <span>
-                    {CATEGORY_LABELS[expense.category]}
-                    <span className="expense-item__date">{expense.spentOn.slice(5).replace('-', '/')}</span>
-                  </span>
-                  <span className="expense-item__amount">{formatYen(expense.amount)}</span>
-                  <button
-                    type="button"
-                    className="expense-item__delete"
-                    disabled={deletingId !== null}
-                    aria-label={`${CATEGORY_LABELS[expense.category]} ${formatYen(expense.amount)} の記録を削除`}
-                    onClick={() => handleDelete(expense.id)}
-                  >
-                    削除
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <LimitForm monthlyLimit={budget.monthlyLimit} onSaved={handleSaved} />
         </>
       )}
+
+      {/* 読み上げソフトが変化に気づけるよう、枠は常に置いておき、中身だけを出し入れする */}
+      <div className="budget-toast" role="status">
+        {savedAt !== null && <span className="budget-toast__text">上限を更新しました</span>}
+      </div>
     </section>
   )
 }
