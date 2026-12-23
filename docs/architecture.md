@@ -85,8 +85,6 @@ erDiagram
   users ||--o{ group_members : "参加する"
   user_groups ||--|{ group_members : "所属する"
   users ||--|| accounts : "1人に1口座"
-  users ||--o| budgets : "上限を設定"
-  users ||--o{ expenses : "支出を記録"
   users ||--o{ transfers : "送る・受け取る"
   users ||--o{ notifications : "受け取る"
   transfers ||--o| notifications : "受け取りのお知らせ"
@@ -101,8 +99,6 @@ erDiagram
 | `accounts` | 残高 |
 | `user_groups` | グループ名と管理者 |
 | `group_members` | 所属、参加順と招待権限 |
-| `budgets` | 使っていない（なくした使いすぎ機能の、月の上限） |
-| `expenses` | 使っていない（なくした使いすぎ機能の、手で記録した支出） |
 | `transfers` | 送金の記録。履歴画面にも使う |
 | `notifications` | お知らせ（送金を受け取った人宛て）。`read_at` が NULL なら未読 |
 | `payment_requests` | 1対1の請求。transfer_id が空なら承認待ち、記録済みなら支払い済み |

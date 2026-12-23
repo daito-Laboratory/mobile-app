@@ -21,26 +21,6 @@ CREATE TABLE accounts (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 使いすぎ：月の上限。機能をなくしたので、アプリから使っていない
-CREATE TABLE budgets (
-    user_id       BIGINT      PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
-    monthly_limit BIGINT      NOT NULL CHECK (monthly_limit > 0),  -- 1か月に使ってよい金額。円（整数）
-    updated_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
--- 使いすぎ：手で記録した支出（買い物・その他）。上と同じく、使っていない
-CREATE TABLE expenses (
-    id         BIGSERIAL   PRIMARY KEY,
-    user_id    BIGINT      NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    category   VARCHAR(20) NOT NULL CHECK (category IN ('SHOPPING', 'OTHER')),  -- 買い物 / その他
-    amount     BIGINT      NOT NULL CHECK (amount > 0),  -- 円（整数）
-    spent_on   DATE        NOT NULL,                     -- 使った日（日本時間）
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
--- 今月の合計と一覧用
-CREATE INDEX idx_expenses_user_spent ON expenses (user_id, spent_on DESC);
-
 -- 送金（履歴を兼ねる）
 CREATE TABLE transfers (
     id          BIGSERIAL   PRIMARY KEY,
