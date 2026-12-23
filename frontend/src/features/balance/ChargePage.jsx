@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { chargeBalance, fetchBalance, MAX_CHARGE_AMOUNT } from './balanceApi.js'
 import { formatYen } from '../../utils/format.js'
 import './balance.css'
+import PageHeader from '../../components/PageHeader.jsx'
 
 const PRESETS = [1000, 3000, 5000, 10000]
 
@@ -63,7 +64,7 @@ export default function ChargePage() {
 
   return (
     <section className="page">
-      <h1>チャージ</h1>
+      <PageHeader title="チャージ" />
       <p className="muted">現在の残高：{balance === null ? '…' : formatYen(balance)}</p>
 
       <form className="charge-form" onSubmit={handleSubmit}>
@@ -94,7 +95,6 @@ export default function ChargePage() {
           {sending ? 'チャージ中…' : 'チャージする'}
         </button>
       </form>
-      <Link to="/">キャンセル</Link>
     </section>
   )
 }
