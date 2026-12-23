@@ -72,6 +72,21 @@ public class SplitController {
                 request.payerUserCode(), request.participantUserCodes());
     }
 
+    /** 画面に出ていた内容（金額と割る人）も受け取り、変わっていたら始めない */
+    public record GameRequest(
+            @NotNull(message = "競馬かルーレットを選んでください") SplitGameKind kind,
+            @NotNull(message = "支払いの金額を指定してください") Long amount,
+            @NotEmpty(message = "参加する人を指定してください")
+            List<@NotBlank(message = "参加する人を指定してください") String> participantUserCodes) {}
+
+    /** 勝負する：割る人の中から、全額おごる1人を決める。もう決まっていれば、その結果を返す */
+    @PostMapping("/splits/{id}/expenses/{expenseId}/game")
+    public SplitResponse.Game playGame(@PathVariable long id, @PathVariable long expenseId,
+            @Valid @RequestBody GameRequest request) {
+        return splits.playGame(currentUser.id(), id, expenseId, request.kind(), request.amount(),
+                request.participantUserCodes());
+    }
+
     /** 確定して、精算どおりに請求を送る */
     @PostMapping("/splits/{id}/confirm")
     @ResponseStatus(HttpStatus.NO_CONTENT)

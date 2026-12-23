@@ -70,7 +70,7 @@ export default function PaymentPage() {
       <section className="page">
         <PageHeader title="金額を入力" onBack={() => setStep('select')} backLabel="請求する相手の選択に戻る" />
         <div className="person is-selected" aria-label="請求する相手">
-          <Avatar name={payer.displayName} />
+          <Avatar name={payer.displayName} userCode={payer.userCode} />
           <span className="person__name">{payer.displayName}</span>
         </div>
         <form
@@ -124,7 +124,7 @@ export default function PaymentPage() {
       <PageHeader title="請求確認" onBack={backToAmount} backLabel="金額の入力に戻る" />
       <article>
         <h2>相手に請求する</h2>
-        <span className="payment-payer"><Avatar name={payer.displayName} />{payer.displayName} さんへ</span>
+        <span className="payment-payer"><Avatar name={payer.displayName} userCode={payer.userCode} />{payer.displayName} さんへ</span>
         <strong>{formatYen(Number(amount))}</strong>
         <p className="muted">相手が承認すると送金されます。請求後は取り消せません。</p>
         <button className="button" disabled={busy} onClick={notify}>

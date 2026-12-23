@@ -99,7 +99,7 @@ export default function TransferPage() {
         <p className="muted">現在の残高：{balanceText}</p>
 
         <div className="person is-selected" aria-label="送金先">
-          <Avatar name={recipient.displayName} />
+          <Avatar name={recipient.displayName} userCode={recipient.userCode} />
           <span className="person__name">{recipient.displayName}</span>
         </div>
 

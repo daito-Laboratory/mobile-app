@@ -14,7 +14,19 @@ CREATE TABLE users (
     -- 電話番号。数字だけで保存する（ハイフンなし、0から始まる10〜11桁）。ログインと、送金・請求の相手探しに使う。
     -- 新規登録では必須。電話番号ができる前に登録した人は空（NULL）で、設定画面から登録できる。ほかの人には返さない
     phone_number  VARCHAR(11)  UNIQUE
-                  CHECK (phone_number ~ '^0[0-9]{9,10}$')
+                  CHECK (phone_number ~ '^0[0-9]{9,10}$'),
+    -- アイコン（設定画面で決める。何も決めていなければ全部 NULL で、画面では表示名の頭文字を出す）
+    avatar_emoji      VARCHAR(16),   -- 絵文字（用意した中から選ぶ。API で確かめる）
+    avatar_color      VARCHAR(7)     -- 絵文字の背景の色（#rrggbb。用意した中から選ぶ）
+                      CHECK (avatar_color ~ '^#[0-9a-f]{6}$'),
+    avatar_image      BYTEA          -- 写真（JPEG。画面で正方形・小さくしてから送る。200KB まで）
+                      CHECK (octet_length(avatar_image) <= 200000),
+    avatar_updated_at TIMESTAMPTZ,   -- アイコンを変えた日時
+    -- 絵文字と色はセットで決める。写真と絵文字はどちらか一方だけ
+    CONSTRAINT users_avatar_check CHECK (
+        (avatar_emoji IS NULL) = (avatar_color IS NULL)
+        AND NOT (avatar_emoji IS NOT NULL AND avatar_image IS NOT NULL)
+    )
 );
 
 -- 口座（残高）: 1ユーザーにつき1口座
@@ -163,6 +175,26 @@ CREATE TABLE split_expense_members (
     expense_id BIGINT NOT NULL REFERENCES split_expenses(id) ON DELETE CASCADE,
     user_id BIGINT NOT NULL REFERENCES users(id),
     PRIMARY KEY (expense_id, user_id)
+);
+
+-- 割り勘の支払いの「勝負」：割る人の中から、全額おごる1人をサーバーがくじで決める。1つの支払いにつき1回だけ
+-- 決まると、split_expense_members はおごる人だけになる（もとの割る人は split_game_players に残る）
+CREATE TABLE split_games (
+    expense_id BIGINT PRIMARY KEY REFERENCES split_expenses(id) ON DELETE CASCADE,
+    kind VARCHAR(10) NOT NULL CHECK (kind IN ('RACE', 'ROULETTE')), -- 見せ方（競馬・ルーレット）
+    started_by BIGINT NOT NULL REFERENCES users(id),                -- 勝負を始めた人
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 勝負に出た人（もとの割る人）と順位。place がいちばん大きい人（ビリ）がおごる
+CREATE TABLE split_game_players (
+    expense_id BIGINT NOT NULL REFERENCES split_games(expense_id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users(id),
+    lane INTEGER NOT NULL CHECK (lane >= 1),   -- 並び順（馬の番号・ルーレットのマスの順）
+    place INTEGER NOT NULL CHECK (place >= 1), -- 順位
+    PRIMARY KEY (expense_id, user_id),
+    UNIQUE (expense_id, lane),
+    UNIQUE (expense_id, place)
 );
 
 -- 割り勘を確定したときに送った請求。100,000円を超える精算は分けて請求するので、1回の精算で複数になることもある
