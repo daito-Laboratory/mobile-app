@@ -48,7 +48,22 @@ export default function BalancePage() {
 
   return (
     <section className="page">
-      <h1>残高</h1>
+      <div className="balance-header">
+        {/* 下部タブが出ない画面なので、ホームへ戻る矢印を置く */}
+        <Link className="back-arrow" to="/" aria-label="ホームに戻る">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path
+              d="M15 5l-7 7 7 7"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </Link>
+        <h1>残高</h1>
+      </div>
 
       <div className="balance-card">
         <p className="balance-label">利用可能な残高</p>
