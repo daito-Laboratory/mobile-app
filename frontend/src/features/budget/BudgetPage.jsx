@@ -1,14 +1,14 @@
 // 担当: 山崎（使いすぎ機能） 仕様: docs/budget.md
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { fetchMe } from '../../api/authApi.js'
+import PageHeader from '../../components/PageHeader.jsx'
+import { formatYen } from '../../utils/format.js'
 import BudgetAvatar from './BudgetAvatar.jsx'
 import BudgetMeter from './BudgetMeter.jsx'
 import HelpButton from './HelpButton.jsx'
 import LimitForm from './LimitForm.jsx'
 import { fetchBudget } from './budgetApi.js'
 import { statusMessage } from './budgetText.js'
-import { formatEn } from '../balance/formatEn.js'
 import './budget.css'
 
 // 「上限を更新しました」を出しておく時間（ミリ秒）
@@ -46,10 +46,7 @@ export default function BudgetPage() {
 
   return (
     <section className="page">
-      <h1>使いすぎチェック</h1>
-      <Link className="history-back" to="/">
-        ← ホームに戻る
-      </Link>
+      <PageHeader title="使いすぎチェック" />
       {error && (
         <p className="error" role="alert">
           {error}
@@ -65,9 +62,9 @@ export default function BudgetPage() {
               <div>
                 <p className="muted">{Number(budget.month.slice(5))}月の使用金額</p>
                 <p className="budget-summary__amount">
-                  {formatEn(budget.spent)}
+                  {formatYen(budget.spent)}
                   {budget.monthlyLimit !== null && (
-                    <span className="budget-limit"> / {formatEn(budget.monthlyLimit)}</span>
+                    <span className="budget-limit"> / {formatYen(budget.monthlyLimit)}</span>
                   )}
                 </p>
               </div>

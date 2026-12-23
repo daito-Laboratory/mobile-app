@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchBalance } from './balanceApi.js'
-import { formatEn } from './formatEn.js'
+import { formatYen } from '../../utils/format.js'
 import './balance.css'
 
 // 残高表示カード（ホーム画面に置く）
@@ -27,7 +27,7 @@ export default function BalanceCard() {
       {error ? (
         <p className="error">{error}</p>
       ) : (
-        <p className="balance-amount">{balance === null ? '…' : formatEn(balance)}</p>
+        <p className="balance-amount">{balance === null ? '…' : formatYen(balance)}</p>
       )}
       <Link className="button button-light" to="/charge">
         チャージ

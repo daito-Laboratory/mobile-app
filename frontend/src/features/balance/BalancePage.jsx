@@ -2,8 +2,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchBalance, MAX_BALANCE, MAX_CHARGE_AMOUNT } from './balanceApi.js'
-import { formatEn } from './formatEn.js'
+import { formatYen } from '../../utils/format.js'
+import HelpButton from '../budget/HelpButton.jsx'
 import './balance.css'
+import PageHeader from '../../components/PageHeader.jsx'
 
 // 日時を「2026/12/21 15:00」の形にする
 function formatDateTime(iso) {
@@ -21,6 +23,7 @@ export default function BalancePage() {
   const [data, setData] = useState(null) // { balance, updatedAt }
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [helpOpen, setHelpOpen] = useState(false)
 
   // 残高を取得して表示に反映する
   const load = useCallback(
@@ -48,14 +51,22 @@ export default function BalancePage() {
 
   return (
     <section className="page">
-      <h1>残高</h1>
+      <PageHeader title="残高" />
 
       <div className="balance-card">
-        <p className="balance-label">利用可能な残高</p>
+        <div className="balance-card__head">
+          <p className="balance-label">利用可能な残高</p>
+          <HelpButton
+            label="残高の説明"
+            controls="balance-help-text"
+            open={helpOpen}
+            onToggle={() => setHelpOpen(!helpOpen)}
+          />
+        </div>
         {error ? (
           <p className="error">{error}</p>
         ) : (
-          <p className="balance-amount">{data ? formatEn(data.balance) : '…'}</p>
+          <p className="balance-amount">{data ? formatYen(data.balance) : '…'}</p>
         )}
         <div className="balance-meta">
           <span>{data ? `最終更新 ${formatDateTime(data.updatedAt)}` : ''}</span>
@@ -64,6 +75,9 @@ export default function BalancePage() {
           </button>
         </div>
       </div>
+      <p id="balance-help-text" className="balance-help-text" hidden={!helpOpen}>
+        この残高はアプリ内の仮想残高です。実際のお金は動きません。
+      </p>
 
       <div className="balance-actions">
         <Link className="button" to="/charge">
@@ -77,19 +91,17 @@ export default function BalancePage() {
       <dl className="balance-info">
         <div>
           <dt>あとチャージできる金額</dt>
-          <dd>{chargeable === null ? '…' : formatEn(chargeable)}</dd>
+          <dd>{chargeable === null ? '…' : formatYen(chargeable)}</dd>
         </div>
         <div>
           <dt>1回のチャージ上限</dt>
-          <dd>{formatEn(MAX_CHARGE_AMOUNT)}</dd>
+          <dd>{formatYen(MAX_CHARGE_AMOUNT)}</dd>
         </div>
         <div>
           <dt>残高の上限</dt>
-          <dd>{formatEn(MAX_BALANCE)}</dd>
+          <dd>{formatYen(MAX_BALANCE)}</dd>
         </div>
       </dl>
-
-      <p className="muted balance-note">※ この残高はアプリ内の仮想残高です。実際のお金は動きません。</p>
     </section>
   )
 }

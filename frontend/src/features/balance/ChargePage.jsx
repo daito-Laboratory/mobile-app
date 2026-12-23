@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { chargeBalance, fetchBalance, MAX_CHARGE_AMOUNT } from './balanceApi.js'
-import { formatEn } from './formatEn.js'
+import { formatYen } from '../../utils/format.js'
+import PageHeader from '../../components/PageHeader.jsx'
 import './balance.css'
 
 const PRESETS = [1000, 3000, 5000, 10000]
@@ -28,7 +29,7 @@ export default function ChargePage() {
       : !Number.isInteger(value) || value < 1
         ? '1円以上の整数で入力してください'
         : value > MAX_CHARGE_AMOUNT
-          ? `1回のチャージは${formatEn(MAX_CHARGE_AMOUNT)}までです`
+          ? `1回のチャージは${formatYen(MAX_CHARGE_AMOUNT)}までです`
           : ''
 
   async function handleSubmit(e) {
@@ -52,8 +53,8 @@ export default function ChargePage() {
     return (
       <section className="page">
         <h1>チャージ完了</h1>
-        <p className="charge-done">{formatEn(charged)}をチャージしました</p>
-        <p>現在の残高：{formatEn(balance)}</p>
+        <p className="charge-done">{formatYen(charged)}をチャージしました</p>
+        <p>現在の残高：{formatYen(balance)}</p>
         <Link className="button" to="/">
           ホームへ戻る
         </Link>
@@ -63,14 +64,14 @@ export default function ChargePage() {
 
   return (
     <section className="page">
-      <h1>チャージ</h1>
-      <p className="muted">現在の残高：{balance === null ? '…' : formatEn(balance)}</p>
+      <PageHeader title="チャージ" />
+      <p className="muted">現在の残高：{balance === null ? '…' : formatYen(balance)}</p>
 
       <form className="charge-form" onSubmit={handleSubmit}>
         <div className="presets">
           {PRESETS.map((p) => (
             <button key={p} type="button" className="preset" onClick={() => setAmount(String(p))}>
-              {formatEn(p)}
+              {formatYen(p)}
             </button>
           ))}
         </div>
@@ -94,7 +95,6 @@ export default function ChargePage() {
           {sending ? 'チャージ中…' : 'チャージする'}
         </button>
       </form>
-      <Link to="/">キャンセル</Link>
     </section>
   )
 }

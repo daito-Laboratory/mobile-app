@@ -5,7 +5,7 @@ import BudgetAvatar from './BudgetAvatar.jsx'
 import BudgetMeter from './BudgetMeter.jsx'
 import { fetchBudget } from './budgetApi.js'
 import { statusMessage } from './budgetText.js'
-import { formatEn } from '../balance/formatEn.js'
+import { formatYen } from '../../utils/format.js'
 import './budget.css'
 
 // ホームに置くカード。自分のアイコン（使いすぎで色が変わる）と今月の使用金額。押すと /budget へ
@@ -32,9 +32,9 @@ export default function BudgetCard({ displayName }) {
         ) : (
           <>
             <span className="budget-card__amount">
-              {budget ? formatEn(budget.spent) : '…'}
+              {budget ? formatYen(budget.spent) : '…'}
               {budget && budget.monthlyLimit !== null && (
-                <span className="budget-limit"> / {formatEn(budget.monthlyLimit)}</span>
+                <span className="budget-limit"> / {formatYen(budget.monthlyLimit)}</span>
               )}
             </span>
             {budget && <BudgetMeter budget={budget} />}

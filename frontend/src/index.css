@@ -137,14 +137,32 @@ h1 {
   text-align: center;
 }
 
-.history-back {
-  align-self: flex-start;
-  font-weight: 600;
-  text-decoration: none;
+/* 画面の見出しと、左の戻る矢印（components/PageHeader.jsx） */
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 16px;
 }
 
-.history-back:hover {
-  text-decoration: underline;
+.page-header h1 {
+  margin: 0;
+}
+
+.back-arrow {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-left: -8px;
+  border-radius: 50%;
+  color: var(--color-text);
+}
+
+.back-arrow:hover {
+  background: var(--color-bg);
 }
 
 .history-error {

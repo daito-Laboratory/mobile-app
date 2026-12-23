@@ -245,11 +245,11 @@
   line-height: 1.6;
 }
 
-/* 「上限を更新しました」。画面の下に数秒だけ出す（下のタブに重ならない高さ） */
+/* 「上限を更新しました」。画面の下に数秒だけ出す */
 .budget-toast {
   position: fixed;
   right: 0;
-  bottom: 96px;
+  bottom: 32px;
   left: 0;
   display: flex;
   justify-content: center;

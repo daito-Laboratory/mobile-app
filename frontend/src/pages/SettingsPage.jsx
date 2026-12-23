@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { fetchMe, logout, updateDisplayName } from '../api/authApi.js'
 import UserField from '../components/UserField.jsx'
 import { DISPLAY_NAME_MAX, validateDisplayName } from '../utils/userValidation.js'
 import './UserSettings.css'
+import PageHeader from '../components/PageHeader.jsx'
 
 // 設定画面（プロフィール確認・編集、ログアウト）
 export default function SettingsPage() {
@@ -62,8 +63,7 @@ export default function SettingsPage() {
   if (loadError) {
     return (
       <section className="page">
-        <h1>設定</h1>
-        <Link className="history-back" to="/">← ホームに戻る</Link>
+        <PageHeader title="設定" />
         <p className="user-error" role="alert">
           {loadError}
         </p>
@@ -73,8 +73,7 @@ export default function SettingsPage() {
   if (!user) {
     return (
       <section className="page">
-        <h1>設定</h1>
-        <Link className="history-back" to="/">← ホームに戻る</Link>
+        <PageHeader title="設定" />
         <p className="muted">読み込み中…</p>
       </section>
     )
@@ -82,8 +81,7 @@ export default function SettingsPage() {
 
   return (
     <section className="page">
-      <h1>設定</h1>
-      <Link className="history-back" to="/">← ホームに戻る</Link>
+      <PageHeader title="設定" />
 
       <div className="profile-card">
         <div className="profile-avatar" aria-hidden="true">

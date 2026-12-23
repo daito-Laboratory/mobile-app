@@ -33,14 +33,14 @@ test('ログインして送金する', async ({ page, request }) => {
 
   await expect(page.getByRole('heading', { name: '送金確認' })).toBeVisible()
   await expect(page.locator('dl.summary')).toContainText(`@${receiver.userCode}`)
-  await expect(page.locator('dl.summary')).toContainText('¥500')
+  await expect(page.locator('dl.summary')).toContainText('500円')
   await shot(page, '13-transfer-confirm', '送金の確認', { mask: [receiverRow(page)] })
   await page.getByRole('button', { name: '送金する' }).click()
 
   await expect(page.getByRole('heading', { name: '送金完了' })).toBeVisible()
-  await expect(page.getByText('E2E受取 さんに ¥500 を送金しました')).toBeVisible()
-  await expect(page.getByText('¥2,500', { exact: true })).toBeVisible() // 送金後の残高
-  await shot(page, '14-transfer-complete', '送金の完了（送金後の残高 ¥2,500）', { mask: [receiverRow(page), dateRow(page)] })
+  await expect(page.getByText('E2E受取 さんに 500円 を送金しました')).toBeVisible()
+  await expect(page.getByText('2,500円', { exact: true })).toBeVisible() // 送金後の残高
+  await shot(page, '14-transfer-complete', '送金の完了（送金後の残高 2,500円）', { mask: [receiverRow(page), dateRow(page)] })
 
   // ホームの残高が減っている
   await page.getByRole('link', { name: 'ホームへ戻る' }).click()
@@ -80,7 +80,7 @@ test('残高が足りないと、送金できない', async ({ page, request }) 
   await page.getByLabel('送金先のユーザーID').fill('alice')
   await page.getByLabel('金額（円）').fill('5000')
 
-  // 残高（¥1,000）を超える金額は、入力した時点でエラーになり、確認へ進めない
+  // 残高（1,000円）を超える金額は、入力した時点でエラーになり、確認へ進めない
   await expect(page.getByText('残高が不足しています')).toBeVisible()
   await expect(page.getByRole('button', { name: '確認へ' })).toBeDisabled()
   await shot(page, '21-transfer-insufficient', '残高が足りない送金は、確認へ進めない')

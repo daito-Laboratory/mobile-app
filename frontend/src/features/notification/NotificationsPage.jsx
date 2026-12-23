@@ -1,9 +1,9 @@
 // 担当: 植木（お知らせ） 仕様: docs/notification.md
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { formatYen } from '../../utils/format.js'
 import { fetchNotifications, markAllNotificationsRead } from './notificationApi.js'
 import './notification.css'
+import PageHeader from '../../components/PageHeader.jsx'
 
 const dateTimeFormatter = new Intl.DateTimeFormat('ja-JP', {
   year: 'numeric',
@@ -35,8 +35,7 @@ export default function NotificationsPage() {
 
   return (
     <section className="page">
-      <h1>お知らせ</h1>
-      <Link className="history-back" to="/">← ホームに戻る</Link>
+      <PageHeader title="お知らせ" />
       {loading && <p className="history-message">お知らせを読み込み中...</p>}
       {!loading && error && <p className="history-message history-error" role="alert">{error}</p>}
       {!loading && !error && notifications.length === 0 && (

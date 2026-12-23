@@ -40,10 +40,10 @@
 | URL | 画面 | ファイル |
 | --- | --- | --- |
 | `/` | ホームの残高カード（残高 + チャージボタン） | `frontend/src/features/balance/BalanceCard.jsx`（`HomePage` に配置） |
-| `/balance` | 残高画面（残高・最終更新・更新ボタン、チャージ/送金への入口、あとチャージできる金額） | `frontend/src/features/balance/BalancePage.jsx`（ホームの残高カードの「詳細」から） |
-| `/charge` | チャージ（入力 → 完了表示） | `frontend/src/features/balance/ChargePage.jsx` |
+| `/balance` | 残高画面（左上のホームへ戻る矢印、残高・最終更新・更新ボタン、チャージ/送金への入口、あとチャージできる金額。下部タブは出ない） | `frontend/src/features/balance/BalancePage.jsx`（ホームの残高カードの「詳細」から） |
+| `/charge` | チャージ（入力 → 完了表示。見出しの左の「‹」でホームに戻る） | `frontend/src/features/balance/ChargePage.jsx` |
 
-API 呼び出しは `frontend/src/features/balance/balanceApi.js`、スタイルは同フォルダの `balance.css`、金額表示は同フォルダの `formatEn.js`（「12,345円」の形）。
+API 呼び出しは `frontend/src/features/balance/balanceApi.js`、スタイルは同フォルダの `balance.css`、金額表示は `frontend/src/utils/format.js` の `formatYen`。
 
 ## 4. API
 
