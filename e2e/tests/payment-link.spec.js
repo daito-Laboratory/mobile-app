@@ -60,14 +60,19 @@ test('請求リンクを、アカウントのない人が登録してから払�
   await expect(guest.getByText('メモ：会場費')).toBeVisible()
   await expect(guest.getByText('700円', { exact: true })).toBeVisible()
 
-  // 登録したばかりで残高が0円なので払えず、チャージを案内する
+  // 登録したばかりで残高が0円なので払えず、この画面のままチャージできる（金額は不足分が入っている）
   await guest.getByRole('button', { name: '承認して送金' }).click()
   await expect(guest.getByRole('alert')).toHaveText('残高が不足しています')
-  await expect(guest.getByRole('link', { name: 'チャージ' })).toBeVisible()
+  await expect(guest.getByText('（あと700円足りません）')).toBeVisible()
+  const chargeAmount = guest.getByLabel('チャージする金額（円）')
+  await expect(chargeAmount).toHaveValue('700')
+  await shot(guest, 'payment-link-charge', '請求リンク：残高が足りないときのチャージ')
+  await chargeAmount.fill('1000')
+  await guest.getByRole('button', { name: 'チャージする' }).click()
+  await expect(guest.getByRole('status')).toHaveText('1,000円チャージしました（残高：1,000円）')
+  await expect(guest.getByRole('alert')).toHaveCount(0)
 
-  // チャージしてから払う（同じブラウザのログイン状態で API を呼ぶ）
-  const charge = await guest.request.post('/api/balance/charge', { data: { amount: 1000 } })
-  expect(charge.ok(), 'チャージ').toBeTruthy()
+  // チャージしたら、そのままメモを添えて払える
   await guest.getByRole('button', { name: '＋ メモを追加' }).click()
   await guest.getByLabel('相手に送るメモ').fill('予約ありがとう')
   await guest.getByRole('button', { name: '承認して送金' }).click()

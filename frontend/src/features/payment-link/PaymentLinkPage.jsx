@@ -7,6 +7,7 @@ import { Spinner } from '../../components/Loading.jsx'
 import MemoField from '../transfer/MemoField.jsx'
 import { formatYen } from '../../utils/format.js'
 import CopyLinkButtons from './CopyLinkButtons.jsx'
+import ShortageCharge from './ShortageCharge.jsx'
 import { fetchPaymentLink, payPaymentLink, paymentLinkUrl } from './paymentLinkApi.js'
 import './paymentLink.css'
 
@@ -24,6 +25,7 @@ function PaymentLinkContent({ id }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [shortOfBalance, setShortOfBalance] = useState(false)
+  const [charged, setCharged] = useState(null) // この画面でチャージしたとき: { amount, balance }
   const [done, setDone] = useState(false)
 
   useEffect(() => {
@@ -40,10 +42,18 @@ function PaymentLinkContent({ id }) {
     }
   }, [id])
 
+  // この画面でチャージできたら、不足の表示を消して、もう一度「承認して送金」を押してもらう
+  function handleCharged(result) {
+    setCharged(result)
+    setShortOfBalance(false)
+    setError('')
+  }
+
   async function handlePay() {
     setBusy(true)
     setError('')
     setShortOfBalance(false)
+    setCharged(null)
     try {
       await payPaymentLink(id, memo.trim() || undefined)
       setDone(true)
@@ -117,10 +127,11 @@ function PaymentLinkContent({ id }) {
             <p className="muted">「承認して送金」を押すと、{name}へ送金します。送金は取り消せません</p>
             <MemoField value={memo} onChange={setMemo} disabled={busy} />
             {error && <p role="alert" className="error">{error}</p>}
-            {/* 登録したばかりの人は残高が0円なので、チャージへ案内する */}
-            {shortOfBalance && (
-              <p className="muted">
-                <Link to="/charge">チャージ</Link>してから、もう一度このリンクを開いてください
+            {/* 登録したばかりの人は残高が0円なので、この画面のままチャージできるようにする */}
+            {shortOfBalance && <ShortageCharge price={link.amount} onCharged={handleCharged} />}
+            {charged && (
+              <p role="status">
+                {formatYen(charged.amount)}チャージしました（残高：{formatYen(charged.balance)}）
               </p>
             )}
             <button className="button" type="button" disabled={busy} onClick={handlePay}>
