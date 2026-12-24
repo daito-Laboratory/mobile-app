@@ -97,4 +97,11 @@ public class UserRepository {
                 "UPDATE users SET display_name = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
                 displayName, id) > 0;
     }
+
+    /** パスワードを変える（再設定）。 */
+    public boolean updatePasswordHash(long id, String passwordHash) {
+        return jdbcTemplate.update(
+                "UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                passwordHash, id) > 0;
+    }
 }

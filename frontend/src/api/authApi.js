@@ -34,3 +34,20 @@ export function updatePhoneNumber(phoneNumber) {
 export function lookupUser(query) {
   return api.get(`/users/lookup?query=${encodeURIComponent(query.trim())}`)
 }
+
+// ---- パスワードの再設定（docs/user-settings.md の「パスワードの再設定」） ----
+
+/** 再設定のリンクを、電話番号に SMS で送ってもらう。登録されていない番号でも、同じように成功する。 */
+export function requestPasswordReset(phoneNumber) {
+  return api.post('/auth/password-reset/request', { phoneNumber })
+}
+
+/** SMS のリンクの合言葉（token）で、新しいパスワードにする。期限切れや使用済みなら Error（400）。 */
+export function resetPassword(token, password) {
+  return api.post('/auth/password-reset/confirm', { token, password })
+}
+
+/** このブラウザに届いたお試し SMS（新しい順）。 @returns {Promise<Array<{to: string, text: string, link: string | null, sentAt: string}>>} */
+export function fetchDemoSms() {
+  return api.get('/demo-sms')
+}
