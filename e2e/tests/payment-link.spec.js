@@ -33,6 +33,8 @@ test('請求リンクを、アカウントのない人が登録してから払�
   await page.mouse.click(5, 5)
   await expect(dialog).toBeHidden()
   await expect(amount).toHaveValue('700')
+  await page.getByRole('button', { name: '＋ メモを追加' }).click()
+  await page.getByLabel('相手に送るメモ').fill('会場費')
   await page.getByRole('button', { name: 'リンクを作る' }).click()
   await expect(page.getByText('請求リンクができました')).toBeVisible()
   const url = await page.getByLabel('請求リンクのURL').inputValue()
@@ -55,6 +57,7 @@ test('請求リンクを、アカウントのない人が登録してから払�
   // 登録のあとは、請求の画面に戻ってくる。だれに・いくらかは DB から読む
   await expect(guest).toHaveURL(url)
   await expect(guest.getByText('E2E幹事 さんから')).toBeVisible()
+  await expect(guest.getByText('請求メモ：会場費')).toBeVisible()
   await expect(guest.getByText('700円', { exact: true })).toBeVisible()
 
   // 登録したばかりで残高が0円なので払えず、チャージを案内する
@@ -65,6 +68,8 @@ test('請求リンクを、アカウントのない人が登録してから払�
   // チャージしてから払う（同じブラウザのログイン状態で API を呼ぶ）
   const charge = await guest.request.post('/api/balance/charge', { data: { amount: 1000 } })
   expect(charge.ok(), 'チャージ').toBeTruthy()
+  await guest.getByRole('button', { name: '＋ メモを追加' }).click()
+  await guest.getByLabel('相手に送るメモ').fill('予約ありがとう')
   await guest.getByRole('button', { name: '承認して送金' }).click()
   await expect(guest.getByRole('status')).toContainText('E2E幹事 さんに送金しました')
   await shot(guest, 'payment-link-done', '請求リンクの支払いの完了')
@@ -72,12 +77,16 @@ test('請求リンクを、アカウントのない人が登録してから払�
   // もう一度開くと支払い済みで、2回は払えない
   await guest.reload()
   await expect(guest.getByText('この請求は支払い済みです')).toBeVisible()
+  await expect(guest.getByText('請求メモ：会場費')).toBeVisible()
+  await expect(guest.getByText('予約ありがとう')).toHaveCount(0)
   await expect(guest.getByRole('button', { name: '承認して送金' })).toHaveCount(0)
   await guestContext.close()
 
   // 請求した人の残高が増えている
   await tab(page, 'ホーム').click()
   await expect(page.locator('.balance-amount')).toHaveText('700円')
+  await tab(page, '履歴').click()
+  await expect(page.locator('.transaction-memo')).toHaveText('メモ：予約ありがとう')
 })
 
 test('請求リンクを、アカウントを持っている人がログインしてから払う', async ({ page, browser, baseURL }) => {

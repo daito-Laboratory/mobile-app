@@ -37,7 +37,7 @@ class PaymentLinkControllerTest {
 
     @Test
     void リンクを作ると番号を返す() throws Exception {
-        when(service.create(1, 500)).thenReturn(new PaymentLinkCreated(9));
+        when(service.create(1, 500, null)).thenReturn(new PaymentLinkCreated(9));
 
         mvc.perform(post("/api/payment-links").sessionAttr(CurrentUser.SESSION_KEY, 1L)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"amount\":500}"))
@@ -57,7 +57,7 @@ class PaymentLinkControllerTest {
 
     @Test
     void リンクの内容を見て払える() throws Exception {
-        when(service.get(2, "9")).thenReturn(new PaymentLinkResponse("alice", "Alice", 500, false, false));
+        when(service.get(2, "9")).thenReturn(new PaymentLinkResponse("alice", "Alice", 500, false, false, null));
 
         mvc.perform(get("/api/payment-links/9").sessionAttr(CurrentUser.SESSION_KEY, 2L))
                 .andExpect(status().isOk())
@@ -66,6 +66,6 @@ class PaymentLinkControllerTest {
                 .andExpect(jsonPath("$.mine").value(false));
         mvc.perform(post("/api/payment-links/9/pay").sessionAttr(CurrentUser.SESSION_KEY, 2L))
                 .andExpect(status().isNoContent());
-        verify(service).pay(2, "9");
+        verify(service).pay(2, "9", null);
     }
 }

@@ -12,7 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class NotificationService {
 
-    /** 一覧に出す最大件数（古いものは出さない） */
+    /** 最新の表示件数。これ以前の未読も一覧に含める */
     public static final int LIST_LIMIT = 50;
 
     private final NotificationRepository notificationRepository;
@@ -48,12 +48,6 @@ public class NotificationService {
         notificationRepository.insertGroupAdded(memberId, groupId, addedBy);
     }
 
-    /** 請求を支払ったとき、その請求のお知らせを既読にする（請求機能から呼ぶ）。 */
-    @Transactional
-    public void markPaymentRequestRead(long payerId, long paymentRequestId) {
-        notificationRepository.markPaymentRequestRead(payerId, paymentRequestId, OffsetDateTime.now());
-    }
-
     /** 自分宛てのお知らせを新しい順に返す。 */
     @Transactional(readOnly = true)
     public List<NotificationItem> getNotifications(long userId) {
@@ -64,15 +58,6 @@ public class NotificationService {
     @Transactional(readOnly = true)
     public long countUnread(long userId) {
         return notificationRepository.countUnread(userId);
-    }
-
-    /**
-     * 押しても先へ進めないお知らせ（送金の受け取り、支払い済みの請求、退会したグループ）を既読にする（お知らせ一覧を開いたときに呼ぶ）。
-     * 未払いの請求と参加中のグループは、押して先を見たときに markRead で既読にする。
-     */
-    @Transactional
-    public void markReadWithoutLink(long userId) {
-        notificationRepository.markReadWithoutLink(userId, OffsetDateTime.now());
     }
 
     /** 自分宛てのお知らせを1件既読にする（お知らせを押して先へ進むときに呼ぶ）。既読でも成功にする。 */

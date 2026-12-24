@@ -68,7 +68,8 @@ class TransferServiceTest {
         UUID requestId = UUID.randomUUID();
         when(balanceService.getAccount(1L)).thenReturn(new Account(1L, 7_000));
 
-        TransferService.TransferResult result = service.transfer(1L, "bob", 3_000, requestId);
+        TransferService.TransferResult result = service.transfer(1L, "bob", 3_000, requestId, " 昼食代 ");
+        assertThat(result.transfer().getMemo()).isEqualTo("昼食代");
 
         InOrder order = inOrder(balanceService, transferRepository);
         order.verify(balanceService).withdraw(1L, 3_000);
@@ -97,6 +98,12 @@ class TransferServiceTest {
     void 存在しないユーザーIDは404() {
         assertStatus(() -> service.transfer(1L, "nobody", 1_000, UUID.randomUUID()), HttpStatus.NOT_FOUND);
         verifyNoInteractions(balanceService);
+    }
+
+    @Test
+    void 長すぎるメモや改行は送金前に拒否する() {
+        assertStatus(() -> service.transfer(1L, "bob", 500, UUID.randomUUID(), "あ".repeat(101)), HttpStatus.BAD_REQUEST);
+        assertStatus(() -> service.transfer(1L, "bob", 500, UUID.randomUUID(), "昼\n食"), HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -131,7 +138,8 @@ class TransferServiceTest {
         when(transferRepository.findByRequestId(requestId)).thenReturn(Optional.of(first));
         when(balanceService.getAccount(1L)).thenReturn(new Account(1L, 7_000));
 
-        TransferService.TransferResult result = service.transfer(1L, "bob", 3_000, requestId);
+        TransferService.TransferResult result = service.transfer(1L, "bob", 3_000, requestId, " 昼食代 ");
+        assertThat(result.transfer().getMemo()).isNull();
 
         assertThat(result.transfer()).isSameAs(first);
         assertThat(result.receiver()).isEqualTo(BOB);

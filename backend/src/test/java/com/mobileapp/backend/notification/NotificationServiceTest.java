@@ -50,16 +50,9 @@ class NotificationServiceTest {
     }
 
     @Test
-    void 支払った請求のお知らせを既読にする() {
-        service.markPaymentRequestRead(2L, 20L);
-
-        verify(notificationRepository).markPaymentRequestRead(eq(2L), eq(20L), any(OffsetDateTime.class));
-    }
-
-    @Test
     void 一覧は件数の上限を付けて取る() {
         NotificationItem item = new NotificationItem(1L, "TRANSFER_RECEIVED",
-                new NotificationItem.Sender("bob", "Bob"), 500L, false, OffsetDateTime.now(), null, null);
+                new NotificationItem.Sender("bob", "Bob"), 500L, null, false, OffsetDateTime.now(), null, null);
         when(notificationRepository.findByUserId(1L, NotificationService.LIST_LIMIT)).thenReturn(List.of(item));
 
         assertThat(service.getNotifications(1L)).containsExactly(item);
@@ -70,13 +63,6 @@ class NotificationServiceTest {
         when(notificationRepository.countUnread(1L)).thenReturn(3L);
 
         assertThat(service.countUnread(1L)).isEqualTo(3L);
-    }
-
-    @Test
-    void 一覧を開くと押しても進めないお知らせを既読にする() {
-        service.markReadWithoutLink(1L);
-
-        verify(notificationRepository).markReadWithoutLink(eq(1L), any(OffsetDateTime.class));
     }
 
     @Test

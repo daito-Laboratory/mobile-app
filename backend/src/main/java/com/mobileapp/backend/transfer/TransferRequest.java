@@ -21,5 +21,7 @@ public record TransferRequest(
         Long amount,
 
         @NotNull(message = "requestId が必要です")
-        UUID requestId) {
+        UUID requestId,
+
+        String memo) {
 }

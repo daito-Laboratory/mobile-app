@@ -23,6 +23,7 @@ export default function TransactionItem({ transaction }) {
           <span className="transaction-partner">{transaction.partnerName}</span>
           {transaction.eventName && <span className="transaction-event">{transaction.eventName}</span>}
         </span>
+        {transaction.memo && <span className="transaction-memo">メモ：{transaction.memo}</span>}
         <time className="transaction-date" dateTime={transaction.createdAt}>
           {dateTimeFormatter.format(new Date(transaction.createdAt))}
         </time>

@@ -37,6 +37,7 @@ public class NotificationRepository {
                    sender.user_code    AS sender_user_code,
                    sender.display_name AS sender_display_name,
                    COALESCE(t.amount, p.amount) AS amount,
+                   CASE WHEN n.type = 'PAYMENT_REQUESTED' THEN p.memo ELSE t.memo END AS memo,
                    n.read_at IS NOT NULL AS is_read,
                    n.created_at,
                    p.id AS payment_request_id,
@@ -51,32 +52,19 @@ public class NotificationRepository {
             LEFT JOIN group_members m    ON m.group_id = n.group_id AND m.user_id = n.user_id
             JOIN users sender            ON sender.id = COALESCE(t.sender_id, p.requester_id, n.added_by)
             WHERE n.user_id = :userId
+              AND (n.read_at IS NULL OR n.id IN (
+                  SELECT id FROM notifications WHERE user_id = :userId
+                  ORDER BY created_at DESC, id DESC LIMIT :limit))
             ORDER BY n.created_at DESC, n.id DESC
-            LIMIT :limit
             """;
 
     private static final String COUNT_UNREAD = """
             SELECT COUNT(*) FROM notifications WHERE user_id = :userId AND read_at IS NULL
             """;
 
-    // 押しても先へ進めないお知らせ（未払いの請求と、参加中のグループ以外）。一覧で読めば済むので、開いたときに既読にする
-    private static final String MARK_READ_WITHOUT_LINK = """
-            UPDATE notifications n SET read_at = :now
-            WHERE n.user_id = :userId AND n.read_at IS NULL
-              AND NOT (n.type = 'PAYMENT_REQUESTED' AND EXISTS (
-                    SELECT 1 FROM payment_requests p WHERE p.id = n.payment_request_id AND p.transfer_id IS NULL))
-              AND NOT (n.type = 'GROUP_ADDED' AND EXISTS (
-                    SELECT 1 FROM group_members m WHERE m.group_id = n.group_id AND m.user_id = n.user_id))
-            """;
-
     // 既読のものは日時を変えない（2回押しても、最初に読んだ日時のまま）
     private static final String MARK_READ = """
             UPDATE notifications SET read_at = COALESCE(read_at, :now) WHERE id = :id AND user_id = :userId
-            """;
-
-    private static final String MARK_PAYMENT_REQUEST_READ = """
-            UPDATE notifications SET read_at = :now
-            WHERE user_id = :userId AND payment_request_id = :paymentRequestId AND read_at IS NULL
             """;
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
@@ -102,7 +90,7 @@ public class NotificationRepository {
                 Map.of("userId", userId, "groupId", groupId, "addedBy", addedBy));
     }
 
-    /** 自分宛てのお知らせを新しい順に、最大 limit 件返す。 */
+    /** 自分宛てのお知らせを新しい順に、最新 limit 件とそれ以前の未読を返す。 */
     public List<NotificationItem> findByUserId(long userId, int limit) {
         return jdbcTemplate.query(LIST_QUERY, Map.of("userId", userId, "limit", limit), (rs, i) ->
                 new NotificationItem(
@@ -112,16 +100,11 @@ public class NotificationRepository {
                                 rs.getString("sender_user_code"),
                                 rs.getString("sender_display_name")),
                         rs.getObject("amount", Long.class),
+                        rs.getString("memo"),
                         rs.getBoolean("is_read"),
                         rs.getObject("created_at", OffsetDateTime.class),
                         toPaymentRequest(rs),
                         toGroup(rs)));
-    }
-
-    /** 届いた請求のお知らせを既読にする。 */
-    public void markPaymentRequestRead(long userId, long paymentRequestId, OffsetDateTime now) {
-        jdbcTemplate.update(MARK_PAYMENT_REQUEST_READ,
-                Map.of("userId", userId, "paymentRequestId", paymentRequestId, "now", now));
     }
 
     private static NotificationItem.PaymentRequestInfo toPaymentRequest(ResultSet rs) throws SQLException {
@@ -139,11 +122,6 @@ public class NotificationRepository {
     public long countUnread(long userId) {
         Long count = jdbcTemplate.queryForObject(COUNT_UNREAD, Map.of("userId", userId), Long.class);
         return count == null ? 0 : count;
-    }
-
-    /** 自分宛ての未読のうち、押しても先へ進めないものを既読にする。既読にした件数を返す。 */
-    public int markReadWithoutLink(long userId, OffsetDateTime now) {
-        return jdbcTemplate.update(MARK_READ_WITHOUT_LINK, Map.of("userId", userId, "now", now));
     }
 
     /** 自分宛てのお知らせを1件既読にする。自分宛てのお知らせがなければ false。 */

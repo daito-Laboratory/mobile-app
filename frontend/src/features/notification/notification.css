@@ -26,7 +26,14 @@
   list-style: none;
 }
 
-.notification-item {
+.notification-open {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -73,15 +80,6 @@
   font-size: 0.8rem;
 }
 
-/* 押すと進むお知らせ（請求、グループへの追加） */
-.notification-item .notification-link {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--color-text);
-  text-decoration: none;
-}
-
 .notification-arrow {
   color: var(--color-primary);
 }
@@ -90,4 +88,54 @@
   color: var(--color-muted);
   font-size: 0.8rem;
   font-weight: 400;
+}
+
+.notification-open:hover {
+  background: var(--color-primary-faint);
+}
+
+.notification-detail {
+  width: min(90%, 400px);
+  padding: 20px;
+  border: none;
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.notification-detail[open] {
+  display: grid;
+  gap: 16px;
+}
+
+.notification-detail::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.notification-detail header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.notification-detail h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.notification-memo {
+  background: var(--color-bg);
+  border-radius: var(--radius-control);
+  padding: 14px;
+}
+
+.notification-memo strong {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.notification-memo p {
+  margin: 6px 0 0;
 }

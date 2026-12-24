@@ -78,7 +78,7 @@ class TransferControllerTest {
 
     @Test
     void 送金結果を返す() throws Exception {
-        when(transferService.transfer(1L, "bob", 3_000L, REQUEST_ID))
+        when(transferService.transfer(1L, "bob", 3_000L, REQUEST_ID, null))
                 .thenReturn(new TransferResult(new Transfer(1L, 2L, 3_000, REQUEST_ID), BOB, 7_000));
 
         mockMvc.perform(post("/api/transfers").sessionAttr(CurrentUser.SESSION_KEY, 1L)
@@ -94,7 +94,7 @@ class TransferControllerTest {
 
     @Test
     void 同時に同じrequestIdが届いたら先に完了した結果を返す() throws Exception {
-        when(transferService.transfer(1L, "bob", 3_000L, REQUEST_ID))
+        when(transferService.transfer(1L, "bob", 3_000L, REQUEST_ID, null))
                 .thenThrow(new DataIntegrityViolationException("duplicate request_id"));
         when(transferService.findCompleted(1L, REQUEST_ID))
                 .thenReturn(Optional.of(new TransferResult(new Transfer(1L, 2L, 3_000, REQUEST_ID), BOB, 7_000)));

@@ -17,11 +17,11 @@
 | --- | --- | --- |
 | N-1 | 送金を受け取ると、受け取った人宛てのお知らせが1件できる | 送った人には出さない。自分の請求が支払われたときも、この1件にまとめる（「〇〇 さんから請求分の 1,000円 を受け取りました」） |
 | N-2 | ホーム右上のベルに未読の件数を出す | すべてのお知らせの合計。0件なら出さない。10件以上は「9+」。ホームに戻ったときと、表示中は30秒ごとに取り直す |
-| N-3 | ベルを押すとお知らせ一覧（`/notifications`）を開く | 新しい順、最大50件。「〇〇 さんから 1,000円 を受け取りました」と日時 |
-| N-4 | お知らせは、中身まで見たら既読にする。押すと先へ進むもの（未払いの請求、参加中のグループ）は、押したときに既読にする。押しても進まないもの（送金の受け取り、支払い済みの請求、退会したグループ）は、一覧を開いたときに既読にする | 一覧を開いただけでは、先へ進めるお知らせはベルの件数に残る。開く前に未読だったものは、その画面では「新着」として目立たせる |
-| N-5 | 1対1の請求が届くと、請求された人宛てのお知らせが1件できる | 「〇〇 さんから 500円 の請求」。押すと送金画面（`/transfer`）の「請求一覧」へ進み、その請求を目立たせる。支払ったあとは「支払い済み」と出し、押せない |
-| N-6 | 請求を承認して支払うと、その請求のお知らせも既読になる | ベルを開かずに承認しても、件数が残らない |
-| N-7 | グループに追加されると、追加された人宛てのお知らせが1件できる | 「〇〇 さんがグループ「旅行」に追加しました」。グループの作成時と、あとからの追加の両方。追加した本人には出さない。押すとグループ画面（`/payment/groups`）のそのグループへ進む。退会したあとは押せない |
+| N-3 | ベルを押すとお知らせ一覧（`/notifications`）を開く | 新しい順、最新50件とそれ以前の未読。「〇〇 さんから 1,000円 を受け取りました」と日時 |
+| N-4 | 一覧ではメモ本文を隠し、個別に開くと送信者、日時、内容と送金メモ（ある場合）を表示する | 開いた1件だけ「新着」を外し、ベルの未読数を減らす |
+| N-5 | 1対1の請求が届くと、請求された人宛てのお知らせが1件できる | 「〇〇 さんから 500円 の請求」。詳細から送金画面（`/transfer`）の「請求一覧」へ進み、その請求を目立たせる。支払ったあとは「支払い済み」と出し、詳細から支払いには進めない |
+| N-6 | 通知を開かず請求を払った場合も通知は未読のまま | 送金タブの未払い件数だけが減る |
+| N-7 | グループに追加されると、追加された人宛てのお知らせが1件できる | 「〇〇 さんがグループ「旅行」に追加しました」。グループの作成時と、あとからの追加の両方。追加した本人には出さない。詳細からグループ画面（`/payment/groups`）のそのグループへ進む。退会後は詳細のみ表示 |
 
 ## 2. 非機能要件
 
@@ -49,10 +49,9 @@
 | --- | --- | --- | --- |
 | GET | `/api/notifications` | `NotificationsPage.jsx` → `fetchNotifications()` | `NotificationController.list()` → `NotificationService.getNotifications()` |
 | GET | `/api/notifications/unread-count` | `NotificationBell.jsx` → `fetchUnreadCount()` | `NotificationController.unreadCount()` → `NotificationService.countUnread()` |
-| POST | `/api/notifications/read-without-link` | `NotificationsPage.jsx` → `markNotificationsWithoutLinkRead()` | `NotificationController.readWithoutLink()` → `NotificationService.markReadWithoutLink()` |
 | POST | `/api/notifications/{id}/read` | `NotificationsPage.jsx` → `markNotificationRead(id)` | `NotificationController.read()` → `NotificationService.markRead()` |
 
-### GET /api/notifications — お知らせ一覧（新しい順、最大50件）
+### GET /api/notifications — お知らせ一覧（新しい順、最新50件とそれ以前の未読）
 
 ```json
 200 OK
@@ -62,6 +61,7 @@
     "type": "TRANSFER_RECEIVED",
     "sender": { "userCode": "bob", "displayName": "Bob" },
     "amount": 500,
+    "memo": "昨日のランチ代",
     "read": false,
     "createdAt": "2026-12-22T10:55:00+09:00",
     "paymentRequest": null,
@@ -71,6 +71,7 @@
 ```
 
 - `type`：`TRANSFER_RECEIVED`（送金の受け取り）、`PAYMENT_REQUESTED`（請求が届いた。`sender` は請求した人）、`GROUP_ADDED`（グループに追加された。`sender` は追加した人、`amount` は `null`）
+- `memo`：請求通知には請求メモ、入金通知には送金メモを表示する。未設定時とグループ通知は null。
 - `paymentRequest`：請求が届いたときと、自分の請求が支払われたときに `{ "id": 7, "paid": false }` が入る。ほかは `null`
 - `group`：グループに追加されたときに `{ "id": 9, "name": "旅行", "joined": true }` が入る。`joined` は今も参加しているか。ほかは `null`
 
@@ -81,15 +82,9 @@
 { "count": 1 }
 ```
 
-### POST /api/notifications/read-without-link — 押しても進まないお知らせを既読にする
-
-一覧を開いたときに呼ぶ。自分宛ての未読のうち、未払いの請求（`PAYMENT_REQUESTED` で、請求がまだ払われていない）と、参加中のグループ（`GROUP_ADDED` で、今もそのグループにいる）以外を既読にする。
-
-本文なし。`204 No Content`。既読にするものがなくても 204。
-
 ### POST /api/notifications/{id}/read — お知らせを1件既読にする
 
-押して先へ進むときに呼ぶ。本文なし。`204 No Content`。既読のものでも 204（既読にした日時は変えない）。
+個別の詳細を開いたときに呼ぶ。本文なし。`204 No Content`。既読のものでも 204（既読にした日時は変えない）。
 
 | エラー | ステータス | メッセージ |
 | --- | --- | --- |
@@ -107,7 +102,7 @@
    └─ NotificationRepository … notifications テーブル（一覧は transfers・payment_requests・user_groups・users とつなぐ SQL）
    ▲
    ├─ transfer/TransferService が送金の最後に notifyTransferReceived() を呼ぶ
-   ├─ payment/PaymentService が請求の作成で notifyPaymentRequested()、支払いで markPaymentRequestRead() を呼ぶ
+   ├─ payment/PaymentService が請求の作成で notifyPaymentRequested() を呼ぶ
    └─ groups/GroupService がグループの作成とメンバーの追加で notifyGroupAdded() を呼ぶ
 ```
 
@@ -130,7 +125,7 @@
 ## 6. 前提・未決事項
 
 - **DB の変更**：`notifications` テーブルを追加した。既に DB を起動している人は `docker compose down -v && docker compose up -d` で作り直す（データは消える）。作り直さないと、バックエンドが起動時にエラーになるのではなく、送金とお知らせの API が 500 になる（JdbcTemplate で読むため）。
-- 一覧は最大50件（`NotificationService.LIST_LIMIT`）。古いお知らせの削除はしていない。
+- 一覧は最新50件とそれ以前の未読（`NotificationService.LIST_LIMIT`）。古いお知らせの削除はしていない。
 - お知らせ一覧は開いたときに取る。ベルの件数だけ、表示中に30秒ごとに取り直す。プッシュ通知はない。
 - 請求のお知らせができる前（V5 より前）に届いた請求には、お知らせがない。送金画面の「請求一覧」には出る。
 - グループのお知らせができる前（V7 より前）に追加された人には、お知らせがない。

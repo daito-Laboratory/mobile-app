@@ -36,13 +36,6 @@ public class NotificationController {
         return new UnreadCountResponse(notificationService.countUnread(currentUser.id()));
     }
 
-    /** 押しても先へ進めないお知らせを既読にする（一覧を開いたとき）。 */
-    @PostMapping("/read-without-link")
-    public ResponseEntity<Void> readWithoutLink() {
-        notificationService.markReadWithoutLink(currentUser.id());
-        return ResponseEntity.noContent().build();
-    }
-
     /** お知らせを1件既読にする（押して先へ進むとき）。 */
     @PostMapping("/{id}/read")
     public ResponseEntity<Void> read(@PathVariable long id) {

@@ -14,6 +14,7 @@ public record TransferHistoryItem(
         String partnerName,
         String partnerUserCode,
         long amount,
+        String memo,
         OffsetDateTime createdAt,
         String eventName) {
 }

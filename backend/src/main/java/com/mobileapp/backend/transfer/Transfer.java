@@ -31,6 +31,9 @@ public class Transfer {
     @Column(nullable = false)
     private long amount;
 
+    @Column(length = 100)
+    private String memo;
+
     @Column(name = "request_id", nullable = false, unique = true)
     private UUID requestId;
 
@@ -44,6 +47,11 @@ public class Transfer {
     }
 
     public Transfer(Long senderId, Long receiverId, long amount, UUID requestId) {
+        this(senderId, receiverId, amount, requestId, null);
+    }
+
+    public Transfer(Long senderId, Long receiverId, long amount, UUID requestId, String memo) {
+        this.memo = memo;
         this.senderId = senderId;
         this.receiverId = receiverId;
         this.amount = amount;
@@ -66,6 +74,10 @@ public class Transfer {
 
     public long getAmount() {
         return amount;
+    }
+
+    public String getMemo() {
+        return memo;
     }
 
     public UUID getRequestId() {

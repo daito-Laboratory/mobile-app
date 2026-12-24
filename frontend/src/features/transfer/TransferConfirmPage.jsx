@@ -8,6 +8,8 @@ import { sendTransfer } from './transferApi.js'
 import { formatYen } from '../../utils/format.js'
 import './transfer.css'
 
+import MemoField from './MemoField.jsx'
+
 // 画面遷移で渡されたデータを { recipient: { userCode, displayName }, amount, paymentRequestId? } の形にそろえる。
 // 次の2か所から来る：
 //   - 送金画面（TransferPage）          … { recipient: { userCode, displayName }, amount }
@@ -36,6 +38,7 @@ export default function TransferConfirmPage() {
   // ボタン連打や通信の再送で同じ ID が2回届いても、サーバーは1回しか送金しない
   const [requestId] = useState(() => crypto.randomUUID())
   const [sending, setSending] = useState(false)
+  const [memo, setMemo] = useState(input?.memo ?? '')
   const [error, setError] = useState('')
 
   // URL を直接開いたときなど、入力がなければ送金画面へ
@@ -53,11 +56,11 @@ export default function TransferConfirmPage() {
       let result
       if (isRequest) {
         // 届いた請求に払う。請求の API で払うと、請求も「支払い済み」になる（docs/payment-request.md）
-        await payRequest(paymentRequestId)
+        await payRequest(paymentRequestId, memo.trim() || undefined)
         const { balance } = await fetchBalance()
         result = { receiver: recipient, amount, balance, createdAt: new Date().toISOString() }
       } else {
-        result = await sendTransfer({ receiverUserCode: recipient.userCode, amount, requestId })
+        result = await sendTransfer({ receiverUserCode: recipient.userCode, amount, requestId, memo: memo.trim() || undefined })
       }
       // replace: ブラウザの「戻る」でこの画面に戻って再送できないようにする
       navigate('/transfer/complete', { replace: true, state: result })
@@ -89,6 +92,9 @@ export default function TransferConfirmPage() {
         )}
       </dl>
 
+      {isRequest && input.requestMemo && <p className="request-memo">請求メモ：{input.requestMemo}</p>}
+      <MemoField value={memo} onChange={setMemo} disabled={sending} />
+
       {error && <p className="error">{error}</p>}
 
       <button className="button" type="button" onClick={handleSend} disabled={sending}>
@@ -98,7 +104,7 @@ export default function TransferConfirmPage() {
         className="button button-light button-outline"
         type="button"
         disabled={sending}
-        onClick={() => navigate('/transfer', { state: isRequest ? { paymentRequestId } : input })}
+        onClick={() => navigate('/transfer', { state: isRequest ? { paymentRequestId, memo } : { ...input, memo } })}
       >
         {isRequest ? '戻る' : '戻って修正する'}
       </button>

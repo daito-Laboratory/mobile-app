@@ -27,17 +27,18 @@ test('グループに追加されるとお知らせが届き、押すとその�
   })
   await login(page, member.userCode, member.password)
   await page.getByRole('link', { name: 'お知らせ（未読 2 件）' }).click()
-  await expect(page.getByRole('link', { name: '幹事 さんがグループ「ランチ会」に追加しました' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '幹事 さんがグループ「ランチ会」に追加しました' })).toBeVisible()
   await expect.poll(() => fetched).toBe(2)
   await page.waitForLoadState('networkidle')
   await expect(page.getByText('新着')).toHaveCount(2)
-  const notice = page.getByRole('link', { name: '幹事 さんがグループ「旅行メンバー」に追加しました' })
+  const notice = page.getByRole('button', { name: '幹事 さんがグループ「旅行メンバー」に追加しました' })
   await shot(page, 'group-notice', 'グループに追加されたお知らせ', {
     mask: [page.locator('time')], style: 'time { display: inline-block; min-width: 12em; }',
   })
 
   // 押したグループだけが開いている
   await notice.click()
+  await page.getByRole('dialog').getByRole('link', { name: 'グループを開く' }).click()
   await expect(page).toHaveURL(/\/payment\/groups$/)
   const card = page.locator('.group-card', { hasText: '旅行メンバー' })
   await expect(card.locator('details')).toHaveAttribute('open')
@@ -47,13 +48,16 @@ test('グループに追加されるとお知らせが届き、押すとその�
     style: '.group-card li small { display: inline-block; width: 10em; }',
   })
 
-  // 退会したあとは押せない
+  // 退会後もお知らせを読めるが、グループには移動できない
   page.on('dialog', (dialog) => dialog.accept())
   await card.getByRole('button', { name: 'グループを退会' }).click()
   await expect(page.getByRole('status')).toContainText('退会しました')
   await page.goto('/notifications')
   await expect(page.getByText('幹事 さんがグループ「旅行メンバー」に追加しました')).toBeVisible()
-  await expect(notice).toHaveCount(0)
+  await notice.click()
+  const detail = page.getByRole('dialog')
+  await expect(detail).toContainText('旅行メンバー')
+  await expect(detail.getByRole('link')).toHaveCount(0)
 
   // 一覧を開いただけでは、押していない「ランチ会」は未読のまま残る（押した「旅行メンバー」だけ既読）
   await page.goto('/')

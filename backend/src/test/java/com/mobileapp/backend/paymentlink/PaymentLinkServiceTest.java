@@ -24,13 +24,13 @@ class PaymentLinkServiceTest {
 
     private final UserProfile alice = new UserProfile(1, "alice", "Alice");
     /** alice（id=1）が作った 500円のリンク（番号 9） */
-    private final PaymentLinkRepository.Link link = new PaymentLinkRepository.Link(9, 1, 500);
+    private final PaymentLinkRepository.Link link = new PaymentLinkRepository.Link(9, 1, 500, "食事代");
 
     @Test
     void リンクを作ると番号を返す() {
-        when(links.create(1, 500)).thenReturn(9L);
+        when(links.create(1, 500, "食事代")).thenReturn(9L);
 
-        assertEquals(9, service.create(1, 500).id());
+        assertEquals(9, service.create(1, 500, "食事代").id());
     }
 
     @Test
@@ -41,7 +41,7 @@ class PaymentLinkServiceTest {
 
         var response = service.get(2, "9");
 
-        assertEquals(new PaymentLinkResponse("alice", "Alice", 500, false, true), response);
+        assertEquals(new PaymentLinkResponse("alice", "Alice", 500, false, true, "食事代"), response);
     }
 
     @Test
@@ -57,7 +57,7 @@ class PaymentLinkServiceTest {
         when(links.find(10)).thenReturn(Optional.empty());
 
         var missing = assertThrows(ResponseStatusException.class, () -> service.get(2, "10"));
-        var broken = assertThrows(ResponseStatusException.class, () -> service.pay(2, "abc"));
+        var broken = assertThrows(ResponseStatusException.class, () -> service.pay(2, "abc", null));
 
         assertEquals(HttpStatus.NOT_FOUND, missing.getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, broken.getStatusCode());
@@ -70,10 +70,10 @@ class PaymentLinkServiceTest {
         when(users.getUser(1)).thenReturn(alice);
         var transfer = mock(Transfer.class);
         when(transfer.getId()).thenReturn(7L);
-        when(transfers.transfer(eq(2L), eq("alice"), eq(500L), any()))
+        when(transfers.transfer(eq(2L), eq("alice"), eq(500L), any(), eq("ありがとう")))
                 .thenReturn(new TransferService.TransferResult(transfer, alice, 1000));
 
-        service.pay(2, "9");
+        service.pay(2, "9", "ありがとう");
 
         verify(links).savePayment(9, 2, 7);
     }
@@ -83,7 +83,7 @@ class PaymentLinkServiceTest {
         when(links.lock(9)).thenReturn(Optional.of(link));
         when(links.hasPaid(9, 2)).thenReturn(true);
 
-        service.pay(2, "9");
+        service.pay(2, "9", "ありがとう");
 
         verifyNoInteractions(transfers);
         verify(links, never()).savePayment(anyLong(), anyLong(), anyLong());
@@ -93,7 +93,7 @@ class PaymentLinkServiceTest {
     void 自分が作ったリンクは払えない() {
         when(links.lock(9)).thenReturn(Optional.of(link));
 
-        var e = assertThrows(ResponseStatusException.class, () -> service.pay(1, "9"));
+        var e = assertThrows(ResponseStatusException.class, () -> service.pay(1, "9", null));
 
         assertEquals(HttpStatus.BAD_REQUEST, e.getStatusCode());
         verifyNoInteractions(transfers);
@@ -103,10 +103,10 @@ class PaymentLinkServiceTest {
     void 残高不足なら払っていないままにする() {
         when(links.lock(9)).thenReturn(Optional.of(link));
         when(users.getUser(1)).thenReturn(alice);
-        when(transfers.transfer(eq(2L), eq("alice"), eq(500L), any()))
+        when(transfers.transfer(eq(2L), eq("alice"), eq(500L), any(), eq("ありがとう")))
                 .thenThrow(new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, "残高が不足しています"));
 
-        assertThrows(ResponseStatusException.class, () -> service.pay(2, "9"));
+        assertThrows(ResponseStatusException.class, () -> service.pay(2, "9", "ありがとう"));
 
         verify(links, never()).savePayment(anyLong(), anyLong(), anyLong());
     }

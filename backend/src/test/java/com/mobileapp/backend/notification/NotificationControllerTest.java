@@ -38,12 +38,12 @@ class NotificationControllerTest {
     void 自分宛てのお知らせを返す() throws Exception {
         when(notificationService.getNotifications(1L)).thenReturn(List.of(
                 new NotificationItem(5L, "TRANSFER_RECEIVED",
-                        new NotificationItem.Sender("bob", "Bob"), 500L, false, OffsetDateTime.now(), null, null),
+                        new NotificationItem.Sender("bob", "Bob"), 500L, "昼食代", false, OffsetDateTime.now(), null, null),
                 new NotificationItem(4L, "PAYMENT_REQUESTED",
-                        new NotificationItem.Sender("carol", "Carol"), 300L, true, OffsetDateTime.now(),
+                        new NotificationItem.Sender("carol", "Carol"), 300L, null, true, OffsetDateTime.now(),
                         new NotificationItem.PaymentRequestInfo(7L, false), null),
                 new NotificationItem(3L, "GROUP_ADDED",
-                        new NotificationItem.Sender("dave", "Dave"), null, true, OffsetDateTime.now(), null,
+                        new NotificationItem.Sender("dave", "Dave"), null, null, true, OffsetDateTime.now(), null,
                         new NotificationItem.GroupInfo(9L, "旅行", true))));
 
         mockMvc.perform(get("/api/notifications").sessionAttr(CurrentUser.SESSION_KEY, 1L))
@@ -54,6 +54,7 @@ class NotificationControllerTest {
                 .andExpect(jsonPath("$[0].sender.displayName").value("Bob"))
                 .andExpect(jsonPath("$[0].sender.id").doesNotExist())
                 .andExpect(jsonPath("$[0].amount").value(500))
+                .andExpect(jsonPath("$[0].memo").value("昼食代"))
                 .andExpect(jsonPath("$[0].read").value(false))
                 .andExpect(jsonPath("$[0].createdAt").exists())
                 .andExpect(jsonPath("$[0].paymentRequest").isEmpty())
@@ -78,14 +79,6 @@ class NotificationControllerTest {
     }
 
     @Test
-    void 押しても進めないお知らせを既読にすると204() throws Exception {
-        mockMvc.perform(post("/api/notifications/read-without-link").sessionAttr(CurrentUser.SESSION_KEY, 1L))
-                .andExpect(status().isNoContent());
-
-        verify(notificationService).markReadWithoutLink(1L);
-    }
-
-    @Test
     void お知らせを1件既読にすると204() throws Exception {
         mockMvc.perform(post("/api/notifications/5/read").sessionAttr(CurrentUser.SESSION_KEY, 1L))
                 .andExpect(status().isNoContent());
@@ -107,8 +100,6 @@ class NotificationControllerTest {
         mockMvc.perform(get("/api/notifications"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/notifications/unread-count"))
-                .andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/api/notifications/read-without-link"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/notifications/5/read"))
                 .andExpect(status().isUnauthorized());

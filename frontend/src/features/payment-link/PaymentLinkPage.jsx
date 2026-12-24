@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import Avatar from '../../components/Avatar.jsx'
 import Complete from '../../components/Complete.jsx'
 import { Spinner } from '../../components/Loading.jsx'
+import MemoField from '../transfer/MemoField.jsx'
 import { formatYen } from '../../utils/format.js'
 import CopyLinkButtons from './CopyLinkButtons.jsx'
 import { fetchPaymentLink, payPaymentLink, paymentLinkUrl } from './paymentLinkApi.js'
@@ -13,8 +14,13 @@ import './paymentLink.css'
 // ログインしていない人は、先に新規登録（またはログイン）してからこの画面に戻ってくる（components/RequireAuth.jsx）
 export default function PaymentLinkPage() {
   const { id } = useParams()
+  return <PaymentLinkContent key={id} id={id} />
+}
+
+function PaymentLinkContent({ id }) {
   const [link, setLink] = useState(null)
   const [loadError, setLoadError] = useState('')
+  const [memo, setMemo] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [shortOfBalance, setShortOfBalance] = useState(false)
@@ -39,7 +45,7 @@ export default function PaymentLinkPage() {
     setError('')
     setShortOfBalance(false)
     try {
-      await payPaymentLink(id)
+      await payPaymentLink(id, memo.trim() || undefined)
       setDone(true)
     } catch (e) {
       setError(e.message) // 例：残高が不足しています
@@ -91,6 +97,7 @@ export default function PaymentLinkPage() {
           <>
             <h2>あなたが作った請求リンクです</h2>
             <strong className="payment-link-amount">{formatYen(link.amount)}</strong>
+            {link.memo && <p className="request-memo">請求メモ：{link.memo}</p>}
             <p className="muted">払ってほしい人に、このリンクを送ってください</p>
             <CopyLinkButtons url={paymentLinkUrl(id)} />
           </>
@@ -99,13 +106,16 @@ export default function PaymentLinkPage() {
             <h2 role="status">この請求は支払い済みです</h2>
             <span className="payment-link-person"><Avatar name={link.displayName} userCode={link.userCode} />{name}へ</span>
             <strong className="payment-link-amount">{formatYen(link.amount)}</strong>
+            {link.memo && <p className="request-memo">請求メモ：{link.memo}</p>}
           </>
         ) : (
           <>
             <h2>請求が届いています</h2>
             <span className="payment-link-person"><Avatar name={link.displayName} userCode={link.userCode} />{name}から</span>
             <strong className="payment-link-amount">{formatYen(link.amount)}</strong>
+            {link.memo && <p className="request-memo">請求メモ：{link.memo}</p>}
             <p className="muted">「承認して送金」を押すと、{name}へ送金します。送金は取り消せません</p>
+            <MemoField value={memo} onChange={setMemo} disabled={busy} />
             {error && <p role="alert" className="error">{error}</p>}
             {/* 登録したばかりの人は残高が0円なので、チャージへ案内する */}
             {shortOfBalance && (

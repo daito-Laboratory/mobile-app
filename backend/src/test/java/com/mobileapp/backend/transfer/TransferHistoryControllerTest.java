@@ -32,12 +32,13 @@ class TransferHistoryControllerTest {
     @Test
     void ログイン中ユーザーの送受信の履歴を返す() throws Exception {
         when(transferHistoryService.getHistory(1L)).thenReturn(List.of(
-                new TransferHistoryItem(1, "SENT", "Bob", "bob", 1200,
+                new TransferHistoryItem(1, "SENT", "Bob", "bob", 1200, "昼食代",
                         OffsetDateTime.parse("2026-12-20T12:00:00Z"), "京都旅行"),
-                new TransferHistoryItem(2, "RECEIVED", "Carol", "carol", 500,
+                new TransferHistoryItem(2, "RECEIVED", "Carol", "carol", 500, null,
                         OffsetDateTime.parse("2026-12-19T12:00:00Z"), null)));
 
         mockMvc.perform(get("/api/transfers").sessionAttr(CurrentUser.SESSION_KEY, 1L))
+                .andExpect(jsonPath("$[0].memo").value("昼食代"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].direction").value("SENT"))
                 .andExpect(jsonPath("$[0].partnerName").value("Bob"))

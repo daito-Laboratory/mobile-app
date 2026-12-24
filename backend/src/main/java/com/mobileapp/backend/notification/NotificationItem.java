@@ -16,6 +16,7 @@ public record NotificationItem(
         String type,
         Sender sender,
         Long amount,
+        String memo,
         boolean read,
         OffsetDateTime createdAt,
         PaymentRequestInfo paymentRequest,

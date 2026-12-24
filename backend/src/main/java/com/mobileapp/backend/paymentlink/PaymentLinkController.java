@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mobileapp.backend.common.CurrentUser;
+import com.mobileapp.backend.transfer.MemoRequest;
 
 import jakarta.validation.Valid;
 
@@ -30,7 +31,7 @@ public class PaymentLinkController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public PaymentLinkCreated create(@Valid @RequestBody CreatePaymentLinkRequest request) {
-        return service.create(currentUser.id(), request.amount().longValueExact());
+        return service.create(currentUser.id(), request.amount().longValueExact(), request.memo());
     }
 
     /** リンクの内容を見る（id は URL の /pay/{id} の番号。数字でなければ 404）。 */
@@ -42,7 +43,7 @@ public class PaymentLinkController {
     /** リンクの金額を払う（作った人へ送金する）。 */
     @PostMapping("/{id}/pay")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void pay(@PathVariable String id) {
-        service.pay(currentUser.id(), id);
+    public void pay(@PathVariable String id, @RequestBody(required = false) MemoRequest body) {
+        service.pay(currentUser.id(), id, body == null ? null : body.memo());
     }
 }

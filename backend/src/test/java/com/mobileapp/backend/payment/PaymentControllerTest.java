@@ -30,12 +30,13 @@ class PaymentControllerTest {
 
     @Test
     void 本人宛の請求を取得して承認できる() throws Exception {
-        when(payments.pending(1)).thenReturn(List.of(new PaymentResponse(2, "bob", "Bob", 300)));
+        when(payments.pending(1)).thenReturn(List.of(new PaymentResponse(2, "bob", "Bob", 300, "昼食代")));
         mvc.perform(get("/api/payment-requests").sessionAttr(CurrentUser.SESSION_KEY, 1L))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[0].userCode").value("bob"));
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].userCode").value("bob"))
+                .andExpect(jsonPath("$[0].memo").value("昼食代"));
         mvc.perform(post("/api/payment-requests/2/pay").sessionAttr(CurrentUser.SESSION_KEY, 1L))
                 .andExpect(status().isNoContent());
-        verify(payments).pay(1, 2);
+        verify(payments).pay(1, 2, null);
     }
 
     @ParameterizedTest

@@ -6,5 +6,5 @@ package com.mobileapp.backend.paymentlink;
  * @param mine 自分が作ったリンクか（自分では払えない）
  * @param paid 自分がもう払ったか
  */
-public record PaymentLinkResponse(String userCode, String displayName, long amount, boolean mine, boolean paid) {
+public record PaymentLinkResponse(String userCode, String displayName, long amount, boolean mine, boolean paid, String memo) {
 }

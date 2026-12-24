@@ -2,6 +2,13 @@
 
 担当：植木
 
+## 送金メモ（任意）
+
+通常送金とかんたん送金の確認画面で「＋ メモを追加」を押すと、1行の入力欄と文字数（最大100文字）が表示される。入力欄を開かずに送金でき、開いた後も空欄で送金できる。同じ相手の金額を修正して戻ったときは入力済みのメモを表示する。請求の支払いでも請求メモとは別に送金メモを追加できる。
+
+- `POST /api/transfers` の `memo` は省略可。前後の空白を除き、空なら未設定。100文字を超える場合や改行・制御文字を含む場合は400。送金結果の形式は従来どおり。
+- `GET /api/transfers` の各取引に `memo`（未設定はnull）を追加する。送った人と受け取った人の履歴に、入力がある場合のみ表示する。
+
 | 置き場所 | パス |
 | --- | --- |
 | フロントエンド | `frontend/src/features/transfer/` |
@@ -198,4 +205,3 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 - **DB の変更**：`transfers` に `request_id UUID NOT NULL UNIQUE` を追加した。既に DB を起動している人は `docker compose down -v && docker compose up -d` で作り直す（データは消える）。
 - 1回の送金上限 100,000円は仮の値（`TransferService.MAX_TRANSFER_AMOUNT` と `features/transfer/transferApi.js` の `MAX_TRANSFER_AMOUNT`）。
 - 受け取り側には残高上限をかけていない（`docs/balance.md` と同じ方針）。
-- 送金メッセージ（一言メモ）は付けない（DB 設計時に見送り）。
