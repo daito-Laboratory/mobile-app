@@ -4,11 +4,15 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 import com.mobileapp.backend.notification.NotificationService;
+import com.mobileapp.backend.paymentlink.PaymentLinkService;
+import com.mobileapp.backend.paymentlink.SentPaymentLink;
 import com.mobileapp.backend.transfer.Transfer;
 import com.mobileapp.backend.transfer.TransferService;
 import com.mobileapp.backend.user.UserProfile;
@@ -19,7 +23,8 @@ class PaymentServiceTest {
     private final UserService users = mock(UserService.class);
     private final TransferService transfers = mock(TransferService.class);
     private final NotificationService notifications = mock(NotificationService.class);
-    private final PaymentService service = new PaymentService(repo, users, transfers, notifications);
+    private final PaymentLinkService paymentLinks = mock(PaymentLinkService.class);
+    private final PaymentService service = new PaymentService(repo, users, transfers, notifications, paymentLinks);
     private final UserProfile alice = new UserProfile(1, "alice", "Alice");
 
     @Test
@@ -34,6 +39,43 @@ class PaymentServiceTest {
         assertThrows(ResponseStatusException.class, () -> service.request(1, 2, 100_001));
         assertThrows(ResponseStatusException.class, () -> service.request(1, 1, 500));
         verifyNoInteractions(repo, notifications);
+    }
+
+    @Test
+    void 送った請求とリンクを新しい順に混ぜ_日時のない古い請求はいちばん下にする() {
+        var now = OffsetDateTime.parse("2026-12-24T10:00:00+09:00");
+        var bob = new SentPaymentResponse.Person("bob", "Bob");
+        var newRequest = SentPaymentResponse.request(5, 500, now.minusHours(1), bob, false, new SentPaymentResponse.Split(4, "京都旅行", "旅行メンバー"));
+        var oldRequest = SentPaymentResponse.request(2, 300, null, bob, true, null);
+        when(repo.sent(1, PaymentService.SENT_LIMIT)).thenReturn(List.of(newRequest, oldRequest));
+        when(paymentLinks.sentLinks(1, PaymentService.SENT_LIMIT)).thenReturn(List.of(
+                new SentPaymentLink(9, 1000, now, List.of(new SentPaymentLink.Payer("carol", "Carol"))),
+                new SentPaymentLink(8, 200, now.minusDays(1), List.of())));
+
+        var sent = service.sent(1);
+
+        assertEquals(List.of("LINK", "REQUEST", "LINK", "REQUEST"), sent.stream().map(SentPaymentResponse::type).toList());
+        assertEquals(List.of(9L, 5L, 8L, 2L), sent.stream().map(SentPaymentResponse::id).toList());
+        assertEquals(List.of(new SentPaymentResponse.Person("carol", "Carol")), sent.get(0).payers());
+        assertNull(sent.get(0).paid());
+        assertEquals(false, sent.get(1).paid());
+        assertEquals("京都旅行", sent.get(1).split().title());
+    }
+
+    @Test
+    void 送った請求は合わせて最大件数までにする() {
+        var bob = new SentPaymentResponse.Person("bob", "Bob");
+        var now = OffsetDateTime.parse("2026-12-24T10:00:00+09:00");
+        var requests = java.util.stream.LongStream.rangeClosed(1, PaymentService.SENT_LIMIT)
+                .mapToObj(i -> SentPaymentResponse.request(i, 100, now.minusMinutes(i), bob, false, null)).toList();
+        when(repo.sent(1, PaymentService.SENT_LIMIT)).thenReturn(requests);
+        when(paymentLinks.sentLinks(1, PaymentService.SENT_LIMIT))
+                .thenReturn(List.of(new SentPaymentLink(9, 1000, now, List.of())));
+
+        var sent = service.sent(1);
+
+        assertEquals(PaymentService.SENT_LIMIT, sent.size());
+        assertEquals("LINK", sent.get(0).type());
     }
 
     @Test

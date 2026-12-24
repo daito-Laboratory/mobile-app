@@ -4,7 +4,7 @@ import RequireAuth from './components/RequireAuth.jsx'
 import BalancePage from './features/balance/BalancePage.jsx'
 import ChargePage from './features/balance/ChargePage.jsx'
 import PaymentPage from './features/payment/PaymentPage.jsx'
-import PaymentMenu, { IndividualPaymentMenu } from './features/payment/PaymentMenu.jsx'
+import PaymentMenu, { IndividualPaymentMenu, SentRequestsPage } from './features/payment/PaymentMenu.jsx'
 import PaymentLinkPage from './features/payment-link/PaymentLinkPage.jsx'
 import CreatePaymentLinkPage from './features/payment-link/CreatePaymentLinkPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
@@ -47,6 +47,7 @@ export default function App() {
           <Route path="/payment" element={<PaymentMenu />} />
           <Route path="/payment/method" element={<IndividualPaymentMenu />} />
           <Route path="/payment/individual" element={<PaymentPage />} />
+          <Route path="/payment/sent" element={<SentRequestsPage />} />
           <Route path="/payment/link" element={<CreatePaymentLinkPage />} />
           <Route path="/payment/groups" element={<GroupsPage />} />
           <Route path="/payment/groups/:groupId/splits" element={<SplitListPage />} />

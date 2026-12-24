@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import PageHeader from '../../components/PageHeader.jsx'
+import SentRequestList from './SentRequestList.jsx'
 import './payment.css'
 
 function Choice({ to, label, children }) {
@@ -28,6 +29,8 @@ export default function PaymentMenu() {
         <circle cx="12" cy="10" r="5" />
         <path d="M3 27v-2a9 8 0 0 1 18 0v2M21 5a5 5 0 0 1 0 10m2 3q6 2 6 8" />
       </Choice>
+      {/* 送った請求（個人・グループの割り勘・請求リンク）と、支払われたか。送金画面の「請求一覧」と同じ形のボタン */}
+      <Link to="/payment/sent" className="button button-outline payment-menu__sent">送った請求</Link>
     </section>
   )
 }
@@ -46,6 +49,16 @@ export function IndividualPaymentMenu() {
         <path d="M13 19a6 6 0 0 0 8 0l6-6a6 6 0 0 0-8-8l-4 4" />
         <path d="M19 13a6 6 0 0 0-8 0l-6 6a6 6 0 0 0 8 8l4-4" />
       </Choice>
+    </section>
+  )
+}
+
+// 送った請求の一覧（docs/payment-request.md の「送った請求を見る」）
+export function SentRequestsPage() {
+  return (
+    <section className="page">
+      <PageHeader title="送った請求" backTo="/payment" backLabel="請求先の選択に戻る" />
+      <SentRequestList />
     </section>
   )
 }

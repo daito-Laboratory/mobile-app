@@ -6,7 +6,7 @@ import { Skeleton } from '../../components/Loading.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { formatYen } from '../../utils/format.js'
 import { fetchBalance } from '../balance/balanceApi.js'
-import PersonButton from './PersonButton.jsx'
+import PaymentRequestRow from '../payment/PaymentRequestRow.jsx'
 import PersonPicker from './PersonPicker.jsx'
 import { fetchRecipient, MAX_TRANSFER_AMOUNT } from './transferApi.js'
 import usePersonPicker from './usePersonPicker.js'
@@ -137,11 +137,15 @@ export default function TransferPage() {
           {!requestsLoaded ? null : requests.length === 0 ? (
             <p className="muted">届いている請求はありません</p>
           ) : (
+            // 行の形は、請求の「送った請求」と同じ部品（請求した日時、割り勘ならイベント名のラベルも出す）。未払いしか出ないので状態は出さない
             requests.map((item) => (
-              <PersonButton
+              <PaymentRequestRow
                 key={item.id}
+                as="button"
                 person={item}
                 amount={item.amount}
+                createdAt={item.createdAt}
+                split={item.split}
                 focused={item.id === focusId}
                 buttonRef={item.id === focusId ? focusRef : undefined}
                 onClick={() => chooseRequest(item)}
