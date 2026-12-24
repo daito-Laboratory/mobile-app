@@ -21,8 +21,7 @@ public class TransferHistoryRepository {
                    partner.user_code AS partner_user_code,
                    t.amount,
                    t.created_at,
-                   s.title AS event_name,
-                   t.memo
+                   s.title AS event_name
             FROM transfers t
             JOIN users partner
               ON partner.id = CASE WHEN t.sender_id = :userId THEN t.receiver_id ELSE t.sender_id END
@@ -62,8 +61,7 @@ public class TransferHistoryRepository {
                         rs.getString("partner_user_code"),
                         rs.getLong("amount"),
                         rs.getObject("created_at", OffsetDateTime.class),
-                        rs.getString("event_name"),
-                        rs.getString("memo")));
+                        rs.getString("event_name")));
     }
 
     /** 取引したことがある相手を、最近取引した順に最大 limit 人返す（送金画面の「取引した相手」）。 */

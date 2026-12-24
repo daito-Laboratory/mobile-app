@@ -100,7 +100,6 @@ export default function NotificationsPage() {
                 <p className="notification-text">
                   <NotificationText item={item} />
                 </p>
-                {item.memo && <p className="notification-memo">{item.memo}</p>}
                 <time className="notification-date" dateTime={item.createdAt}>
                   {dateTimeFormatter.format(new Date(item.createdAt))}
                 </time>

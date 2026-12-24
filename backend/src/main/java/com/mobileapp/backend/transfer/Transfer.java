@@ -40,19 +40,14 @@ public class Transfer {
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
 
-    /** 何のお金か（任意）。書かれていなければ null */
-    @Column(length = 30)
-    private String memo;
-
     protected Transfer() {
     }
 
-    public Transfer(Long senderId, Long receiverId, long amount, UUID requestId, String memo) {
+    public Transfer(Long senderId, Long receiverId, long amount, UUID requestId) {
         this.senderId = senderId;
         this.receiverId = receiverId;
         this.amount = amount;
         this.requestId = requestId;
-        this.memo = memo;
         this.status = STATUS_COMPLETED;
         this.createdAt = OffsetDateTime.now();
     }
@@ -83,9 +78,5 @@ public class Transfer {
 
     public OffsetDateTime getCreatedAt() {
         return createdAt;
-    }
-
-    public String getMemo() {
-        return memo;
     }
 }

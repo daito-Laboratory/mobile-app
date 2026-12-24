@@ -83,16 +83,6 @@ class TransferServiceTest {
     }
 
     @Test
-    void 内容のメモは前後の空白を取って保存し_空白だけならメモなしにする() {
-        when(balanceService.getAccount(1L)).thenReturn(new Account(1L, 7_000));
-
-        assertThat(service.transfer(1L, "bob", 100, UUID.randomUUID(), " 昨日のランチ代 ").transfer().getMemo())
-                .isEqualTo("昨日のランチ代");
-        assertThat(service.transfer(1L, "bob", 100, UUID.randomUUID(), " \u3000 ").transfer().getMemo()).isNull();
-        assertThat(service.transfer(1L, "bob", 100, UUID.randomUUID()).transfer().getMemo()).isNull();
-    }
-
-    @Test
     void IDの大きいユーザーから送るときは入金を先にする() {
         when(balanceService.getAccount(2L)).thenReturn(new Account(2L, 9_000));
 
@@ -137,7 +127,7 @@ class TransferServiceTest {
     @Test
     void 同じrequestIdの2回目は送金せず1回目の結果を返す() {
         UUID requestId = UUID.randomUUID();
-        Transfer first = new Transfer(1L, 2L, 3_000, requestId, null);
+        Transfer first = new Transfer(1L, 2L, 3_000, requestId);
         when(transferRepository.findByRequestId(requestId)).thenReturn(Optional.of(first));
         when(balanceService.getAccount(1L)).thenReturn(new Account(1L, 7_000));
 
@@ -155,7 +145,7 @@ class TransferServiceTest {
     void 他人のrequestIdは409() {
         UUID requestId = UUID.randomUUID();
         when(transferRepository.findByRequestId(requestId))
-                .thenReturn(Optional.of(new Transfer(3L, 2L, 3_000, requestId, null)));
+                .thenReturn(Optional.of(new Transfer(3L, 2L, 3_000, requestId)));
 
         assertStatus(() -> service.transfer(1L, "bob", 3_000, requestId), HttpStatus.CONFLICT);
         verifyNoInteractions(balanceService);

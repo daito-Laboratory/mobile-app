@@ -408,11 +408,6 @@ button.back-arrow {
   font-weight: 600;
 }
 
-/* 送った人が書いた内容（書かれているときだけ） */
-.transaction-memo {
-  font-size: 0.9rem;
-}
-
 .transaction-date {
   color: var(--color-muted);
   font-size: 0.8rem;

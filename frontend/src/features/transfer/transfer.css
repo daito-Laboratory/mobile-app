@@ -40,7 +40,6 @@
 }
 
 .summary dt {
-  flex-shrink: 0;
   color: var(--color-muted);
   font-size: 0.9rem;
 }
@@ -56,11 +55,6 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.summary-memo {
   min-width: 0;
   overflow-wrap: anywhere;
 }

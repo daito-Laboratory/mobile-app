@@ -8,7 +8,7 @@ import { formatYen } from '../../utils/format.js'
 import { fetchBalance } from '../balance/balanceApi.js'
 import PaymentRequestRow from '../payment/PaymentRequestRow.jsx'
 import PersonPicker from './PersonPicker.jsx'
-import { fetchRecipient, MAX_MEMO_LENGTH, MAX_TRANSFER_AMOUNT } from './transferApi.js'
+import { fetchRecipient, MAX_TRANSFER_AMOUNT } from './transferApi.js'
 import usePersonPicker from './usePersonPicker.js'
 import './transfer.css'
 
@@ -18,7 +18,7 @@ import './transfer.css'
 //      「請求一覧」では届いた請求の一覧を出し、選ぶと金額は請求の金額に決まり、そのまま確認画面へ
 export default function TransferPage() {
   const navigate = useNavigate()
-  // 確認画面から「戻って修正する」で来たときは、選んだ相手・金額・内容を復元する
+  // 確認画面から「戻って修正する」で来たときは、選んだ相手と金額を復元する
   // お知らせの請求を押して来たときは、その請求の番号（paymentRequestId）が入っている
   const back = useLocation().state
   const focusId = back?.paymentRequestId
@@ -28,7 +28,6 @@ export default function TransferPage() {
 
   const [recipient, setRecipient] = useState(back?.recipient ?? null) // 選んだ相手。null の間は送金先を選ぶ段階
   const [amount, setAmount] = useState(back?.amount ? String(back.amount) : '')
-  const [memo, setMemo] = useState(back?.memo ?? '') // 何のお金か（任意）
   // 届いた請求の一覧を開いているか。お知らせの請求を押して来たときは、はじめから開く
   const [showRequests, setShowRequests] = useState(focusId !== undefined)
   const [balance, setBalance] = useState(null)
@@ -68,7 +67,6 @@ export default function TransferPage() {
   function choosePerson(person) {
     setRecipient(person)
     setAmount('')
-    setMemo('')
   }
 
   // 残高：読み込み中はグレーの枠、取れなかったら「—」（docs/design.md の「読み込み中の表示」）
@@ -92,7 +90,7 @@ export default function TransferPage() {
     function handleSubmit(e) {
       e.preventDefault()
       if (!canSubmit) return
-      navigate('/transfer/confirm', { state: { recipient, amount: value, memo: memo.trim() } })
+      navigate('/transfer/confirm', { state: { recipient, amount: value } })
     }
 
     return (
@@ -120,16 +118,6 @@ export default function TransferPage() {
             />
           </label>
           {amountError && <p className="error">{amountError}</p>}
-
-          <label className="transfer-field">
-            内容（任意）
-            <input
-              maxLength={MAX_MEMO_LENGTH}
-              placeholder="例：昨日のランチ代"
-              value={memo}
-              onChange={(e) => setMemo(e.target.value)}
-            />
-          </label>
 
           <button className="button" type="submit" disabled={!canSubmit}>
             確認へ

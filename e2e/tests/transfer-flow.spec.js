@@ -70,47 +70,15 @@ test('取引した相手を選ぶと、金額を入れてから確認画面に�
   await expect(page.getByRole('heading', { name: '送金', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'E2E取引相手' }).click()
 
-  // 内容（任意）を書くと、確認画面に出る
   await page.getByLabel('金額（円）').fill('300')
-  await page.getByLabel('内容（任意）').fill('昨日のランチ代')
   await page.getByRole('button', { name: '確認へ' }).click()
   await expect(page.getByRole('heading', { name: '送金確認' })).toBeVisible()
   await expect(page.locator('dl.summary')).toContainText('E2E取引相手')
   await expect(page.locator('dl.summary')).toContainText('300円')
 
-  await expect(page.locator('dl.summary')).toContainText('昨日のランチ代')
-  await shot(page, '66-transfer-memo-confirm', '送金確認：内容のメモ')
-
-  // 「戻って修正する」で、相手・金額・内容を保ったまま金額の画面に戻る
+  // 「戻って修正する」で、相手と金額を保ったまま金額の画面に戻る
   await page.getByRole('button', { name: '戻って修正する' }).click()
   await expect(page.getByLabel('金額（円）')).toHaveValue('300')
-  await expect(page.getByLabel('内容（任意）')).toHaveValue('昨日のランチ代')
-
-  // 送金すると、2人の履歴と、相手のお知らせに内容が出る。書かなかった送金（1回目）には出ない
-  await page.getByRole('button', { name: '確認へ' }).click()
-  await page.getByRole('button', { name: '送金する' }).click()
-  await expect(page.getByRole('heading', { name: '送金完了' })).toBeVisible()
-  await tab(page, '履歴').click()
-  const history = page.locator('.transaction-item')
-  await expect(history).toHaveCount(2)
-  await expect(history.nth(0)).toContainText('昨日のランチ代')
-  await expect(history.nth(1).locator('.transaction-memo')).toHaveCount(0)
-  await shot(page, '67-transfer-memo-history', '履歴：内容のメモ', {
-    mask: [page.locator('time')],
-    style: 'time { display: inline-block; min-width: 12em; }',
-  })
-
-  await login(page, partner.userCode, partner.password)
-  await expect(page.getByText('E2E取引相手 さん')).toBeVisible()
-  await page.goto('/notifications')
-  const notices = page.locator('.notification-item')
-  await expect(notices).toHaveCount(2)
-  await expect(notices.nth(0)).toContainText('昨日のランチ代')
-  await expect(notices.nth(1).locator('.notification-memo')).toHaveCount(0)
-  await shot(page, '68-transfer-memo-notice', 'お知らせ：内容のメモ', {
-    mask: [page.locator('time')],
-    style: 'time { display: inline-block; min-width: 12em; }',
-  })
 })
 
 test('取引した相手が増えても、一覧の枠の中だけがスクロールし、下の「請求一覧」はいつも見える', async ({ page, browser, baseURL }) => {

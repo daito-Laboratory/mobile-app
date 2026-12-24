@@ -43,8 +43,7 @@ public class NotificationRepository {
                    p.transfer_id IS NOT NULL AS is_paid,
                    g.id   AS group_id,
                    g.name AS group_name,
-                   m.id IS NOT NULL AS is_joined,
-                   t.memo
+                   m.id IS NOT NULL AS is_joined
             FROM notifications n
             LEFT JOIN transfers t        ON t.id = n.transfer_id
             LEFT JOIN payment_requests p ON p.id = n.payment_request_id OR p.transfer_id = n.transfer_id
@@ -122,8 +121,7 @@ public class NotificationRepository {
                         rs.getBoolean("is_read"),
                         rs.getObject("created_at", OffsetDateTime.class),
                         toPaymentRequest(rs),
-                        toGroup(rs),
-                        rs.getString("memo")));
+                        toGroup(rs)));
     }
 
     /** 届いた請求のお知らせを既読にする。 */
