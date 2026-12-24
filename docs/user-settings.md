@@ -1,10 +1,11 @@
 # ユーザー設定（新規登録・ログイン・プロフィール）の設計メモ
 
-担当：岩城 / 関連コード：`backend/.../user/`・`backend/.../common/CurrentUser.java`・`frontend/src/pages/{Login,Signup,Settings}Page.jsx`・`frontend/src/api/authApi.js`・`frontend/src/components/RequireAuth.jsx`
+担当：岩城 / 関連コード：`backend/.../user/`・`backend/.../sms/`・`backend/.../common/CurrentUser.java`・`frontend/src/pages/{Login,Signup,Settings,ForgotPassword,ResetPassword,DemoSms}Page.jsx`・`frontend/src/api/authApi.js`・`frontend/src/components/RequireAuth.jsx`
 
 ## 何を作ったか
 - **新規登録**：表示名・電話番号・パスワードを入力する（電話番号は必須）。**ユーザーID（`users.user_code`）はサーバーが自動で発行**し、登録後に画面で知らせる。そのままログイン済みになる。
 - **ログイン / ログアウト**：ユーザーIDか電話番号と、パスワードが**合っていなければ入れない**。
+- **パスワードの再設定**：忘れたときは、登録した電話番号に届く SMS のリンクから、新しいパスワードを決める（下の「パスワードの再設定」）。
 - **プロフィール**：確認と、表示名・電話番号・アイコンの変更（ユーザーIDは変更できない）。電話番号ができる前に登録した人は「未登録」と出て、ここから登録する。
 - **ログインしていない人は、ホーム・送金・履歴・設定などの画面に入れない**（ログイン画面に戻される）。請求リンク（`/pay/<番号>`）だけは新規登録画面に移り、登録・ログインのあとに請求の画面へ戻る（[payment-link.md](payment-link.md)）。
 
@@ -19,6 +20,9 @@
 | POST | `/api/auth/signup` | `{displayName, phoneNumber, password}` → 登録して `{userCode, displayName}`（201）。ログイン済みになる | 400（表示名が空・50文字超、電話番号の形が違う、パスワードが8〜64文字でない） / 409 `この電話番号はすでに登録されています` |
 | POST | `/api/auth/login` | `{userCode, password}` → `{userCode, displayName}`。`userCode` にはユーザーIDか電話番号を入れる | 401 `ユーザーID（電話番号）またはパスワードが違います` |
 | POST | `/api/auth/logout` | セッションを捨てる（204）。ログインしていなくても 204 | - |
+| POST | `/api/auth/password-reset/request` | `{phoneNumber}` → 登録されていれば、再設定のリンクを SMS で送る。登録されていなくても同じ 202 | 400（空・形が違う） |
+| POST | `/api/auth/password-reset/confirm` | `{token, password}` → 新しいパスワードにする（204） | 400 `このリンクは使えません。期限が切れたか、すでに使われています。もう一度やり直してください` / 400（パスワードが8〜64文字でない） |
+| GET | `/api/demo-sms` | このブラウザに届いたお試し SMS（新しい順）`[{to, text, link, sentAt}]`。ログインしていなくても使える | - |
 | GET | `/api/users/me` | ログイン中のユーザー `{userCode, displayName, phoneNumber}`（未登録なら `phoneNumber` は `null`） | 401 |
 | PUT | `/api/users/me` | `{displayName}` で表示名を変更。返事は GET と同じ形 | 400 / 401 |
 | PUT | `/api/users/me/phone` | `{phoneNumber}` で電話番号を登録・変更。返事は GET と同じ形 | 400（形が違う） / 401 / 409（ほかの人が使っている） |
@@ -57,6 +61,25 @@
 - 絵文字のアイコンは、サーバーが丸い背景に絵文字を描いた SVG にして返す。中に入るのは用意した絵文字と色だけなので、好きな文字や命令は入らない。返事には `X-Content-Type-Options: nosniff` を付ける。
 - 履歴 API（`GET /api/transfers`）の返事に、アイコンを出すための相手のユーザーID（`partnerUserCode`）を足した（[transfer.md](transfer.md)）。
 
+## パスワードの再設定
+メールアドレスは登録していないので、登録した電話番号に SMS でリンクを送る。
+
+1. ログイン画面の「パスワードを忘れた方」→ 電話番号を入れて「SMS を送る」（`/password/forgot`）。
+2. 登録されている番号なら、`【送金アプリ】パスワードの再設定は、30分以内に次のリンクから…` と、リンク（`<アプリの入口>/password/reset?token=<合言葉>`）が届く。
+3. リンクを開き、新しいパスワード（新規登録と同じ8〜64文字）を2回入れて「パスワードを再設定する」（`/password/reset`）。
+4. ログイン画面に戻り、新しいパスワードでログインする（再設定ではログインしない）。
+
+- **リンクの合言葉**：32バイトの乱数。DB（`password_reset_tokens`）には合言葉そのものではなく SHA-256 だけを保存する。
+- **30分で切れて、1回しか使えない**：使ったとき・新しく送ったとき・再設定したときに、その人のほかのリンクも使えなくする。同じリンクを同時に2回押しても、使えるのは1回だけ（1つの `UPDATE` で確かめて書く）。
+- **番号が登録されているかを知られない**：登録されていない番号でも、画面と API の返事は同じ（「登録されている電話番号なら、…送りました」）。
+- **続けて何通も送らない**：同じ人には1分に1通まで（それより早い2回目は、何もしないで同じ返事を返す）。
+- 時刻はどれも DB の時刻（`CURRENT_TIMESTAMP`）で決める。
+
+### お試し SMS（本物の SMS は送らない）
+- 本物の SMS を送るには、有料の SMS サービスの契約と秘密の鍵がいるので、今は送らない。代わりに、**送るように頼んだブラウザのセッション**に入れておき、「お試し SMS」の画面（`/demo-sms`）で見る。そのブラウザを「SMS を受け取るスマホ」に見立てている。リンクを押すと再設定の画面に進む。
+- 送る部分は `sms/SmsSender`（ほかの機能も使える）。今の中身は `sms/DemoSmsSender`。本物を送るときは、SMS サービスを使う `SmsSender` を作って差し替える（`PasswordResetService` は変えなくてよい）。
+- **お試し SMS のあいだの注意**：頼んだ人が SMS の中身を見られるので、**電話番号を知っていれば、だれでもその人のパスワードを変えられる**。また、お試し SMS が届くかどうかで、その番号が登録されているかも分かる。本物のサービスでは使えない。共通の DB のデモユーザー（alice など）のパスワードを変えると、ほかの人もログインできなくなるので、試すときは自分で登録した人を使う。
+
 ## ユーザーIDの自動発行
 - 英小文字と数字の8文字（例：`k9bwjr4y`）。読み間違えやすい `i l o 0 1` は使わない。
 - DB の `user_code`（`UNIQUE` と、英小文字・数字・`_` で3〜30文字の `CHECK`）に収まる。
@@ -89,9 +112,16 @@
 | `UserCodeGeneratorTest`（3件） | 発行するIDの形式（DB の形式チェックに収まる）・毎回違う |
 | `AvatarServiceTest`（7件） | 用意した絵文字・色だけ保存する・写真は JPEG で200KBまで・頭文字に戻す・いない人は 404・SVG の中身 |
 | `AvatarControllerTest`（8件） | 写真は JPEG・絵文字は SVG で返す・決めていない人は 404・本人の設定・絵文字／写真の保存・頭文字に戻す・未ログインは 401 |
+| `PasswordResetServiceTest`（8件） | 登録されている番号ならハッシュを保存して SMS を送る・登録されていない番号は何もしない・1分以内は送らない・番号の形・合言葉でパスワードを変える・使えない合言葉は 400・パスワードの決まり |
+| `PasswordResetControllerTest`（5件） | ログインなしで使える・202 / 204・入力チェック・使えない合言葉は 400 |
+| `DemoSmsSenderTest`（3件） | 頼んだセッションにだけ届く・リンクの行き先と下4桁の番号・20通まで |
+| `e2e/tests/password-reset.spec.js` | SMS のリンクから再設定して新しいパスワードでログインでき、同じリンクは2回使えない・登録されていない番号でも同じ返事で SMS は届かない・番号の形のエラー |
 | `e2e/tests/avatar.spec.js` | 画面で絵文字と色・写真を決めるとほかの人の送金画面にも出て、頭文字に戻せる・用意していない絵文字や JPEG でないファイルは断る |
 
 ## まだやっていないこと
 - ログインを何度も失敗したときのロック（総当たりの対策）
-- パスワードの変更・再設定、退会
+- ログイン中のパスワードの変更、退会
+- 本物の SMS を送ること（SMS サービスを使う `SmsSender` を作る。上の「お試し SMS」）
+- パスワードを再設定したとき、ほかの端末でログインしたままのセッションを切ること
+- 再設定の SMS を、同じ番号ではなく同じブラウザや IP から何通も頼まれたときの制限
 - 本番向けの対策（Spring Security の導入、CSRF トークン、HTTPS 前提の `Secure` Cookie など）
