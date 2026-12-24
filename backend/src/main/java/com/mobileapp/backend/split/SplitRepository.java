@@ -94,6 +94,18 @@ public class SplitRepository {
                 paymentRequest, split);
     }
 
+    /** 割り勘を消す。支払い・勝負・請求との対応も一緒に消える（請求そのものは残る） */
+    public void delete(long split) {
+        jdbc.update("DELETE FROM splits WHERE id = ?", split);
+    }
+
+    /** 確定したときに送った請求の番号 */
+    public List<Long> requestIds(long split) {
+        return jdbc.queryForList(
+                "SELECT payment_request_id FROM split_payment_requests WHERE split_id = ? ORDER BY payment_request_id",
+                Long.class, split);
+    }
+
     /** 確定したときに送った請求と、払われたか（送った順） */
     public List<RequestRow> requests(long split) {
         return jdbc.query("""

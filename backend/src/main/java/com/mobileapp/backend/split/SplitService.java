@@ -52,6 +52,18 @@ public class SplitService {
         return new SplitResponse.Created(splits.create(group, title.strip(), user));
     }
 
+    /**
+     * 割り勘を削除する。確定したあとは、送った請求がすべて未払いのときだけ消せて、請求も一緒に取り消す。
+     * 1件でも払われていれば 409 になり、トランザクションが戻るので何も消えない
+     */
+    @Transactional
+    public void delete(long user, long split) {
+        findForMember(split, user, true);
+        var requests = splits.requestIds(split);
+        splits.delete(split); // 請求は割り勘との対応から参照されているので、割り勘を先に消す
+        payments.cancel(requests);
+    }
+
     public SplitResponse.Detail detail(long user, long split) {
         var info = findForMember(split, user, false);
         var members = splits.members(info.groupId());

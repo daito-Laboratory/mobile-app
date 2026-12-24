@@ -93,6 +93,9 @@ test('グループで割り勘を作り、支払いを入力すると精算が�
   await page.reload()
   await expect(requests.nth(1)).toContainText('支払い済み')
   await expect(requests.nth(0)).toContainText('未払い')
+  // 払われたあとは、イベントを削除できない
+  await expect(page.getByRole('button', { name: 'イベントを削除' })).toHaveCount(0)
+  expect((await request.delete(new URL(page.url()).pathname.replace('/payment/', '/api/'))).status(), '払われたイベントの削除').toBe(409)
   await shot(page, '63-split-confirmed', '割り勘：確定して請求を送ったあと（支払い済み・未払い）')
 
   // 履歴：割り勘で動いたお金には、イベント名が出る。関係のない送金には出ない。まだ払われていない請求（参加者の分）は並ばない
@@ -127,4 +130,61 @@ test('グループで割り勘を作り、支払いを入力すると精算が�
   await expect(sent.filter({ hasText: '友人' })).toContainText('支払い済み')
   await expect(sent.filter({ hasText: '参加者' })).toContainText('未払い')
   await expect(sent.locator('.transaction-event', { hasText: '京都旅行' })).toHaveCount(2)
+})
+
+test('イベントを削除すると一覧から消え、未払いの請求も取り消される', async ({ page, request }) => {
+  const friend = await createUser(request, { displayName: '友人' })
+  const owner = await createUser(request, { displayName: '幹事' })
+  const group = await request.post('/api/groups', { data: { name: '旅行メンバー', userCodes: [friend.userCode] } })
+  expect(group.status(), 'グループの作成').toBe(204)
+  const [{ id: groupId }] = await (await request.get('/api/groups')).json()
+  const createSplit = async (title) => {
+    const { id } = await (await request.post(`/api/groups/${groupId}/splits`, { data: { title } })).json()
+    const expense = { purpose: '夕食', amount: 3000, payerUserCode: owner.userCode, participantUserCodes: [owner.userCode, friend.userCode] }
+    expect((await request.post(`/api/splits/${id}/expenses`, { data: expense })).status(), '支払いの追加').toBe(204)
+    return id
+  }
+  const open = await createSplit('入力中の旅行')
+  const confirmed = await createSplit('確定した旅行')
+  expect((await request.post(`/api/splits/${confirmed}/confirm`)).status(), '確定').toBe(204)
+
+  // 友人に請求とお知らせが届いている
+  await request.post('/api/auth/login', { data: { userCode: friend.userCode, password: friend.password } })
+  const bills = async () => (await request.get('/api/payment-requests')).json()
+  const notices = async () => (await (await request.get('/api/notifications')).json()).filter((n) => n.type === 'PAYMENT_REQUESTED')
+  expect(await bills()).toHaveLength(1)
+  expect(await notices()).toHaveLength(1)
+
+  await login(page, owner.userCode, owner.password)
+  await expect(page.getByRole('link', { name: '取引履歴を見る' })).toBeVisible()
+
+  // 確定する前：確認で「キャンセル」なら消えない
+  await page.goto(`/payment/splits/${open}`)
+  const remove = page.getByRole('button', { name: 'イベントを削除' })
+  page.once('dialog', (dialog) => dialog.dismiss())
+  await remove.click()
+  await expect(page.getByRole('heading', { name: '入力中の旅行' })).toBeVisible()
+  await remove.scrollIntoViewIfNeeded()
+  await shot(page, '65-split-delete', '割り勘：イベントを削除')
+
+  // 「OK」なら一覧に戻り、イベントが消えている
+  page.once('dialog', (dialog) => dialog.accept())
+  await remove.click()
+  await expect(page.getByRole('heading', { name: '旅行メンバーの割り勘' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /確定した旅行/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /入力中の旅行/ })).toHaveCount(0)
+  expect(await bills(), 'ほかのイベントの請求は残る').toHaveLength(1)
+
+  // 確定したあと：請求も取り消されることを確認に出し、友人の請求とお知らせも消える
+  await page.getByRole('link', { name: /確定した旅行/ }).click()
+  let message = ''
+  page.once('dialog', (dialog) => {
+    message = dialog.message()
+    return dialog.accept()
+  })
+  await remove.click()
+  await expect(page.getByText('まだ割り勘はありません')).toBeVisible()
+  expect(message).toContain('送った請求も取り消されます')
+  expect(await bills()).toHaveLength(0)
+  expect(await notices()).toHaveLength(0)
 })
