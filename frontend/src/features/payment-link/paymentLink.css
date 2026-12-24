@@ -43,3 +43,29 @@
   color: var(--color-text);
   font-size: 0.85rem;
 }
+
+/* 残高が足りないときの、この画面でのチャージ（ShortageCharge.jsx） */
+.payment-link-charge {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.payment-link-charge > p {
+  margin: 0;
+}
+
+.payment-link-charge-field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.payment-link-charge-field input {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  font: inherit;
+}
