@@ -114,7 +114,7 @@ test('パスワードが違うとログインできない', async ({ page }) => 
 test('ログインしていないと、画面に入れずログイン画面に戻される', async ({ page }) => {
   for (const url of ['/', '/transfer', '/history', '/settings']) {
     await page.goto(url)
-    await expect(page.getByText('ユーザーIDか電話番号と、パスワードでログイン')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'ログイン', exact: true })).toBeVisible()
     await expect(page).toHaveURL(/\/login$/)
   }
 })
@@ -141,7 +141,7 @@ test('新規登録するとユーザーIDが自動で発行され、そのIDで�
   page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('link', { name: '設定', exact: true }).click() // ホーム右上の歯車
   await page.getByRole('button', { name: 'ログアウト' }).click()
-  await expect(page.getByText('ユーザーIDか電話番号と、パスワードでログイン')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'ログイン', exact: true })).toBeVisible()
   await login(page, userCode, 'password123')
   await expect(page.getByText('新規ユーザー さん')).toBeVisible()
 })

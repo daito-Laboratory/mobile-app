@@ -45,9 +45,8 @@ export default function LoginPage() {
   return (
     <section className="page auth-page">
       <h1 className="auth-title">送金アプリ</h1>
-      <p className="auth-lead">
-        {next ? 'ログインすると、届いた請求の画面に進みます' : 'ユーザーIDか電話番号と、パスワードでログイン'}
-      </p>
+      {/* 請求リンクから来た人にだけ、ログインのあとに進む先を知らせる */}
+      {next && <p className="auth-lead">ログインすると、届いた請求の画面に進みます</p>}
 
       <form className="user-form" onSubmit={handleSubmit} noValidate>
         <UserField
