@@ -83,11 +83,6 @@ test('IDの候補から請求し、相手がお知らせから開いて払う', 
     mask: [page.locator('time')],
     style: 'time { display: inline-block; min-width: 12em; }',
   })
-
-  // 履歴：ID で請求したものにも「支払い済み」が出る
-  await page.goto('/history')
-  await expect(page.locator('.transaction-item')).toHaveCount(1)
-  await expect(page.locator('.transaction-item')).toContainText('+500円支払い済み')
 })
 
 test('お知らせを開かずに請求を払っても、送金タブとベルの件数が消える', async ({ page, request }) => {

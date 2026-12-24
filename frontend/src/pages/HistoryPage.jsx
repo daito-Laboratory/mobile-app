@@ -3,7 +3,7 @@ import { fetchHistory } from '../api/historyApi.js'
 import { SkeletonList } from '../components/Loading.jsx'
 import TransactionItem from './history/TransactionItem.jsx'
 
-// 履歴画面（ログイン中ユーザーが送った・受け取った送金と、まだ払われていない請求の一覧）
+// 履歴画面（ログイン中ユーザーが送った・受け取った送金の一覧）
 export default function HistoryPage() {
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -27,7 +27,7 @@ export default function HistoryPage() {
       {!loading && !error && transactions.length > 0 && (
         <ul className="transaction-list">
           {transactions.map((transaction) => (
-            <TransactionItem key={`${transaction.type}-${transaction.id}`} transaction={transaction} />
+            <TransactionItem key={transaction.id} transaction={transaction} />
           ))}
         </ul>
       )}

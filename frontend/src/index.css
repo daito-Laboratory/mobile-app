@@ -387,23 +387,8 @@ button.back-arrow {
   color: var(--color-success);
 }
 
-/* まだ払われていない請求（お金が動いていない） */
-.transaction-direction.unpaid,
-.transaction-amount.unpaid {
-  color: var(--color-muted);
-}
-
 .transaction-partner {
   font-weight: 600;
-}
-
-.transaction-date {
-  color: var(--color-muted);
-  font-size: 0.8rem;
-}
-
-.transaction-amount {
-  font-weight: 700;
 }
 
 /* 相手の名前と、その横のイベント名（グループの割り勘だけ）。入りきらないときはイベント名が次の行に回る */
@@ -423,27 +408,14 @@ button.back-arrow {
   font-weight: 600;
 }
 
-/* 金額と、その下の支払い状況（請求だけ） */
-.transaction-result {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  align-items: flex-end;
-  gap: 6px;
-}
-
-.transaction-status {
-  padding: 1px 8px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
+.transaction-date {
   color: var(--color-muted);
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: 0.8rem;
 }
 
-.transaction-status.is-paid {
-  border-color: var(--color-success);
-  color: var(--color-success);
+.transaction-amount {
+  flex-shrink: 0;
+  font-weight: 700;
 }
 
 /* 読み込み中の表示（components/Loading.jsx）

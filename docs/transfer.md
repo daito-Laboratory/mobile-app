@@ -141,28 +141,17 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 
 ### GET /api/transfers — 履歴（担当：小林）
 
-ログイン中ユーザーが送った・受け取った送金と、まだ払われていない請求を、1つにまとめて新しい順に返す。
+ログイン中ユーザーが送った・受け取った送金を、新しい順に返す。
 
 ```json
 200 OK
 [
-  { "type": "REQUEST", "id": 7, "direction": "RECEIVED", "partnerName": "Carol", "partnerUserCode": "carol", "amount": 2000, "createdAt": "2026-12-22T10:55:00+09:00", "requestStatus": "UNPAID", "eventName": "京都旅行" },
-  { "type": "TRANSFER", "id": 2, "direction": "SENT", "partnerName": "Bob", "partnerUserCode": "bob", "amount": 2500, "createdAt": "2026-12-22T09:54:00+09:00", "requestStatus": null, "eventName": null }
+  { "id": 4, "direction": "SENT", "partnerName": "Carol", "partnerUserCode": "carol", "amount": 300, "createdAt": "2026-12-22T10:55:00+09:00", "eventName": "京都旅行" },
+  { "id": 2, "direction": "RECEIVED", "partnerName": "Bob", "partnerUserCode": "bob", "amount": 2500, "createdAt": "2026-12-22T09:54:00+09:00", "eventName": null }
 ]
 ```
 
-| 項目 | 内容 |
-| --- | --- |
-| type | `TRANSFER`（送金）か `REQUEST`（まだ払われていない請求）。払われた請求は送金の行だけになる。id は type ごとの番号 |
-| direction | `SENT`（自分が払う側）か `RECEIVED`（自分が受け取る側） |
-| partnerUserCode | 相手のユーザーID。相手のアイコンを出すのに使う |
-| createdAt | 送金した日時。まだ払われていない請求では請求した日時（請求のお知らせから取る。お知らせができる前の古い請求は null で、いちばん下に並ぶ） |
-| requestStatus | 請求の支払い状況。`PAID`（支払い済み）か `UNPAID`（未払い）。請求と関係のない送金は null |
-| eventName | グループの割り勘のイベント名。割り勘の請求でなければ null。割り勘が消えると null になる |
-
-画面では、イベント名を相手の横に、「支払い済み」「未払い」を金額の下に出す。左上にはお金の向きだけを、自分が払う側なら「送金」、受け取る側なら「受け取り」と書く。未払いの請求は、お金が動いていないので、グレーにして金額に＋−を付けない。請求リンクで受け取ったお金は、リンクと送金のつながりを保存していないので、ふつうの送金と同じに出る。
-
-利用者はログイン情報（`currentUser.id()`）で決める（以前の `?userCode=alice` は廃止）。
+`direction` は `SENT`（送った）か `RECEIVED`（受け取った）。`partnerUserCode` は相手のユーザーIDで、相手のアイコンを出すのに使う。`eventName` は、グループの割り勘の請求を払った送金ならそのイベント名で、画面では相手の横に出す（ほかの送金は null。割り勘が消えると null になる）。まだ払われていない請求は、お金が動いていないので返さない。利用者はログイン情報（`currentUser.id()`）で決める（以前の `?userCode=alice` は廃止）。
 
 ### エラー
 
