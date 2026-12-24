@@ -159,3 +159,52 @@ test('取引した相手から選んで請求でき、戻って相手と金額�
   await expect(page.getByRole('status')).toContainText('400円')
   await expect(page.getByRole('status')).toContainText('取引した人B さんに請求しました')
 })
+
+test('送った請求の一覧で、IDの請求は支払われたか、リンクはだれが払ったかがわかる', async ({ page, request }) => {
+  // page.request は払う人A、request は請求する人でログインした状態になる（最後に作った人）
+  const paidPayer = await createUser(page.request, { displayName: '払う人A', charge: 1000 })
+  const unpaidPayer = await createUser(request, { displayName: '払う人B' })
+  const requester = await createUser(request, { displayName: '請求する人' })
+  for (const [payer, amount] of [[paidPayer, 500], [unpaidPayer, 300]]) {
+    const created = await request.post('/api/payment-requests', {
+      data: { payerUserCode: payer.userCode, amount, requestId: crypto.randomUUID() },
+    })
+    expect(created.status(), '請求を作る').toBe(204)
+  }
+  // 払う人Aだけが払う
+  const [bill] = await (await page.request.get('/api/payment-requests')).json()
+  expect((await page.request.post(`/api/payment-requests/${bill.id}/pay`)).status()).toBe(204)
+  // 最後に請求リンクを作り、払う人Aが払う
+  const link = await request.post('/api/payment-links', { data: { amount: 200 } })
+  expect(link.status(), 'リンクを作る').toBe(201)
+  const { id: linkId } = await link.json()
+  expect((await page.request.post(`/api/payment-links/${linkId}/pay`)).status()).toBe(204)
+
+  await login(page, requester.userCode, requester.password)
+  await tab(page, '請求').click()
+  await page.getByRole('link', { name: '送った請求', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '送った請求' })).toBeVisible()
+  await expect(page).toHaveURL(/\/payment\/sent$/)
+
+  // 新しい順：最後に作ったリンク、払う人B、払う人A
+  const rows = page.locator('.sent-requests > li')
+  await expect(rows).toHaveCount(3)
+  await expect(rows.nth(0)).toContainText('リンクで請求')
+  await expect(rows.nth(0)).toContainText('200円')
+  await expect(rows.nth(0)).toContainText('1人が支払い')
+  await expect(rows.nth(0)).toContainText('払う人A')
+  await expect(rows.nth(1)).toContainText('払う人B')
+  await expect(rows.nth(1)).toContainText('300円')
+  await expect(rows.nth(1)).toContainText('未払い')
+  await expect(rows.nth(2)).toContainText('払う人A')
+  await expect(rows.nth(2)).toContainText('500円')
+  await expect(rows.nth(2)).toContainText('支払い済み')
+  await shot(page, 'payment-request-sent-list', '請求：送った請求の一覧（リンク・未払い・支払い済み）', {
+    mask: [page.locator('.sent-requests time')],
+    style: '.user-label__code { visibility: hidden; } .sent-requests time { display: inline-block; min-width: 11em; }',
+  })
+
+  // 見出しの「‹」で請求先の選択に戻る
+  await page.getByRole('link', { name: '請求先の選択に戻る' }).click()
+  await expect(page.getByRole('heading', { name: '請求先を選択' })).toBeVisible()
+})
