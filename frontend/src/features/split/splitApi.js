@@ -4,8 +4,6 @@ import { api } from '../../api/client.js'
 export const fetchSplits = (groupId) => api.get(`/groups/${groupId}/splits`)
 export const createSplit = (groupId, title) => api.post(`/groups/${groupId}/splits`, { title })
 export const fetchSplit = (id) => api.get(`/splits/${id}`)
-// 自分が関わる割り勘の請求（新しい順）→ [{ id, direction: 'SENT'（払う）| 'RECEIVED'（受け取る）, partnerName, partnerUserCode, amount, paid, groupName, title, requestedAt, splitId }]
-export const fetchMyRequests = () => api.get('/splits/requests')
 export const addExpense = (id, expense) => api.post(`/splits/${id}/expenses`, expense)
 export const updateExpense = (id, expenseId, expense) => api.put(`/splits/${id}/expenses/${expenseId}`, expense)
 export const confirmSplit = (id) => api.post(`/splits/${id}/confirm`)

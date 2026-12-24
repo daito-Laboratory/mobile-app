@@ -18,7 +18,7 @@ public class TransferHistoryService {
         this.transferHistoryRepository = transferHistoryRepository;
     }
 
-    /** この利用者が送った・受け取った送金を新しい順に返す。 */
+    /** この利用者が送った・受け取った送金と、まだ払われていない請求を新しい順に返す。 */
     @Transactional(readOnly = true)
     public List<TransferHistoryItem> getHistory(long userId) {
         return transferHistoryRepository.findByUserId(userId);

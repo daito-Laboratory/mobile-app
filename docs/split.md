@@ -70,7 +70,6 @@
 | --- | --- | --- |
 | GET /api/groups/{groupId}/splits | なし | 200。割り勘の一覧（id、title、total、expenseCount）を新しい順に |
 | POST /api/groups/{groupId}/splits | title | 201。`{ id }` |
-| GET /api/splits/requests | なし | 200。自分が払う・受け取る割り勘の請求を新しい順に。履歴の「グループの請求」で使う（下の「自分の請求」） |
 | GET /api/splits/{id} | なし | 200。下の「割り勘の中身」 |
 | POST /api/splits/{id}/expenses | purpose、amount、payerUserCode、participantUserCodes（1件以上） | 204 |
 | PUT /api/splits/{id}/expenses/{expenseId} | POST と同じ | 204 |
@@ -89,8 +88,6 @@
 | shares | 1人ずつの paid（立て替えた額）、owed（負担する額）、balance（差額。プラスは受け取る）。画面には出していない |
 | settlements | 精算（from が to に amount 円払う） |
 | requests | 確定したときに送った請求（from、to、amount、paid）。確定前は空 |
-
-自分の請求：id、direction（`SENT` は自分が払う、`RECEIVED` は自分が受け取る）、partnerName、partnerUserCode、amount、paid（払い終わったか）、groupName、title、requestedAt（確定した日時）、splitId（割り勘の番号。もうグループにいなければ null）。払い終わったものも、まだのものも返す。グループを消すと、割り勘と一緒に消える（払った取引は履歴の「取引」に残る）。
 
 勝負の結果：kind、players（person と place。馬の番号・マスの順。place は順位で、いちばん大きい人がおごる）、loser（おごる人）。
 

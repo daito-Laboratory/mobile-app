@@ -46,11 +46,6 @@ public class SplitService {
         return splits.list(group);
     }
 
-    /** 自分が関わる割り勘の請求（履歴の「グループの請求」） */
-    public List<SplitResponse.MyRequest> requests(long user) {
-        return splits.requestsOf(user);
-    }
-
     @Transactional
     public SplitResponse.Created create(long user, long group, String title) {
         requireMember(group, user);

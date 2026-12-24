@@ -21,7 +21,7 @@ public class TransferHistoryController {
         this.currentUser = currentUser;
     }
 
-    /** ログイン中ユーザーの送金履歴（送った・受け取った）を新しい順に返す。 */
+    /** ログイン中ユーザーの履歴（送った・受け取った送金と、まだ払われていない請求）を新しい順に返す。 */
     @GetMapping
     public List<TransferHistoryItem> history() {
         return transferHistoryService.getHistory(currentUser.id());

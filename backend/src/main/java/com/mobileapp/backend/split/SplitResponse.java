@@ -1,6 +1,5 @@
 package com.mobileapp.backend.split;
 
-import java.time.OffsetDateTime;
 import java.util.List;
 
 /** 割り勘の API の返事。人は userCode と displayName で表す（users.id は入れない） */
@@ -30,13 +29,6 @@ public final class SplitResponse {
 
     /** 確定したときに送った請求。from が to に amount 円払う。paid は払い終わったか */
     public record Request(Person from, Person to, long amount, boolean paid) {}
-
-    /**
-     * 自分が関わる割り勘の請求（履歴の「グループの請求」の1行）。
-     * direction は SENT（自分が払う）か RECEIVED（自分が受け取る）。splitId は割り勘の番号で、もうグループにいなければ null（開けないため）
-     */
-    public record MyRequest(long id, String direction, String partnerName, String partnerUserCode, long amount,
-            boolean paid, String groupName, String title, OffsetDateTime requestedAt, Long splitId) {}
 
     /**
      * members は今のグループのメンバー（入力欄で選べる人）。shares には、退会した人も支払いに出てくれば入る。

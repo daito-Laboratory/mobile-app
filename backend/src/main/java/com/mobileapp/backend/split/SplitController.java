@@ -52,12 +52,6 @@ public class SplitController {
         return splits.create(currentUser.id(), groupId, request.title());
     }
 
-    /** 自分が関わる割り勘の請求（払うもの・受け取るもの。払い終わったものも含む） */
-    @GetMapping("/splits/requests")
-    public List<SplitResponse.MyRequest> requests() {
-        return splits.requests(currentUser.id());
-    }
-
     @GetMapping("/splits/{id}")
     public SplitResponse.Detail detail(@PathVariable long id) {
         return splits.detail(currentUser.id(), id);

@@ -95,28 +95,35 @@ test('グループで割り勘を作り、支払いを入力すると精算が�
   await expect(requests.nth(0)).toContainText('未払い')
   await shot(page, '63-split-confirmed', '割り勘：確定して請求を送ったあと（支払い済み・未払い）')
 
-  // 履歴の「グループの請求」：請求した側（幹事）には、未払いのものも出る。押すと割り勘が開く
+  // 履歴：割り勘にはイベント名と、支払い済み・未払いが出る。関係のない送金には出ない
+  expect((await request.post('/api/balance/charge', { data: { amount: 100 } })).ok(), 'チャージ').toBeTruthy()
+  const transfer = await request.post('/api/transfers', { data: { receiverUserCode: owner.userCode, amount: 100, requestId: crypto.randomUUID() } })
+  expect(transfer.ok(), '割り勘と関係のない送金').toBeTruthy()
   await page.goto('/history')
-  await page.getByRole('button', { name: 'グループの請求' }).click()
-  const history = page.locator('.transaction-list > li')
-  await expect(history).toHaveCount(2)
-  await expect(history.filter({ hasText: '友人' })).toContainText('請求した')
-  await expect(history.filter({ hasText: '友人' })).toContainText('旅行メンバー・京都旅行')
-  await expect(history.filter({ hasText: '友人' })).toContainText('2,000円支払い済み')
-  await expect(history.filter({ hasText: '参加者' })).toContainText('2,000円未払い')
-  await shot(page, '64-history-groups', '履歴：グループの請求', { mask: [page.locator('.transaction-date')] })
-  await history.filter({ hasText: '友人' }).getByRole('link').click()
-  await expect(page.getByRole('heading', { name: '京都旅行' })).toBeVisible()
-  await page.goBack()
-  await expect(page.getByRole('button', { name: 'グループの請求' })).toHaveAttribute('aria-pressed', 'true')
+  const history = page.locator('.transaction-item')
+  await expect(history).toHaveCount(3)
+  await expect(history.nth(0)).toContainText('受け取った友人')
+  await expect(history.nth(0)).toContainText('+100円')
+  await expect(history.nth(0)).not.toContainText(/京都旅行|支払い済み|未払い/)
+  await expect(history.nth(1)).toContainText('受け取った友人京都旅行')
+  await expect(history.nth(1)).toContainText('+2,000円支払い済み')
+  await expect(history.nth(2)).toContainText('請求した参加者京都旅行')
+  await expect(history.nth(2)).toContainText(/[^+]2,000円未払い/)
+  await shot(page, '64-history-split', '履歴：割り勘のイベント名と、支払い済み・未払い', { mask: [page.locator('.transaction-date')] })
 
-  // 請求された側（友人）には「請求された」と出る。グループを抜けると、行は残るが割り勘は開けない
-  const mine = async () => (await request.get('/api/splits/requests')).json()
-  expect(await mine()).toMatchObject([{ direction: 'SENT', partnerName: '幹事', amount: 2000, paid: true, splitId: expect.any(Number) }])
-  const [{ id: groupId }] = await (await request.get('/api/groups')).json()
-  expect((await request.delete(`/api/groups/${groupId}/membership`)).ok(), 'グループの退会').toBeTruthy()
-  expect(await mine()).toMatchObject([{ groupName: '旅行メンバー', splitId: null }])
-  await history.first().getByRole('link').click()
+  // 払った側（友人）と、まだ払っていない側（参加者）の履歴
+  const historyOf = async (user) => {
+    await request.post('/api/auth/login', { data: { userCode: user.userCode, password: user.password } })
+    return (await request.get('/api/transfers')).json()
+  }
+  expect(await historyOf(friend)).toMatchObject([
+    { type: 'TRANSFER', direction: 'SENT', amount: 100, requestStatus: null, eventName: null },
+    { type: 'TRANSFER', direction: 'SENT', amount: 2000, requestStatus: 'PAID', eventName: '京都旅行' },
+  ])
+  expect(await historyOf(member)).toMatchObject([
+    { type: 'REQUEST', direction: 'SENT', partnerName: '幹事', amount: 2000, requestStatus: 'UNPAID', eventName: '京都旅行' },
+  ])
+  await page.goBack()
 
   // 一覧に戻ると、件数・合計と「確定済み」が出る
   await page.getByRole('link', { name: '割り勘の一覧に戻る' }).click()

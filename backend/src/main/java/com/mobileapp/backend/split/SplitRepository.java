@@ -1,6 +1,5 @@
 package com.mobileapp.backend.split;
 
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -110,27 +109,6 @@ public class SplitRepository {
                 new Person(rs.getLong("from_id"), rs.getString("from_code"), rs.getString("from_name")),
                 new Person(rs.getLong("to_id"), rs.getString("to_code"), rs.getString("to_name")),
                 rs.getLong("amount"), rs.getBoolean("paid")), split);
-    }
-
-    /** この人が払う・受け取る割り勘の請求（新しい順）。払い終わったものも、まだのものも返す */
-    public List<SplitResponse.MyRequest> requestsOf(long user) {
-        return jdbc.query("""
-                SELECT p.id, p.payer_id = ? AS mine, partner.display_name, partner.user_code, p.amount,
-                       p.transfer_id IS NOT NULL AS paid, g.name AS group_name, s.title, s.confirmed_at,
-                       CASE WHEN m.id IS NOT NULL THEN s.id END AS split_id
-                FROM split_payment_requests sp
-                JOIN payment_requests p ON p.id = sp.payment_request_id
-                JOIN splits s ON s.id = sp.split_id
-                JOIN user_groups g ON g.id = s.group_id
-                JOIN users partner ON partner.id = CASE WHEN p.payer_id = ? THEN p.requester_id ELSE p.payer_id END
-                LEFT JOIN group_members m ON m.group_id = g.id AND m.user_id = ?
-                WHERE p.payer_id = ? OR p.requester_id = ?
-                ORDER BY p.id DESC
-                """, (rs, i) -> new SplitResponse.MyRequest(rs.getLong("id"),
-                rs.getBoolean("mine") ? "SENT" : "RECEIVED", rs.getString("display_name"), rs.getString("user_code"),
-                rs.getLong("amount"), rs.getBoolean("paid"), rs.getString("group_name"), rs.getString("title"),
-                rs.getObject("confirmed_at", OffsetDateTime.class), rs.getObject("split_id", Long.class)),
-                user, user, user, user, user);
     }
 
     /** 支払いの一覧（入力した順）。割る人はグループの参加順。退会した人も名前を出す */
