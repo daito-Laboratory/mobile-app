@@ -53,6 +53,24 @@ public class PaymentService {
         return id;
     }
 
+    /**
+     * ほかの機能（割り勘の削除）から、まだ払われていない請求を取り消す。届いた請求のお知らせも消える。
+     * 1件でも支払い済みなら 409。呼ぶ側のトランザクションの中で行うので、途中で失敗すると1件も消えない。
+     */
+    @Transactional
+    public void cancel(List<Long> ids) {
+        // 先に請求をロックして、支払いと同時になっても、払われた請求を消さないようにする
+        for (long id : ids) {
+            if (payments.lockPaid(id)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "支払い済みの請求があるので、削除できません");
+            }
+        }
+        for (long id : ids) {
+            notifications.deletePaymentRequested(id);
+            payments.delete(id);
+        }
+    }
+
     public List<PaymentResponse> pending(long payer) {
         return payments.pending(payer);
     }

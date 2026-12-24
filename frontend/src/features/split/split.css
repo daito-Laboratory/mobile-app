@@ -316,3 +316,16 @@
   border-color: var(--color-success);
   color: var(--color-success);
 }
+
+/* イベントの削除は取り消せない操作なので、目立たない文字のボタンにする（グループの退会と同じ） */
+.split-delete {
+  align-self: flex-end;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--color-danger);
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}

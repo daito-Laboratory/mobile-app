@@ -47,6 +47,16 @@ public class PaymentRepository {
                         rs.getBoolean("paid")), id, payer).stream().findFirst();
     }
 
+    /** 請求をロックして、支払い済みかを返す。 */
+    public boolean lockPaid(long id) {
+        return jdbc.queryForObject("SELECT transfer_id IS NOT NULL FROM payment_requests WHERE id = ? FOR UPDATE",
+                Boolean.class, id);
+    }
+
+    public void delete(long id) {
+        jdbc.update("DELETE FROM payment_requests WHERE id = ?", id);
+    }
+
     public void markPaid(long id, long transferId) {
         jdbc.update("UPDATE payment_requests SET transfer_id = ? WHERE id = ?", transferId, id);
     }
