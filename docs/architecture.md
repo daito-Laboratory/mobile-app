@@ -89,6 +89,8 @@ erDiagram
   user_groups ||--o{ splits : "割り勘"
   splits ||--o{ split_expenses : "支払い"
   split_expenses ||--|{ split_expense_members : "割る人"
+  split_expenses ||--o| split_games : "勝負"
+  split_games ||--|{ split_game_players : "出た人"
   splits ||--o{ split_payment_requests : "確定して請求"
   payment_requests ||--o| split_payment_requests : "割り勘の請求"
   users ||--|| accounts : "1人に1口座"
@@ -106,13 +108,15 @@ erDiagram
 
 | テーブル | 内容 |
 | --- | --- |
-| `users` | 利用者。`id` は内部用、`user_code` は送金相手に伝える公開 ID。`phone_number` はログインと相手探しに使う電話番号（本人以外には返さない） |
+| `users` | 利用者。`id` は内部用、`user_code` は送金相手に伝える公開 ID。`phone_number` はログインと相手探しに使う電話番号（本人以外には返さない）。`avatar_*` は設定画面で決めるアイコン（絵文字と色か写真。`docs/user-settings.md`） |
 | `accounts` | 残高 |
 | `user_groups` | グループ名と管理者 |
 | `group_members` | 所属、参加順と招待権限 |
 | `splits` | 割り勘（グループの中に名前を付けて作る） |
 | `split_expenses` | 割り勘の支払い。立て替えた人、金額、用途 |
 | `split_expense_members` | 支払いを割る人 |
+| `split_games` | 支払いの勝負（おごる人を決める）。1つの支払いに1回だけ |
+| `split_game_players` | 勝負に出た人と順位 |
 | `split_payment_requests` | 割り勘を確定したときに送った請求 |
 | `budgets` | 使いすぎの月の上限。設定した人だけ行がある |
 | `expenses` | 手で記録した支出（買い物・その他）。今は使っていない（記録済みのデータを残してある） |
@@ -154,7 +158,7 @@ JPA はテーブルを作らない。Entity とテーブルが合わないと、
 - 戻るボタンは、文字の「← ホームに戻る」ではなく、見出しの左の「‹」にそろえる（見出しと矢印の共通部品を使う。形は [design.md](design.md)）
 - 新しい画面を作るときは、どちらの種類かを決めてから作る
 - 機能の中で一つ前の画面に戻る「‹」（請求の個人・グループから請求方法の選択に戻る、など）は、どちらの種類でも置いてよい。ルールの対象は「ホームに戻る」だけ
-- 機能の説明の文は、基本的に画面に書かない。使う人が知っておく必要があることだけ、「？」のヘルプマークを置き、押したときに見せる。ヘルプマークは画面ごとに作らず、共通部品 `components/HelpMark.jsx` を使う。見出しやラベルのすぐ右に置き、説明は短い文で4つまで（使い方は [design.md](design.md) の「「？」のヘルプマーク」。見本は残高 `BalancePage.jsx`）
+- 機能の説明の文は、基本的に画面に書かない。使う人が知っておく必要があることだけ、「？」のヘルプマークを置き、押したときに見せる。ヘルプマークは画面ごとに作らず、共通部品 `components/HelpMark.jsx` を使う。見出しやラベルのすぐ右に置き、説明は短い文で4つまで（使い方は [design.md](design.md) の「「？」のヘルプマーク」。見本は請求リンク `CreatePaymentLinkPage.jsx`）
 - 説明ではないものは、そのまま画面に出す：エラー、読み込み中、「まだ記録はありません」などの状態、入力のルール（「1円〜100,000円」「8文字以上」）、取り消せないことなどの注意
 - 読み込み中は、画面全体を待たせず、すぐ出せるものを先に出して、データが必要な場所だけグレーの枠にする（シームレス）。何を出すかが届くまで決まらない画面だけ「くるくる」にする。どちらも共通部品 `components/Loading.jsx` を使う（使い分けは [design.md](design.md) の「読み込み中の表示」）
 

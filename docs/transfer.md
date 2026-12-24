@@ -112,7 +112,7 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 ]
 ```
 
-### GET /api/transfers/recipients?prefix=b — ユーザーIDの先頭一致検索（送金画面の検索、IDで請求の入力補完）
+### GET /api/transfers/recipients?prefix=b — ユーザーIDの先頭一致検索（送金画面と「IDで請求」の検索）
 
 ユーザーIDの入力中に、先頭が一致する送金相手を最大10件、新しい入力に合わせて表示する。ログイン中の本人は候補から除外する。接頭辞は英小文字・数字・`_`のみ（大文字は小文字に変換）で、1文字以上30文字以内。
 
@@ -146,12 +146,12 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 ```json
 200 OK
 [
-  { "id": 4, "direction": "SENT", "partnerName": "Carol", "amount": 300, "createdAt": "2026-12-22T10:55:00+09:00" },
-  { "id": 2, "direction": "RECEIVED", "partnerName": "Bob", "amount": 2500, "createdAt": "2026-12-22T09:54:00+09:00" }
+  { "id": 4, "direction": "SENT", "partnerName": "Carol", "partnerUserCode": "carol", "amount": 300, "createdAt": "2026-12-22T10:55:00+09:00" },
+  { "id": 2, "direction": "RECEIVED", "partnerName": "Bob", "partnerUserCode": "bob", "amount": 2500, "createdAt": "2026-12-22T09:54:00+09:00" }
 ]
 ```
 
-`direction` は `SENT`（送った）か `RECEIVED`（受け取った）。利用者はログイン情報（`currentUser.id()`）で決める（以前の `?userCode=alice` は廃止）。
+`direction` は `SENT`（送った）か `RECEIVED`（受け取った）。`partnerUserCode` は相手のユーザーIDで、相手のアイコンを出すのに使う。利用者はログイン情報（`currentUser.id()`）で決める（以前の `?userCode=alice` は廃止）。
 
 ### エラー
 

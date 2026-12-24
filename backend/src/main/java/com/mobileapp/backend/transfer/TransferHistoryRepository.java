@@ -18,6 +18,7 @@ public class TransferHistoryRepository {
             SELECT t.id,
                    CASE WHEN t.sender_id = :userId THEN 'SENT' ELSE 'RECEIVED' END AS direction,
                    partner.display_name AS partner_name,
+                   partner.user_code AS partner_user_code,
                    t.amount,
                    t.created_at
             FROM transfers t
@@ -53,6 +54,7 @@ public class TransferHistoryRepository {
                         rs.getLong("id"),
                         rs.getString("direction"),
                         rs.getString("partner_name"),
+                        rs.getString("partner_user_code"),
                         rs.getLong("amount"),
                         rs.getObject("created_at", OffsetDateTime.class)));
     }

@@ -2,29 +2,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import Avatar from '../../components/Avatar.jsx'
-import { Skeleton, SkeletonList } from '../../components/Loading.jsx'
+import { Skeleton } from '../../components/Loading.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
-import UserLabel from '../../components/UserLabel.jsx'
 import { formatYen } from '../../utils/format.js'
 import { fetchBalance } from '../balance/balanceApi.js'
-import useRecipientSearch from './useRecipientSearch.js'
-import { fetchPartners, MAX_TRANSFER_AMOUNT } from './transferApi.js'
+import PersonButton from './PersonButton.jsx'
+import PersonPicker from './PersonPicker.jsx'
+import { fetchRecipient, MAX_TRANSFER_AMOUNT } from './transferApi.js'
+import usePersonPicker from './usePersonPicker.js'
 import './transfer.css'
-
-// 相手1人分の行（アイコン・表示名・ユーザーID、右に金額）
-function PersonButton({ person, amount, focused, buttonRef, onClick }) {
-  return (
-    <button
-      type="button"
-      ref={buttonRef}
-      className={'person' + (focused ? ' is-focused' : '')}
-      onClick={onClick}
-    >
-      <UserLabel user={person} />
-      {amount !== undefined && <span className="person__amount">{formatYen(amount)}</span>}
-    </button>
-  )
-}
 
 // 送金画面（docs/transfer.md の「画面の流れ」）
 //   1. 送金先を選ぶ：上から「検索（ユーザーIDか電話番号）」「取引した相手の一覧（枠の中でスクロール）」「請求一覧」のボタン
@@ -45,23 +31,16 @@ export default function TransferPage() {
   // 届いた請求の一覧を開いているか。お知らせの請求を押して来たときは、はじめから開く
   const [showRequests, setShowRequests] = useState(focusId !== undefined)
   const [balance, setBalance] = useState(null)
-  const [partners, setPartners] = useState(null) // 取引したことがある相手。null は読み込み中
   const [balanceError, setBalanceError] = useState(false) // 残高を取れなかった
   const [loadError, setLoadError] = useState('')
 
-  const [query, setQuery] = useState('')
+  const picker = usePersonPicker(fetchRecipient) // 検索と、取引した相手
 
   useEffect(() => {
     fetchBalance()
       .then((data) => setBalance(data.balance))
       .catch((e) => {
         setBalanceError(true)
-        setLoadError(e.message)
-      })
-    fetchPartners()
-      .then(setPartners)
-      .catch((e) => {
-        setPartners([])
         setLoadError(e.message)
       })
   }, [])
@@ -89,9 +68,6 @@ export default function TransferPage() {
     setRecipient(person)
     setAmount('')
   }
-
-  const trimmed = query.trim()
-  const search = useRecipientSearch(trimmed)
 
   // 残高：読み込み中はグレーの枠、取れなかったら「—」（docs/design.md の「読み込み中の表示」）
   const balanceText = balance !== null ? formatYen(balance) : balanceError ? '—' : <Skeleton width="5em" />
@@ -123,7 +99,7 @@ export default function TransferPage() {
         <p className="muted">現在の残高：{balanceText}</p>
 
         <div className="person is-selected" aria-label="送金先">
-          <Avatar name={recipient.displayName} />
+          <Avatar name={recipient.displayName} userCode={recipient.userCode} />
           <span className="person__name">{recipient.displayName}</span>
         </div>
 
@@ -184,49 +160,7 @@ export default function TransferPage() {
       <p className="muted">現在の残高：{balanceText}</p>
       {loadError && <p className="error">{loadError}</p>}
 
-      <div className="transfer-select__search">
-        <label className="transfer-field">
-          ユーザーIDまたは電話番号で探す
-          <input
-            type="search"
-            autoCapitalize="none"
-            autoComplete="off"
-            placeholder="例：bob / 09012345678"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
-        {trimmed !== '' && (
-          <div className="person-list search-results" role="region" aria-label="検索の結果" aria-live="polite">
-            {!search ? (
-              <p className="muted">検索中…</p>
-            ) : search.error ? (
-              <p className="error">{search.error}</p>
-            ) : search.results.length === 0 ? (
-              <p className="muted">見つかりません</p>
-            ) : (
-              search.results.map((person) => (
-                <PersonButton key={person.userCode} person={person} onClick={() => choosePerson(person)} />
-              ))
-            )}
-          </div>
-        )}
-      </div>
-
-      <section className="transfer-select__partners" aria-labelledby="partners-heading">
-        <h2 id="partners-heading" className="transfer-select__heading">取引した相手</h2>
-        <div className="person-list partner-box">
-          {partners === null ? (
-            <SkeletonList />
-          ) : partners.length === 0 ? (
-            <p className="muted">まだ取引した相手がいません</p>
-          ) : (
-            partners.map((person) => (
-              <PersonButton key={person.userCode} person={person} onClick={() => choosePerson(person)} />
-            ))
-          )}
-        </div>
-      </section>
+      <PersonPicker picker={picker} onChoose={choosePerson} />
 
       <button
         type="button"

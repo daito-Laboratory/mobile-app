@@ -5,7 +5,7 @@ import Avatar from './Avatar.jsx'
 export default function UserLabel({ user }) {
   return (
     <span className="user-label">
-      <Avatar name={user.displayName} />
+      <Avatar name={user.displayName} userCode={user.userCode} />
       <span className="user-label__text">
         <span className="user-label__name">{user.displayName}</span>
         <span className="user-label__code">@{user.userCode}</span>

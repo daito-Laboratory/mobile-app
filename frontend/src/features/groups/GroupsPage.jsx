@@ -151,7 +151,7 @@ function GroupCard({ group, busy, run, focused }) {
         <ul>
           {members.map((member) => (
             <li key={member.userCode}>
-              <Avatar name={member.displayName} />
+              <Avatar name={member.displayName} userCode={member.userCode} />
               <div className="group-member">
                 <strong>{member.displayName}{member.self && '（自分）'}</strong>
                 <small>@{member.userCode}</small>

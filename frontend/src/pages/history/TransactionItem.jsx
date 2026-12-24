@@ -14,7 +14,7 @@ export default function TransactionItem({ transaction }) {
   const sent = transaction.direction === 'SENT'
   return (
     <li className="transaction-item">
-      <Avatar name={transaction.partnerName} />
+      <Avatar name={transaction.partnerName} userCode={transaction.partnerUserCode} />
       <div className="transaction-details">
         <span className={sent ? 'transaction-direction sent' : 'transaction-direction received'}>
           {sent ? '送った' : '受け取った'}

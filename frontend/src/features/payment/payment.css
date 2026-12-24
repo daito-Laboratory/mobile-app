@@ -41,14 +41,12 @@
 }
 
 .payment,
-.payment form,
 .payment article {
   display: grid;
   gap: 12px;
   overflow-wrap: anywhere;
 }
 
-.payment form,
 .payment article {
   background: white;
   padding: 16px;

@@ -3,6 +3,7 @@ package com.mobileapp.backend.split;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -25,6 +26,12 @@ public class SplitRepository {
 
     /** 確定したときに送った請求。from が払う人、to が受け取る人 */
     public record RequestRow(Person from, Person to, long amount, boolean paid) {}
+
+    /** 勝負に出た人と順位（1が1位。いちばん大きい人がおごる） */
+    public record PlayerRow(Person person, int place) {}
+
+    /** 勝負の結果。players は並び順（馬の番号・ルーレットのマスの順） */
+    public record GameRow(SplitGameKind kind, List<PlayerRow> players) {}
 
     public record ExpenseRow(long id, String purpose, long amount, Person payer, List<Person> participants) {}
 
@@ -150,6 +157,39 @@ public class SplitRepository {
 
     public void removeParticipants(long expense) {
         jdbc.update("DELETE FROM split_expense_members WHERE expense_id = ?", expense);
+    }
+
+    public boolean hasGame(long expense) {
+        return !jdbc.queryForList("SELECT 1 FROM split_games WHERE expense_id = ?", Integer.class, expense).isEmpty();
+    }
+
+    /** 割り勘の中の勝負の結果（支払いの番号ごと） */
+    public Map<Long, GameRow> games(long split) {
+        var rows = new LinkedHashMap<Long, GameRow>();
+        jdbc.query("""
+                SELECT g.expense_id, g.kind, gp.place, u.id AS user_id, u.user_code, u.display_name
+                FROM split_games g
+                JOIN split_expenses e ON e.id = g.expense_id
+                JOIN split_game_players gp ON gp.expense_id = g.expense_id
+                JOIN users u ON u.id = gp.user_id
+                WHERE e.split_id = ? ORDER BY g.expense_id, gp.lane
+                """, (RowCallbackHandler) rs -> {
+            var kind = SplitGameKind.valueOf(rs.getString("kind"));
+            rows.computeIfAbsent(rs.getLong("expense_id"), id -> new GameRow(kind, new ArrayList<>()))
+                    .players().add(new PlayerRow(new Person(rs.getLong("user_id"), rs.getString("user_code"),
+                            rs.getString("display_name")), rs.getInt("place")));
+        }, split);
+        return rows;
+    }
+
+    public void addGame(long expense, SplitGameKind kind, long user) {
+        jdbc.update("INSERT INTO split_games (expense_id, kind, started_by) VALUES (?, ?, ?)",
+                expense, kind.name(), user);
+    }
+
+    public void addPlayer(long expense, long user, int lane, int place) {
+        jdbc.update("INSERT INTO split_game_players (expense_id, user_id, lane, place) VALUES (?, ?, ?, ?)",
+                expense, user, lane, place);
     }
 
     public boolean deleteExpense(long split, long expense) {
