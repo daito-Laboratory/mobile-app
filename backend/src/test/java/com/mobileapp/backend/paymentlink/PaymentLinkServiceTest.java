@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -25,6 +27,24 @@ class PaymentLinkServiceTest {
     private final UserProfile alice = new UserProfile(1, "alice", "Alice");
     /** alice（id=1）が作った 500円のリンク（番号 9） */
     private final PaymentLinkRepository.Link link = new PaymentLinkRepository.Link(9, 1, 500);
+
+    @Test
+    void 作ったリンクを払った人付きで返す() {
+        var at = OffsetDateTime.parse("2026-12-24T10:00:00+09:00");
+        when(links.findSent(1, 50)).thenReturn(List.of(
+                new PaymentLinkRepository.SentLinkRow(9, 1000, at),
+                new PaymentLinkRepository.SentLinkRow(8, 200, at.minusDays(1))));
+        when(links.findSentPayers(1, 50)).thenReturn(List.of(
+                new PaymentLinkRepository.PayerRow(9, "bob", "Bob"),
+                new PaymentLinkRepository.PayerRow(9, "carol", "Carol")));
+
+        var sent = service.sentLinks(1, 50);
+
+        assertEquals(List.of(new SentPaymentLink.Payer("bob", "Bob"), new SentPaymentLink.Payer("carol", "Carol")),
+                sent.get(0).payers());
+        assertEquals(List.of(), sent.get(1).payers());
+        assertEquals(1000, sent.get(0).amount());
+    }
 
     @Test
     void リンクを作ると番号を返す() {

@@ -1,5 +1,6 @@
 package com.mobileapp.backend.paymentlink;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -63,6 +64,21 @@ public class PaymentLinkService {
         String receiver = users.getUser(link.requesterId()).userCode();
         var result = transfers.transfer(payerId, receiver, link.amount(), UUID.randomUUID());
         links.savePayment(link.id(), payerId, result.transfer().getId());
+    }
+
+    /**
+     * 自分が作ったリンクを、新しい順に最大 limit 件返す（払った人付き）。
+     * 請求の「送った請求」の一覧から呼ぶ。
+     */
+    @Transactional(readOnly = true)
+    public List<SentPaymentLink> sentLinks(long requesterId, int limit) {
+        var payers = links.findSentPayers(requesterId, limit);
+        return links.findSent(requesterId, limit).stream()
+                .map(link -> new SentPaymentLink(link.id(), link.amount(), link.createdAt(), payers.stream()
+                        .filter(p -> p.linkId() == link.id())
+                        .map(p -> new SentPaymentLink.Payer(p.userCode(), p.displayName()))
+                        .toList()))
+                .toList();
     }
 
     /** URL のリンク番号を読む。数字でなければ、ないリンクと同じ 404 にする。 */

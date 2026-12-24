@@ -69,3 +69,65 @@
   align-items: center;
   gap: 8px;
 }
+
+/* 請求1件の行（PaymentRequestRow）。形は送金の「請求一覧」と同じ .person。日時などは下の段にまとめる */
+.sent-requests {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.request-row {
+  flex-wrap: wrap;
+  text-align: left;
+}
+
+.request-row__right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.request-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  width: 100%;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.request-row__detail {
+  overflow-wrap: anywhere;
+}
+
+.request-row__link-icon svg {
+  width: 60%;
+  height: 60%;
+}
+
+/* 支払われたか。未払いは灰色、支払い済みは緑 */
+.request-status {
+  padding: 1px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.request-status.is-paid {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+/* 請求方法の選択の下の「送った請求」 */
+.payment-menu__sent {
+  margin-top: 8px;
+  text-align: center;
+  text-decoration: none;
+}
