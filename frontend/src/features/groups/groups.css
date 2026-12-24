@@ -100,3 +100,7 @@
   align-items: end;
   gap: 8px;
 }
+
+.group-invite-row .search-results {
+  grid-column: 1 / -1;
+}

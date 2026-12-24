@@ -76,6 +76,7 @@
 
 .quick-send__body {
   display: grid;
+  align-items: end;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
 }
@@ -179,6 +180,26 @@
 .partner.is-selected .avatar {
   background: var(--color-primary);
   color: #fff;
+}
+
+.quick-amount {
+  position: relative;
+}
+
+.quick-amount .amount-select {
+  cursor: text;
+}
+
+.quick-amount [role="option"] {
+  padding: 6px;
+  cursor: pointer;
+  border-radius: var(--radius-control);
+}
+
+.quick-amount [role="option"]:hover,
+.quick-amount [aria-selected="true"] {
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
 }
 
 /* かんたん送金の相手のプルダウン。閉じているときは、選んだ相手をアイコン付きで出す */

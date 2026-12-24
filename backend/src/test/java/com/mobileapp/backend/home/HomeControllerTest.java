@@ -32,7 +32,7 @@ class HomeControllerTest {
     void 自分の情報とよく取引する相手を返す_内部IDは返さない() throws Exception {
         when(homeService.getHome(1L)).thenReturn(new HomeService.HomeData(
                 new UserProfile(1L, "alice", "Alice"),
-                List.of(new FrequentPartner("bob", "Bob", 3), new FrequentPartner("carol", "Carol", 1))));
+                List.of(new FrequentPartner("bob", "Bob", 3), new FrequentPartner("carol", "Carol", 2))));
 
         mockMvc.perform(get("/api/home").sessionAttr(CurrentUser.SESSION_KEY, 1L))
                 .andExpect(status().isOk())

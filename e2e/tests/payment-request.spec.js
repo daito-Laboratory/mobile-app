@@ -11,15 +11,17 @@ test('IDの候補から請求し、相手がお知らせから開いて払う', 
   await tab(page, '請求').click()
   await page.getByRole('link', { name: '個人', exact: true }).click()
   await page.getByRole('link', { name: 'IDと金額を入力', exact: true }).click()
-  const code = page.getByLabel('相手のユーザーID')
+  await expect(page.getByText('まだ取引した相手がいません')).toBeVisible()
+  const code = page.getByLabel('ユーザーIDまたは電話番号')
   await code.fill(payer.userCode.slice(0, 6))
-  const option = page.getByRole('option').filter({ hasText: '払う人' }).filter({ hasText: payer.userCode })
+  const results = page.getByRole('region', { name: '検索の結果' })
+  const option = results.getByRole('button').filter({ hasText: '払う人' }).filter({ hasText: payer.userCode })
   await expect(option).toBeVisible()
-  await shot(page, 'payment-request-suggestions', '請求：相手のIDの候補', { mask: [code, page.getByRole('listbox')] })
+  await shot(page, 'payment-request-suggestions', '請求：相手を選ぶ（検索・取引した相手）', { mask: [code, results] })
   await option.click()
-  await expect(code).toHaveValue(payer.userCode)
   await page.getByLabel('請求金額（円）').fill('500')
-  await page.getByRole('button', { name: '次へ' }).click()
+  await shot(page, 'payment-request-amount', '請求：金額を入力')
+  await page.getByRole('button', { name: '確認へ' }).click()
   await expect(page.getByRole('heading', { name: '相手に請求する', exact: true })).toBeVisible()
   await expect(page.getByText('払う人 さんへ')).toBeVisible()
   await shot(page, 'payment-request-confirm', '請求の確認')
@@ -103,4 +105,41 @@ test('お知らせを開かずに請求を払っても、送金タブとベル�
   await tab(page, 'ホーム').click()
   await expect(page.getByRole('link', { name: 'お知らせ', exact: true })).toBeVisible()
   await expect(page.locator('.count-badge')).toHaveCount(0)
+})
+
+test('取引した相手から選んで請求でき、戻って相手と金額を直せる', async ({ page }) => {
+  const first = await createUser(page.request, { displayName: '取引した人A' })
+  const second = await createUser(page.request, { displayName: '取引した人B' })
+  const me = await createUser(page.request, { displayName: '請求する人', charge: 1000 }) // ここから me でログイン中
+  for (const { userCode } of [first, second]) {
+    const sent = await page.request.post('/api/transfers', {
+      data: { receiverUserCode: userCode, amount: 100, requestId: crypto.randomUUID() },
+    })
+    expect(sent.ok(), '送金').toBeTruthy()
+  }
+
+  await login(page, me.userCode, me.password)
+  await expect(page.getByRole('link', { name: '取引履歴を見る' })).toBeVisible()
+  await page.goto('/payment/individual')
+  await shot(page, 'payment-request-partners', '請求：取引した相手', { style: '.user-label__code { visibility: hidden; }' })
+  await page.getByRole('button', { name: '取引した人A' }).click()
+  await page.getByLabel('請求金額（円）').fill('100001')
+  await expect(page.getByText('1回の請求は100,000円までです')).toBeVisible()
+  await expect(page.getByRole('button', { name: '確認へ' })).toBeDisabled()
+
+  // 相手を選び直す
+  await page.getByRole('button', { name: '請求する相手の選択に戻る' }).click()
+  await page.getByRole('button', { name: '取引した人B' }).click()
+  await page.getByLabel('請求金額（円）').fill('300')
+  await page.getByRole('button', { name: '確認へ' }).click()
+  await expect(page.getByText('取引した人B さんへ')).toBeVisible()
+
+  // 金額を直す。前の金額が残っている
+  await page.getByRole('button', { name: '戻って修正する' }).click()
+  await expect(page.getByLabel('請求金額（円）')).toHaveValue('300')
+  await page.getByLabel('請求金額（円）').fill('400')
+  await page.getByRole('button', { name: '確認へ' }).click()
+  await page.getByRole('button', { name: '相手に請求する' }).click()
+  await expect(page.getByRole('status')).toContainText('400円')
+  await expect(page.getByRole('status')).toContainText('取引した人B さんに請求しました')
 })

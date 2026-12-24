@@ -112,7 +112,7 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 ]
 ```
 
-### GET /api/transfers/recipients?prefix=b — ユーザーIDの先頭一致検索（送金画面の検索、IDで請求の入力補完）
+### GET /api/transfers/recipients?prefix=b — ユーザーIDの先頭一致検索（送金画面と「IDで請求」の検索）
 
 ユーザーIDの入力中に、先頭が一致する送金相手を最大10件、新しい入力に合わせて表示する。ログイン中の本人は候補から除外する。接頭辞は英小文字・数字・`_`のみ（大文字は小文字に変換）で、1文字以上30文字以内。
 

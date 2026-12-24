@@ -21,7 +21,7 @@ test('ホームは、名前と残高が届く前から出て、届いたとこ�
   await expect(page.getByRole('link', { name: '設定', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: '取引履歴を見る' })).toBeVisible()
   await expect(page.locator('.home-greeting .skeleton')).toBeVisible()
-  await expect(page.getByText('まだ取引がありません')).toHaveCount(0)
+  await expect(page.getByText('該当者なし')).toHaveCount(0)
   await shot(page, 'loading-home', '読み込み中のホーム（名前・残高・相手だけグレーの枠）')
 
   releaseBalance()
