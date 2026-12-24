@@ -9,7 +9,7 @@ export default function PartnerSelect({ partners, failed, value, onChange }) {
   const rootRef = useRef(null)
   const selected = partners?.find((p) => p.userCode === value)
   const empty = !partners?.length
-  const placeholder = partners ? (empty ? 'まだ取引がありません' : '選んでください') : failed ? '取得できません' : <Skeleton width="6em" />
+  const placeholder = partners ? (empty ? '該当者なし' : '選んでください') : failed ? '取得できません' : <Skeleton width="6em" />
 
   // 開いているときは、外を押すか Esc で閉じる
   useEffect(() => {
@@ -36,7 +36,7 @@ export default function PartnerSelect({ partners, failed, value, onChange }) {
   return (
     <div className="partner-picker" ref={rootRef}>
       <span id="quick-partner-label" className="field-label">
-        相手
+        よくやり取りする相手
       </span>
       <button
         id="quick-partner"

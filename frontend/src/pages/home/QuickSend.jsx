@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { MAX_TRANSFER_AMOUNT } from '../../features/transfer/transferApi.js'
+import { formatYen } from '../../utils/format.js'
 import AmountSelect from './AmountSelect.jsx'
 import PartnerSelect from './PartnerSelect.jsx'
 
@@ -11,7 +13,7 @@ const QUICK_AMOUNTS = [500, 1000, 2000, 3000, 5000, 10000]
 // balance: 送金できるかのチェック用の残高（未取得なら null）、balanceError: 残高を取れなかったか
 export default function QuickSend({ partners, partnersError, balance, balanceError }) {
   const navigate = useNavigate()
-  const [amount, setAmount] = useState(QUICK_AMOUNTS[0])
+  const [amountText, setAmount] = useState(String(QUICK_AMOUNTS[0]))
   const [partnerCode, setPartnerCode] = useState('') // 選んだ相手の users.user_code
   const [error, setError] = useState('') // 「送金する」を押したときだけ出す
 
@@ -30,6 +32,10 @@ export default function QuickSend({ partners, partnersError, balance, balanceErr
 
   const handleSend = () => {
     if (!partner) return
+    const amount = Number(amountText)
+    if (!/^\d+$/.test(amountText) || amount < 1 || amount > MAX_TRANSFER_AMOUNT) {
+      return setError(`金額は1円〜${formatYen(MAX_TRANSFER_AMOUNT)}の整数で入力してください`)
+    }
     // 残高が足りるかは、押したときに確かめて知らせる
     if (balanceError) return setError('残高を確認できないため送金できません')
     if (amount > balance) return setError('残高が足りません')
@@ -51,7 +57,7 @@ export default function QuickSend({ partners, partnersError, balance, balanceErr
 
       <div className="quick-send__body">
         <div>
-          <AmountSelect amounts={QUICK_AMOUNTS} value={amount} onChange={changeAmount} />
+          <AmountSelect amounts={QUICK_AMOUNTS} value={amountText} onChange={changeAmount} />
         </div>
         <div>
           <PartnerSelect partners={partners} failed={partnersError} value={partnerCode} onChange={changePartner} />
