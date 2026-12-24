@@ -8,7 +8,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * 履歴の読み取り（transfers と users をつなぐので SQL で書く）。
+ * 履歴の読み取り（transfers と users、割り勘のイベント名をつなぐので SQL で書く）。
  * 送った・受け取ったの両方を、新しい順に返す。
  */
 @Repository
@@ -21,10 +21,14 @@ public class TransferHistoryRepository {
                    partner.user_code AS partner_user_code,
                    t.amount,
                    t.created_at,
+                   s.title AS event_name,
                    t.memo
             FROM transfers t
             JOIN users partner
               ON partner.id = CASE WHEN t.sender_id = :userId THEN t.receiver_id ELSE t.sender_id END
+            LEFT JOIN payment_requests p ON p.transfer_id = t.id
+            LEFT JOIN split_payment_requests sp ON sp.payment_request_id = p.id
+            LEFT JOIN splits s ON s.id = sp.split_id
             WHERE (t.sender_id = :userId OR t.receiver_id = :userId)
               AND t.status = 'COMPLETED'
             ORDER BY t.created_at DESC, t.id DESC
@@ -58,6 +62,7 @@ public class TransferHistoryRepository {
                         rs.getString("partner_user_code"),
                         rs.getLong("amount"),
                         rs.getObject("created_at", OffsetDateTime.class),
+                        rs.getString("event_name"),
                         rs.getString("memo")));
     }
 

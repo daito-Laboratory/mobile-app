@@ -98,6 +98,26 @@ test('グループで割り勘を作り、支払いを入力すると精算が�
   expect((await request.delete(new URL(page.url()).pathname.replace('/payment/', '/api/'))).status(), '払われたイベントの削除').toBe(409)
   await shot(page, '63-split-confirmed', '割り勘：確定して請求を送ったあと（支払い済み・未払い）')
 
+  // 履歴：割り勘で動いたお金には、イベント名が出る。関係のない送金には出ない。まだ払われていない請求（参加者の分）は並ばない
+  expect((await request.post('/api/balance/charge', { data: { amount: 100 } })).ok(), 'チャージ').toBeTruthy()
+  const transfer = await request.post('/api/transfers', { data: { receiverUserCode: owner.userCode, amount: 100, requestId: crypto.randomUUID() } })
+  expect(transfer.ok(), '割り勘と関係のない送金').toBeTruthy()
+  await page.goto('/history')
+  const history = page.locator('.transaction-item')
+  await expect(history).toHaveCount(2)
+  await expect(history.nth(0)).toContainText('受け取り友人')
+  await expect(history.nth(0)).toContainText('+100円')
+  await expect(history.nth(0)).not.toContainText('京都旅行')
+  await expect(history.nth(1)).toContainText('受け取り友人京都旅行')
+  await expect(history.nth(1)).toContainText('+2,000円')
+  await shot(page, '64-history-split', '履歴：割り勘のイベント名', { mask: [page.locator('.transaction-date')] })
+  // 払った側（友人）の履歴にも、イベント名が出る
+  expect(await (await request.get('/api/transfers')).json()).toMatchObject([
+    { direction: 'SENT', amount: 100, eventName: null },
+    { direction: 'SENT', amount: 2000, eventName: '京都旅行' },
+  ])
+  await page.goBack()
+
   // 一覧に戻ると、件数・合計と「確定済み」が出る
   await page.getByRole('link', { name: '割り勘の一覧に戻る' }).click()
   await expect(page.getByRole('link', { name: /京都旅行/ })).toContainText('確定済み')

@@ -147,12 +147,12 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 ```json
 200 OK
 [
-  { "id": 4, "direction": "SENT", "partnerName": "Carol", "partnerUserCode": "carol", "amount": 300, "createdAt": "2026-12-22T10:55:00+09:00", "memo": "昨日のランチ代" },
-  { "id": 2, "direction": "RECEIVED", "partnerName": "Bob", "partnerUserCode": "bob", "amount": 2500, "createdAt": "2026-12-22T09:54:00+09:00", "memo": null }
+  { "id": 4, "direction": "SENT", "partnerName": "Carol", "partnerUserCode": "carol", "amount": 300, "createdAt": "2026-12-22T10:55:00+09:00", "eventName": "京都旅行", "memo": null },
+  { "id": 2, "direction": "RECEIVED", "partnerName": "Bob", "partnerUserCode": "bob", "amount": 2500, "createdAt": "2026-12-22T09:54:00+09:00", "eventName": null, "memo": "昨日のランチ代" }
 ]
 ```
 
-`direction` は `SENT`（送った）か `RECEIVED`（受け取った）。`partnerUserCode` は相手のユーザーIDで、相手のアイコンを出すのに使う。`memo` は送った人が書いた内容（書かれていなければ null）。利用者はログイン情報（`currentUser.id()`）で決める（以前の `?userCode=alice` は廃止）。
+`direction` は `SENT`（送った）か `RECEIVED`（受け取った）。`partnerUserCode` は相手のユーザーIDで、相手のアイコンを出すのに使う。`eventName` は、グループの割り勘の請求を払った送金ならそのイベント名で、画面では相手の横に出す（ほかの送金は null。割り勘が消えると null になる）。`memo` は送った人が書いた内容（書かれていなければ null）。まだ払われていない請求は、お金が動いていないので返さない。利用者はログイン情報（`currentUser.id()`）で決める（以前の `?userCode=alice` は廃止）。
 
 ### エラー
 

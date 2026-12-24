@@ -1,5 +1,7 @@
 package com.mobileapp.backend.balance;
 
+import java.util.List;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,5 +35,11 @@ public class BalanceController {
     @PostMapping("/charge")
     public BalanceResponse charge(@Valid @RequestBody ChargeRequest request) {
         return BalanceResponse.from(balanceService.charge(currentUser.id(), request.amount()));
+    }
+
+    /** ログイン中ユーザーのチャージ履歴を新しい順に返す。 */
+    @GetMapping("/charges")
+    public List<ChargeHistoryItem> charges() {
+        return balanceService.getCharges(currentUser.id());
     }
 }

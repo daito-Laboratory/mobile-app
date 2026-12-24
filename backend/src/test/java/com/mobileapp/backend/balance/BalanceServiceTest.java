@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
@@ -21,12 +22,14 @@ import org.springframework.web.server.ResponseStatusException;
 class BalanceServiceTest {
 
     private AccountRepository repository;
+    private ChargeRepository charges;
     private BalanceService service;
 
     @BeforeEach
     void setUp() {
         repository = mock(AccountRepository.class);
-        service = new BalanceService(repository);
+        charges = mock(ChargeRepository.class);
+        service = new BalanceService(repository, charges);
     }
 
     @Test
@@ -49,6 +52,7 @@ class BalanceServiceTest {
         when(repository.findByUserId(1L)).thenReturn(Optional.of(new Account(1L, 11_000)));
 
         assertThat(service.charge(1L, 1_000).getBalance()).isEqualTo(11_000);
+        verify(charges).insert(1L, 1_000, 11_000); // 金額とチャージ後の残高を記録する
     }
 
     @Test
@@ -57,6 +61,7 @@ class BalanceServiceTest {
         when(repository.findByUserId(1L)).thenReturn(Optional.of(new Account(1L, 990_000)));
 
         assertStatus(() -> service.charge(1L, 20_000), HttpStatus.UNPROCESSABLE_CONTENT);
+        verifyNoInteractions(charges); // チャージできなかったものは記録しない
     }
 
     @Test
