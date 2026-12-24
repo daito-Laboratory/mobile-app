@@ -94,6 +94,7 @@ erDiagram
   splits ||--o{ split_payment_requests : "確定して請求"
   payment_requests ||--o| split_payment_requests : "割り勘の請求"
   users ||--|| accounts : "1人に1口座"
+  users ||--o{ charges : "チャージの記録"
   users ||--o| budgets : "上限を設定"
   users ||--o{ expenses : "支出を記録"
   users ||--o{ transfers : "送る・受け取る"
@@ -111,6 +112,7 @@ erDiagram
 | --- | --- |
 | `users` | 利用者。`id` は内部用、`user_code` は送金相手に伝える公開 ID。`phone_number` はログインと相手探しに使う電話番号（本人以外には返さない）。`avatar_*` は設定画面で決めるアイコン（絵文字と色か写真。`docs/user-settings.md`） |
 | `accounts` | 残高 |
+| `charges` | チャージの記録（金額・日時・チャージ後の残高） |
 | `password_reset_tokens` | パスワードの再設定のリンクの合言葉（SHA-256 だけを保存）。30分で切れて、1回しか使えない（`docs/user-settings.md`） |
 | `user_groups` | グループ名と管理者 |
 | `group_members` | 所属、参加順と招待権限 |

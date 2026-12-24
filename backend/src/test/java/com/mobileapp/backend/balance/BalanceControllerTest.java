@@ -7,6 +7,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.OffsetDateTime;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -53,6 +56,19 @@ class BalanceControllerTest {
                 .content("{\"amount\":1000}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.balance").value(11_000));
+    }
+
+    @Test
+    void 自分のチャージ履歴を返す() throws Exception {
+        when(balanceService.getCharges(1L)).thenReturn(List.of(
+                new ChargeHistoryItem(2, 3_000, 13_000, OffsetDateTime.parse("2026-12-24T12:00:00+09:00"))));
+
+        mockMvc.perform(get("/api/balance/charges")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/balance/charges").sessionAttr(CurrentUser.SESSION_KEY, 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].amount").value(3_000))
+                .andExpect(jsonPath("$[0].balanceAfter").value(13_000))
+                .andExpect(jsonPath("$[0].createdAt").exists());
     }
 
     @Test

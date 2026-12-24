@@ -1,6 +1,7 @@
 package com.mobileapp.backend.balance;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -23,9 +24,11 @@ public class BalanceService {
     public static final long MAX_BALANCE = 1_000_000;
 
     private final AccountRepository accountRepository;
+    private final ChargeRepository chargeRepository;
 
-    public BalanceService(AccountRepository accountRepository) {
+    public BalanceService(AccountRepository accountRepository, ChargeRepository chargeRepository) {
         this.accountRepository = accountRepository;
+        this.chargeRepository = chargeRepository;
     }
 
     /** 残高を取得する。口座がなければ 404。 */
@@ -35,7 +38,7 @@ public class BalanceService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "口座が見つかりません"));
     }
 
-    /** チャージ（仮想残高の追加）。チャージ後の口座を返す。 */
+    /** チャージ（仮想残高の追加）。残高を増やし、チャージの記録を残して、チャージ後の口座を返す。 */
     @Transactional
     public Account charge(long userId, long amount) {
         requireValidAmount(amount);
@@ -48,7 +51,16 @@ public class BalanceService {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
                     "残高の上限（1,000,000円）を超えるためチャージできません");
         }
-        return getAccount(userId);
+        // 口座の行は上の UPDATE でロックしているので、同時にチャージや送金があっても、ここで読む残高はこのチャージ直後のもの
+        Account account = getAccount(userId);
+        chargeRepository.insert(userId, amount, account.getBalance());
+        return account;
+    }
+
+    /** チャージ履歴（新しい順）。 */
+    @Transactional(readOnly = true)
+    public List<ChargeHistoryItem> getCharges(long userId) {
+        return chargeRepository.findByUserId(userId);
     }
 
     /** 残高を減らす（送金機能用）。残高不足なら 422。 */
