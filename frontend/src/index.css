@@ -391,6 +391,23 @@ button.back-arrow {
   font-weight: 600;
 }
 
+/* 相手の名前と、その横のイベント名（グループの割り勘だけ）。入りきらないときはイベント名が次の行に回る */
+.transaction-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.transaction-event {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 .transaction-date {
   color: var(--color-muted);
   font-size: 0.8rem;

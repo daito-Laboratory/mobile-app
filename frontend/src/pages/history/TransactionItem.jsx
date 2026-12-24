@@ -9,7 +9,7 @@ const dateTimeFormatter = new Intl.DateTimeFormat('ja-JP', {
   timeZone: 'Asia/Tokyo',
 })
 
-// 履歴の1行（送った / 受け取った、相手、日時、金額）
+// 履歴の1行（送金 / 受け取り、相手、日時、金額）。グループの割り勘なら、相手の横にイベント名を出す
 export default function TransactionItem({ transaction }) {
   const sent = transaction.direction === 'SENT'
   return (
@@ -17,9 +17,12 @@ export default function TransactionItem({ transaction }) {
       <Avatar name={transaction.partnerName} userCode={transaction.partnerUserCode} />
       <div className="transaction-details">
         <span className={sent ? 'transaction-direction sent' : 'transaction-direction received'}>
-          {sent ? '送った' : '受け取った'}
+          {sent ? '送金' : '受け取り'}
         </span>
-        <span className="transaction-partner">{transaction.partnerName}</span>
+        <span className="transaction-who">
+          <span className="transaction-partner">{transaction.partnerName}</span>
+          {transaction.eventName && <span className="transaction-event">{transaction.eventName}</span>}
+        </span>
         <time className="transaction-date" dateTime={transaction.createdAt}>
           {dateTimeFormatter.format(new Date(transaction.createdAt))}
         </time>

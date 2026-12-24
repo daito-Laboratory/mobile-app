@@ -55,10 +55,10 @@ test('ログインして送金する', async ({ page, request }) => {
   await expect(balance(page)).toHaveText('2,500円')
   await shot(page, '15-home-after', '送金後のホーム（残高 2,500円）', { mask: [partnerList(page)] })
 
-  // 履歴に「送った」が出る
+  // 履歴に「送金」が出る
   await tab(page, '履歴').click()
   const item = page.locator('.transaction-item').first()
-  await expect(item).toContainText('送った')
+  await expect(item).toContainText('送金')
   await expect(item).toContainText('E2E受取')
   await expect(item).toContainText('-500円')
   // 日時の数字は幅が時刻によって変わるので、撮るときだけ箱の幅を固定してから隠す
