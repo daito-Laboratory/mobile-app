@@ -1,10 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import HelpMark from '../../components/HelpMark.jsx'
 import { Skeleton, SkeletonList } from '../../components/Loading.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { formatYen } from '../../utils/format.js'
-import { addExpense, confirmSplit, deleteExpense, fetchSplit, MAX_EXPENSE_AMOUNT, updateExpense } from './splitApi.js'
+import {
+  addExpense,
+  confirmSplit,
+  deleteExpense,
+  deleteSplit,
+  fetchSplit,
+  MAX_EXPENSE_AMOUNT,
+  updateExpense,
+} from './splitApi.js'
 import SplitGame from './game/SplitGame.jsx'
 import './split.css'
 
@@ -140,10 +148,11 @@ function ExpenseForm({ members, editing, busy, saving, onSubmit, onCancel, formR
 // 割り勘の画面（支払いの入力・編集と、精算）
 export default function SplitPage() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const [split, setSplit] = useState(null)
   const [editing, setEditing] = useState(null) // 直している支払い（なければ null）
   const [busy, setBusy] = useState(false)
-  const [pending, setPending] = useState('') // 押したボタン（save・confirm・delete-<支払いの番号>）。文字を「〜中…」に変える
+  const [pending, setPending] = useState('') // 押したボタン（save・confirm・delete・delete-<支払いの番号>）。文字を「〜中…」に変える
   const [error, setError] = useState('')
   const [playing, setPlaying] = useState(null) // 勝負の画面を開いている支払い（なければ null）
   const formRef = useRef(null)
@@ -208,6 +217,28 @@ export default function SplitPage() {
       await deleteExpense(id, expense.id)
       if (editing?.id === expense.id) setEditing(null)
     }, `delete-${expense.id}`)
+  }
+
+  // イベントごと消す。消したあとは開けないので、一覧に戻る
+  async function handleDeleteSplit() {
+    const message = [`「${split.title}」を削除しますか？`]
+    if (split.requests.length > 0) message.push('送った請求も取り消されます。')
+    message.push('削除すると、元に戻せません。')
+    if (!window.confirm(message.join('\n'))) return
+    setBusy(true)
+    setPending('delete')
+    setError('')
+    try {
+      await deleteSplit(id)
+      navigate(`/payment/groups/${split.groupId}/splits`, { replace: true })
+    } catch (e) {
+      setBusy(false)
+      setPending('')
+      // だれかが先に払ったときなどは、今の状態を出し直す
+      await load().catch(() => {})
+      setError(e.message)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
   }
 
   if (!split) {
@@ -370,6 +401,13 @@ export default function SplitPage() {
           onClick={handleConfirm}
         >
           {pending === 'confirm' ? '請求中…' : '確定して請求する'}
+        </button>
+      )}
+
+      {/* 請求が1件でも払われたら消せない */}
+      {!split.requests.some((r) => r.paid) && (
+        <button type="button" className="split-delete" disabled={busy} onClick={handleDeleteSplit}>
+          {pending === 'delete' ? '削除中…' : 'イベントを削除'}
         </button>
       )}
 

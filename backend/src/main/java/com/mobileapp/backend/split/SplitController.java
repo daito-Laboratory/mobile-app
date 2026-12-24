@@ -57,6 +57,13 @@ public class SplitController {
         return splits.detail(currentUser.id(), id);
     }
 
+    /** 割り勘を削除する。確定したあとなら、送った請求も取り消す */
+    @DeleteMapping("/splits/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable long id) {
+        splits.delete(currentUser.id(), id);
+    }
+
     @PostMapping("/splits/{id}/expenses")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void addExpense(@PathVariable long id, @Valid @RequestBody ExpenseRequest request) {

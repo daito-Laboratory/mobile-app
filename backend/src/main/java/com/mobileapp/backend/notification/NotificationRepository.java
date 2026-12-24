@@ -96,6 +96,12 @@ public class NotificationRepository {
                 Map.of("userId", userId, "paymentRequestId", paymentRequestId));
     }
 
+    /** 取り消された請求のお知らせを消す。 */
+    public void deletePaymentRequested(long paymentRequestId) {
+        jdbcTemplate.update("DELETE FROM notifications WHERE payment_request_id = :paymentRequestId",
+                Map.of("paymentRequestId", paymentRequestId));
+    }
+
     /** 「グループに追加された」お知らせを1件作る。 */
     public void insertGroupAdded(long userId, long groupId, long addedBy) {
         jdbcTemplate.update(INSERT_GROUP_ADDED,

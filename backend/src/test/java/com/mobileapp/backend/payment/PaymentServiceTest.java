@@ -42,6 +42,24 @@ class PaymentServiceTest {
     }
 
     @Test
+    void 未払いの請求を取り消すとお知らせも消える() {
+        service.cancel(List.of(8L, 9L));
+        var order = inOrder(repo, notifications);
+        order.verify(notifications).deletePaymentRequested(8);
+        order.verify(repo).delete(8);
+        order.verify(notifications).deletePaymentRequested(9);
+        order.verify(repo).delete(9);
+    }
+
+    @Test
+    void 支払い済みの請求があれば1件も取り消さない() {
+        when(repo.lockPaid(9)).thenReturn(true);
+        assertThrows(ResponseStatusException.class, () -> service.cancel(List.of(8L, 9L)));
+        verify(repo, never()).delete(anyLong());
+        verifyNoInteractions(notifications);
+    }
+
+    @Test
     void 送った請求とリンクを新しい順に混ぜ_日時のない古い請求はいちばん下にする() {
         var now = OffsetDateTime.parse("2026-12-24T10:00:00+09:00");
         var bob = new SentPaymentResponse.Person("bob", "Bob");
