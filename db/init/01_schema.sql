@@ -91,6 +91,7 @@ CREATE TABLE payment_requests (
     amount BIGINT NOT NULL CHECK (amount BETWEEN 1 AND 100000), -- 請求額（円）
     request_id UUID NOT NULL,                          -- 作成の重複防止
     transfer_id BIGINT UNIQUE REFERENCES transfers(id), -- 未払いならNULL
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,   -- 請求した日時。V12 より前に作った請求は NULL（記録がない）
     UNIQUE (requester_id, request_id),
     CHECK (requester_id <> payer_id)
 );
