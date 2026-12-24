@@ -21,6 +21,7 @@
 | B-4 | チャージ後の残高は 1,000,000円まで | 超える場合はエラーを表示し、残高は変えない |
 | B-5 | チャージ完了後、チャージ額と新しい残高を表示する | 共通の完了の表示（`components/Complete.jsx`）を使う |
 | B-6 | 送金機能に「残高を減らす / 増やす」処理を提供する | 残高不足なら送金を止める |
+| B-7 | 残高画面でチャージ履歴（金額・日時・チャージ後の残高）を見られる | 新しい順。機能を足す前のチャージは記録がないので出ない |
 
 ## 2. 非機能要件
 
@@ -40,7 +41,7 @@
 | URL | 画面 | ファイル |
 | --- | --- | --- |
 | `/` | ホームの残高カード（残高 + チャージボタン） | `frontend/src/features/balance/BalanceCard.jsx`（`HomePage` に配置） |
-| `/balance` | 残高画面（左上のホームへ戻る矢印、残高・最終更新・更新ボタン、チャージ/送金への入口、あとチャージできる金額。下部タブは出ない） | `frontend/src/features/balance/BalancePage.jsx`（ホームの残高カードの「詳細」から） |
+| `/balance` | 残高画面（左上のホームへ戻る矢印、残高・最終更新・更新ボタン、チャージ/送金への入口、あとチャージできる金額、チャージ履歴。下部タブは出ない） | `frontend/src/features/balance/BalancePage.jsx`（ホームの残高カードの「詳細」から） |
 | `/charge` | チャージ（左上のホームへ戻る矢印、入力 → 完了表示。下部タブは出ない） | `frontend/src/features/balance/ChargePage.jsx` |
 
 API 呼び出しは `frontend/src/features/balance/balanceApi.js`、スタイルは同フォルダの `balance.css`、金額表示は `frontend/src/utils/format.js` の `formatYen`。
@@ -55,6 +56,7 @@ API 呼び出しは `frontend/src/features/balance/balanceApi.js`、スタイル
 | --- | --- | --- | --- |
 | GET | `/api/balance` | `BalanceCard.jsx`・`ChargePage.jsx` → `balanceApi.js` の `fetchBalance()` | `BalanceController.get()` → `BalanceService.getAccount()` |
 | POST | `/api/balance/charge` | `ChargePage.jsx` → `balanceApi.js` の `chargeBalance(amount)` | `BalanceController.charge()` → `BalanceService.charge()` |
+| GET | `/api/balance/charges` | `BalancePage.jsx` → `balanceApi.js` の `fetchCharges()` | `BalanceController.charges()` → `BalanceService.getCharges()` |
 
 ### GET /api/balance — 残高取得
 
@@ -70,13 +72,22 @@ API 呼び出しは `frontend/src/features/balance/balanceApi.js`、スタイル
 200 OK（チャージ後の残高）: { "balance": 11000, "updatedAt": "..." }
 ```
 
+### GET /api/balance/charges — チャージ履歴
+
+ログイン中ユーザーのチャージを新しい順に返す。`balanceAfter` はチャージ直後の残高。
+
+```json
+200 OK
+[{ "id": 1, "amount": 3000, "balanceAfter": 13000, "createdAt": "2026-12-24T12:00:00+09:00" }]
+```
+
 ### チャージのリクエストの流れ
 
 1. ユーザーがチャージ画面（`/charge`、`features/balance/ChargePage.jsx`）で金額を選ぶか入力し、「チャージする」を押す
 2. `ChargePage` が `chargeBalance(金額)`（`features/balance/balanceApi.js`）を呼ぶ
 3. `api/client.js` が `POST /api/balance/charge` を送る（ログイン中の Cookie はブラウザが自動で付ける）。本文は `{"amount": 金額}`
 4. バックエンドの `BalanceController.charge()` が、入力チェック（`ChargeRequest`：1〜100,000円）をしてから `CurrentUser.id()` でログイン中のユーザーIDを読み、`BalanceService.charge(ユーザーID, 金額)` を呼ぶ
-5. `BalanceService` が `AccountRepository.addBalance()` で `accounts` テーブルを更新する（上限 1,000,000円を超える場合は更新しないで 422）
+5. `BalanceService` が `AccountRepository.addBalance()` で `accounts` テーブルを更新する（上限 1,000,000円を超える場合は更新しないで 422）。同じトランザクションの中で、`ChargeRepository.insert()` が `charges` に金額とチャージ後の残高を記録する
 6. チャージ後の残高を返し、画面に完了と新しい残高を表示する
 
 curl で試す例：
@@ -111,10 +122,11 @@ curl -b cookie.txt -X POST http://localhost:8080/api/balance/charge \
    ├─ balance/BalanceController   … URL と入力チェック（ChargeRequest）
    ├─ balance/BalanceService      … 業務ルール（上限・残高不足）、トランザクション
    ├─ balance/AccountRepository   … accounts テーブルの参照・増減（JPA）
+   ├─ balance/ChargeRepository    … charges テーブル（チャージの記録）の読み書き
    ├─ balance/Account             … accounts テーブルの Entity
    └─ common/CurrentUser          … ログイン中ユーザーID の取得（セッションから）
    ▼
-[PostgreSQL] accounts（db/init/01_schema.sql）
+[PostgreSQL] accounts・charges（db/init/01_schema.sql）
 ```
 
 ### 他の機能との連携
@@ -130,7 +142,7 @@ curl -b cookie.txt -X POST http://localhost:8080/api/balance/charge \
   - ログインは実装済み：`common/CurrentUser` がセッションからユーザーIDを返す。各機能のコードは変更不要。
   - 新規登録時に `accounts` にも残高 0 の行を作る処理も実装済み（`user/UserRepository.insertAccount`）。
 - **ホーム（加茂）**：`HomePage` に `<BalanceCard />` を置いている。位置やデザインは自由に変えてOK。
-- **履歴（小林）**：チャージは履歴テーブルに記録していない（下記）。
+- **履歴（小林）**：履歴画面にはチャージを出していない。チャージの記録は `charges` にあり、残高画面に出す。
 
 ## 6. テスト
 
@@ -138,8 +150,8 @@ curl -b cookie.txt -X POST http://localhost:8080/api/balance/charge \
 
 | ファイル（`backend/src/test/java/com/mobileapp/backend/balance/`） | 内容 |
 | --- | --- |
-| `BalanceServiceTest`（8件） | 残高取得、口座なし→404、チャージ成功、上限超え→422、金額0以下・上限超え→400、残高不足の出金→422、入金に上限をかけない |
-| `BalanceControllerTest`（4件） | 残高 API のレスポンス形式、ログインなし→401、チャージ成功、金額の範囲外・未入力→400 とメッセージ |
+| `BalanceServiceTest`（8件） | 残高取得、口座なし→404、チャージ成功と記録、上限超え→422（記録しない）、金額0以下・上限超え→400、残高不足の出金→422、入金に上限をかけない |
+| `BalanceControllerTest`（5件） | 残高 API のレスポンス形式、ログインなし→401、チャージ成功、チャージ履歴、金額の範囲外・未入力→400 とメッセージ |
 
 手動確認（実 DB）：DB・バックエンド・フロントを起動し、http://localhost:5173 で残高表示 → チャージ → 完了 → ホームに反映を確認。10件同時チャージで上限を超えないことも確認済み。
 
@@ -148,5 +160,4 @@ curl -b cookie.txt -X POST http://localhost:8080/api/balance/charge \
 ## 7. 前提・未決事項
 
 - チャージ上限 100,000円 / 残高上限 1,000,000円 は仮の値（`BalanceService` の定数で変更可）。
-- チャージの記録は残していない。履歴にチャージも出すなら `charges` テーブルを追加する（要相談）。
 - ログインの照合（パスワード）と Cookie のセッションは `user/` で実装済み。ログインしていなければ 401 になり、自分の残高しか見られない。

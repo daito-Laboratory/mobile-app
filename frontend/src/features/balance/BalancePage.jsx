@@ -1,8 +1,8 @@
 // 担当: 山崎（残高機能） 仕様: docs/balance.md
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Skeleton } from '../../components/Loading.jsx'
-import { fetchBalance, MAX_BALANCE, MAX_CHARGE_AMOUNT } from './balanceApi.js'
+import { Skeleton, SkeletonList } from '../../components/Loading.jsx'
+import { fetchBalance, fetchCharges, MAX_BALANCE, MAX_CHARGE_AMOUNT } from './balanceApi.js'
 import { formatYen } from '../../utils/format.js'
 import './balance.css'
 import PageHeader from '../../components/PageHeader.jsx'
@@ -18,24 +18,30 @@ function formatDateTime(iso) {
   })
 }
 
-// 残高画面（/balance）：残高の確認と、チャージ・送金への入口
+// 残高画面（/balance）：残高の確認と、チャージ・送金への入口、チャージ履歴
 export default function BalancePage() {
   const [data, setData] = useState(null) // { balance, updatedAt }
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [charges, setCharges] = useState(null) // チャージ履歴（null は読み込み中）
+  const [chargesError, setChargesError] = useState('')
 
-  // 残高を取得して表示に反映する
-  const load = useCallback(
-    () =>
-      fetchBalance()
-        .then((d) => {
-          setData(d)
-          setError('')
-        })
-        .catch((e) => setError(e.message))
-        .finally(() => setLoading(false)),
-    [],
-  )
+  // 残高とチャージ履歴を取得して表示に反映する。片方が失敗しても、もう片方は出す
+  const load = useCallback(() => {
+    const balance = fetchBalance()
+      .then((d) => {
+        setData(d)
+        setError('')
+      })
+      .catch((e) => setError(e.message))
+    const history = fetchCharges()
+      .then((list) => {
+        setCharges(list)
+        setChargesError('')
+      })
+      .catch((e) => setChargesError(e.message))
+    return Promise.all([balance, history]).finally(() => setLoading(false))
+  }, [])
 
   useEffect(() => {
     load()
@@ -90,6 +96,27 @@ export default function BalancePage() {
           <dd>{formatYen(MAX_BALANCE)}</dd>
         </div>
       </dl>
+
+      <h2 className="charge-history-title">チャージ履歴</h2>
+      {chargesError ? (
+        <p className="error">{chargesError}</p>
+      ) : charges === null ? (
+        <SkeletonList />
+      ) : charges.length === 0 ? (
+        <p className="muted">チャージ履歴はありません</p>
+      ) : (
+        <ul className="charge-history">
+          {charges.map((charge) => (
+            <li key={charge.id}>
+              <time dateTime={charge.createdAt}>{formatDateTime(charge.createdAt)}</time>
+              <span className="charge-history__result">
+                <span className="charge-history__amount">+{formatYen(charge.amount)}</span>
+                <span className="charge-history__after">チャージ後の残高 {formatYen(charge.balanceAfter)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }
