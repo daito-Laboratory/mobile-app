@@ -92,7 +92,7 @@ export default function TransferConfirmPage() {
         )}
       </dl>
 
-      {isRequest && input.requestMemo && <p className="request-memo">請求メモ：{input.requestMemo}</p>}
+      {isRequest && input.requestMemo && <p className="request-memo">メモ：{input.requestMemo}</p>}
       <MemoField value={memo} onChange={setMemo} disabled={sending} />
 
       {error && <p className="error">{error}</p>}

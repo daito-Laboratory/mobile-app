@@ -97,7 +97,7 @@ function PaymentLinkContent({ id }) {
           <>
             <h2>あなたが作った請求リンクです</h2>
             <strong className="payment-link-amount">{formatYen(link.amount)}</strong>
-            {link.memo && <p className="request-memo">請求メモ：{link.memo}</p>}
+            {link.memo && <p className="request-memo">メモ：{link.memo}</p>}
             <p className="muted">払ってほしい人に、このリンクを送ってください</p>
             <CopyLinkButtons url={paymentLinkUrl(id)} />
           </>
@@ -106,14 +106,14 @@ function PaymentLinkContent({ id }) {
             <h2 role="status">この請求は支払い済みです</h2>
             <span className="payment-link-person"><Avatar name={link.displayName} userCode={link.userCode} />{name}へ</span>
             <strong className="payment-link-amount">{formatYen(link.amount)}</strong>
-            {link.memo && <p className="request-memo">請求メモ：{link.memo}</p>}
+            {link.memo && <p className="request-memo">メモ：{link.memo}</p>}
           </>
         ) : (
           <>
             <h2>請求が届いています</h2>
             <span className="payment-link-person"><Avatar name={link.displayName} userCode={link.userCode} />{name}から</span>
             <strong className="payment-link-amount">{formatYen(link.amount)}</strong>
-            {link.memo && <p className="request-memo">請求メモ：{link.memo}</p>}
+            {link.memo && <p className="request-memo">メモ：{link.memo}</p>}
             <p className="muted">「承認して送金」を押すと、{name}へ送金します。送金は取り消せません</p>
             <MemoField value={memo} onChange={setMemo} disabled={busy} />
             {error && <p role="alert" className="error">{error}</p>}

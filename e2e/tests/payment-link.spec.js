@@ -57,7 +57,7 @@ test('請求リンクを、アカウントのない人が登録してから払�
   // 登録のあとは、請求の画面に戻ってくる。だれに・いくらかは DB から読む
   await expect(guest).toHaveURL(url)
   await expect(guest.getByText('E2E幹事 さんから')).toBeVisible()
-  await expect(guest.getByText('請求メモ：会場費')).toBeVisible()
+  await expect(guest.getByText('メモ：会場費')).toBeVisible()
   await expect(guest.getByText('700円', { exact: true })).toBeVisible()
 
   // 登録したばかりで残高が0円なので払えず、チャージを案内する
@@ -77,7 +77,7 @@ test('請求リンクを、アカウントのない人が登録してから払�
   // もう一度開くと支払い済みで、2回は払えない
   await guest.reload()
   await expect(guest.getByText('この請求は支払い済みです')).toBeVisible()
-  await expect(guest.getByText('請求メモ：会場費')).toBeVisible()
+  await expect(guest.getByText('メモ：会場費')).toBeVisible()
   await expect(guest.getByText('予約ありがとう')).toHaveCount(0)
   await expect(guest.getByRole('button', { name: '承認して送金' })).toHaveCount(0)
   await guestContext.close()

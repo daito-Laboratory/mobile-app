@@ -49,7 +49,7 @@ function NotificationDetail({ item, onClose, readError, retry }) {
       <p className="notification-text"><NotificationText item={item} /></p>
       {item.memo && (
         <div className="notification-memo">
-          <strong>{item.type === 'PAYMENT_REQUESTED' ? '請求メモ' : '送金メモ'}</strong>
+          <strong>{item.type === 'PAYMENT_REQUESTED' ? 'メモ' : '送金メモ'}</strong>
           <p dir="auto">{item.memo}</p>
         </div>
       )}
