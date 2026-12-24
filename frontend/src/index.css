@@ -387,6 +387,12 @@ button.back-arrow {
   color: var(--color-success);
 }
 
+/* まだ払われていない請求（お金が動いていない） */
+.transaction-direction.unpaid,
+.transaction-amount.unpaid {
+  color: var(--color-muted);
+}
+
 .transaction-partner {
   font-weight: 600;
 }
