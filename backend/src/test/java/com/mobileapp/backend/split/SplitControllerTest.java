@@ -92,6 +92,13 @@ class SplitControllerTest {
     }
 
     @Test
+    void 割り勘を削除する人はセッションから取る() throws Exception {
+        mvc.perform(delete("/api/splits/5").sessionAttr(CurrentUser.SESSION_KEY, 3L))
+                .andExpect(status().isNoContent());
+        verify(splits).delete(3, 5);
+    }
+
+    @Test
     void 支払いを消す() throws Exception {
         mvc.perform(delete("/api/splits/5/expenses/8").sessionAttr(CurrentUser.SESSION_KEY, 1L))
                 .andExpect(status().isNoContent());

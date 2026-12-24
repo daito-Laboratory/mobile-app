@@ -48,6 +48,12 @@ public class NotificationService {
         notificationRepository.insertGroupAdded(memberId, groupId, addedBy);
     }
 
+    /** 請求を取り消したとき、その請求のお知らせを消す（請求機能から呼ぶ）。 */
+    @Transactional
+    public void deletePaymentRequested(long paymentRequestId) {
+        notificationRepository.deletePaymentRequested(paymentRequestId);
+    }
+
     /** 自分宛てのお知らせを新しい順に返す。 */
     @Transactional(readOnly = true)
     public List<NotificationItem> getNotifications(long userId) {

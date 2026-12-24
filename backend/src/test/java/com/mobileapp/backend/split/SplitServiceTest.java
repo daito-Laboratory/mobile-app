@@ -114,6 +114,25 @@ class SplitServiceTest {
     }
 
     @Test
+    void 割り勘を消してから送った請求を取り消す() {
+        when(repo.requestIds(5)).thenReturn(List.of(21L, 22L));
+        service.delete(2, 5);
+        var order = inOrder(repo, payments);
+        order.verify(repo).lock(5);
+        order.verify(repo).delete(5);
+        order.verify(payments).cancel(List.of(21L, 22L));
+    }
+
+    @Test
+    void メンバーでなければ割り勘を消せない() {
+        assertThatThrownBy(() -> service.delete(99, 5))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+        verify(repo, never()).delete(anyLong());
+        verifyNoInteractions(payments);
+    }
+
+    @Test
     void 詳細には合計と1人ずつの結果と精算が入る() {
         // Alice が3人の夕食 3,000円、Bob が Alice と自分のタクシー 1,000円
         when(repo.expenses(5)).thenReturn(List.of(
