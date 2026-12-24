@@ -68,6 +68,13 @@
   overflow-wrap: anywhere;
 }
 
+/* 送金した人が書いた内容 */
+.notification-memo {
+  margin: 0;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
 .notification-date {
   color: var(--color-muted);
   font-size: 0.8rem;

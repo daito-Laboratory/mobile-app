@@ -38,13 +38,14 @@ class NotificationControllerTest {
     void 自分宛てのお知らせを返す() throws Exception {
         when(notificationService.getNotifications(1L)).thenReturn(List.of(
                 new NotificationItem(5L, "TRANSFER_RECEIVED",
-                        new NotificationItem.Sender("bob", "Bob"), 500L, false, OffsetDateTime.now(), null, null),
+                        new NotificationItem.Sender("bob", "Bob"), 500L, false, OffsetDateTime.now(), null, null,
+                        "昨日のランチ代"),
                 new NotificationItem(4L, "PAYMENT_REQUESTED",
                         new NotificationItem.Sender("carol", "Carol"), 300L, true, OffsetDateTime.now(),
-                        new NotificationItem.PaymentRequestInfo(7L, false), null),
+                        new NotificationItem.PaymentRequestInfo(7L, false), null, null),
                 new NotificationItem(3L, "GROUP_ADDED",
                         new NotificationItem.Sender("dave", "Dave"), null, true, OffsetDateTime.now(), null,
-                        new NotificationItem.GroupInfo(9L, "旅行", true))));
+                        new NotificationItem.GroupInfo(9L, "旅行", true), null)));
 
         mockMvc.perform(get("/api/notifications").sessionAttr(CurrentUser.SESSION_KEY, 1L))
                 .andExpect(status().isOk())
@@ -57,6 +58,7 @@ class NotificationControllerTest {
                 .andExpect(jsonPath("$[0].read").value(false))
                 .andExpect(jsonPath("$[0].createdAt").exists())
                 .andExpect(jsonPath("$[0].paymentRequest").isEmpty())
+                .andExpect(jsonPath("$[0].memo").value("昨日のランチ代"))
                 .andExpect(jsonPath("$[1].type").value("PAYMENT_REQUESTED"))
                 .andExpect(jsonPath("$[1].paymentRequest.id").value(7))
                 .andExpect(jsonPath("$[1].paymentRequest.paid").value(false))

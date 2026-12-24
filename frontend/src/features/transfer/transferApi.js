@@ -20,9 +20,11 @@ export function fetchRecipientSuggestions(prefix) {
 
 // 送金 → { id, receiver: { userCode, displayName }, amount, balance（送金後の自分の残高）, createdAt }
 // requestId は確認画面ごとに1つ作る。同じ requestId で送り直しても送金は1回だけ
-export function sendTransfer({ receiverUserCode, amount, requestId }) {
-  return api.post('/transfers', { receiverUserCode, amount, requestId })
+// memo は何のお金か（任意）。相手のお知らせと、2人の履歴に出る
+export function sendTransfer({ receiverUserCode, amount, requestId, memo }) {
+  return api.post('/transfers', { receiverUserCode, amount, requestId, memo })
 }
 
 // 画面側の入力チェックに使う上限（バックエンドの TransferService と同じ値）
 export const MAX_TRANSFER_AMOUNT = 100000
+export const MAX_MEMO_LENGTH = 30

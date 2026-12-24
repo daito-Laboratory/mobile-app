@@ -8,9 +8,9 @@ import { sendTransfer } from './transferApi.js'
 import { formatYen } from '../../utils/format.js'
 import './transfer.css'
 
-// 画面遷移で渡されたデータを { recipient: { userCode, displayName }, amount, paymentRequestId? } の形にそろえる。
+// 画面遷移で渡されたデータを { recipient: { userCode, displayName }, amount, memo?, paymentRequestId? } の形にそろえる。
 // 次の2か所から来る：
-//   - 送金画面（TransferPage）          … { recipient: { userCode, displayName }, amount }
+//   - 送金画面（TransferPage）          … { recipient: { userCode, displayName }, amount, memo（内容。空なら書いていない） }
 //                                         届いた請求を選んだときは paymentRequestId（請求の id）も付く
 //   - ホームのかんたん送金（HomePage）  … { receiverUserCode, receiverDisplayName, amount }
 function toTransferInput(state) {
@@ -42,7 +42,7 @@ export default function TransferConfirmPage() {
   if (!input?.recipient || !input?.amount) {
     return <Navigate to="/transfer" replace />
   }
-  const { recipient, amount, paymentRequestId } = input
+  const { recipient, amount, memo, paymentRequestId } = input
   const isRequest = paymentRequestId !== undefined // 届いた請求に払う（金額は請求で決まっている）
 
   async function handleSend() {
@@ -57,7 +57,7 @@ export default function TransferConfirmPage() {
         const { balance } = await fetchBalance()
         result = { receiver: recipient, amount, balance, createdAt: new Date().toISOString() }
       } else {
-        result = await sendTransfer({ receiverUserCode: recipient.userCode, amount, requestId })
+        result = await sendTransfer({ receiverUserCode: recipient.userCode, amount, requestId, memo })
       }
       // replace: ブラウザの「戻る」でこの画面に戻って再送できないようにする
       navigate('/transfer/complete', { replace: true, state: result })
@@ -81,10 +81,10 @@ export default function TransferConfirmPage() {
           <dt>金額</dt>
           <dd className="summary-amount">{formatYen(amount)}</dd>
         </div>
-        {isRequest && (
+        {(isRequest || memo) && (
           <div>
             <dt>内容</dt>
-            <dd>届いた請求</dd>
+            <dd className="summary-memo">{isRequest ? '届いた請求' : memo}</dd>
           </div>
         )}
       </dl>

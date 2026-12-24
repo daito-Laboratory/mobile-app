@@ -48,7 +48,8 @@ public class TransferController {
         long senderId = currentUser.id();
         try {
             return TransferResponse.from(transferService.transfer(
-                    senderId, request.receiverUserCode(), request.amount(), request.requestId()));
+                    senderId, request.receiverUserCode(), request.amount(), request.requestId(),
+                    request.memo()));
         } catch (DataIntegrityViolationException e) {
             // 同じ requestId の送金が同時に届き、もう一方が先に完了した場合。
             // こちらは取り消されているので、先に完了した送金の結果を返す。

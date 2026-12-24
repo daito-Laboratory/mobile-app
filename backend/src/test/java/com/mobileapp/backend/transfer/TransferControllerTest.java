@@ -1,5 +1,6 @@
 package com.mobileapp.backend.transfer;
 
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -78,8 +79,8 @@ class TransferControllerTest {
 
     @Test
     void 送金結果を返す() throws Exception {
-        when(transferService.transfer(1L, "bob", 3_000L, REQUEST_ID))
-                .thenReturn(new TransferResult(new Transfer(1L, 2L, 3_000, REQUEST_ID), BOB, 7_000));
+        when(transferService.transfer(1L, "bob", 3_000L, REQUEST_ID, null))
+                .thenReturn(new TransferResult(new Transfer(1L, 2L, 3_000, REQUEST_ID, null), BOB, 7_000));
 
         mockMvc.perform(post("/api/transfers").sessionAttr(CurrentUser.SESSION_KEY, 1L)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -93,11 +94,39 @@ class TransferControllerTest {
     }
 
     @Test
+    void 内容のメモを渡して送金する() throws Exception {
+        when(transferService.transfer(1L, "bob", 3_000L, REQUEST_ID, "昨日のランチ代"))
+                .thenReturn(new TransferResult(new Transfer(1L, 2L, 3_000, REQUEST_ID, "昨日のランチ代"), BOB, 7_000));
+
+        mockMvc.perform(post("/api/transfers").sessionAttr(CurrentUser.SESSION_KEY, 1L)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(bodyWithMemo("昨日のランチ代")))
+                .andExpect(status().isOk());
+        verify(transferService).transfer(1L, "bob", 3_000L, REQUEST_ID, "昨日のランチ代");
+    }
+
+    @Test
+    void 内容のメモが30文字を超えると400() throws Exception {
+        mockMvc.perform(post("/api/transfers").sessionAttr(CurrentUser.SESSION_KEY, 1L)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(bodyWithMemo("あ".repeat(31))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("内容は30文字以内で入力してください"));
+        verifyNoInteractions(transferService);
+    }
+
+    private static String bodyWithMemo(String memo) {
+        return """
+                {"receiverUserCode":"bob","amount":3000,"requestId":"%s","memo":"%s"}
+                """.formatted(REQUEST_ID, memo);
+    }
+
+    @Test
     void 同時に同じrequestIdが届いたら先に完了した結果を返す() throws Exception {
-        when(transferService.transfer(1L, "bob", 3_000L, REQUEST_ID))
+        when(transferService.transfer(1L, "bob", 3_000L, REQUEST_ID, null))
                 .thenThrow(new DataIntegrityViolationException("duplicate request_id"));
         when(transferService.findCompleted(1L, REQUEST_ID))
-                .thenReturn(Optional.of(new TransferResult(new Transfer(1L, 2L, 3_000, REQUEST_ID), BOB, 7_000)));
+                .thenReturn(Optional.of(new TransferResult(new Transfer(1L, 2L, 3_000, REQUEST_ID, null), BOB, 7_000)));
 
         mockMvc.perform(post("/api/transfers").sessionAttr(CurrentUser.SESSION_KEY, 1L)
                 .contentType(MediaType.APPLICATION_JSON)

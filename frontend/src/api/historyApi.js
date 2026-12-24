@@ -2,7 +2,7 @@
 import { api } from './client.js'
 
 // ログイン中ユーザーの送金履歴（新しい順）
-// → [{ id, direction: 'SENT' | 'RECEIVED', partnerName, amount, createdAt }]
+// → [{ id, direction: 'SENT' | 'RECEIVED', partnerName, amount, createdAt, memo（送った人が書いた内容。なければ null） }]
 export function fetchHistory() {
   return api.get('/transfers')
 }

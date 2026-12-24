@@ -67,6 +67,7 @@ CREATE TABLE transfers (
     status      VARCHAR(20) NOT NULL DEFAULT 'COMPLETED'
                 CHECK (status IN ('COMPLETED', 'FAILED')),
     created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    memo        VARCHAR(30) CHECK (btrim(memo) <> ''), -- 何のお金か（任意。例：昨日のランチ代）。書かなければ NULL
     CHECK (sender_id <> receiver_id)  -- 自分自身への送金は不可
 );
 

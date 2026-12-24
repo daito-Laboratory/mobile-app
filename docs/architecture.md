@@ -122,7 +122,7 @@ erDiagram
 | `split_payment_requests` | 割り勘を確定したときに送った請求 |
 | `budgets` | 使いすぎの月の上限。設定した人だけ行がある |
 | `expenses` | 手で記録した支出（買い物・その他）。今は使っていない（記録済みのデータを残してある） |
-| `transfers` | 送金の記録。履歴画面にも使う |
+| `transfers` | 送金の記録。履歴画面にも使う。memo は送った人が書いた内容（任意） |
 | `notifications` | お知らせ（送金を受け取った人、請求された人、グループに追加された人宛て）。`read_at` が NULL なら未読 |
 | `payment_requests` | 1対1の請求。transfer_id が空なら承認待ち、記録済みなら支払い済み。created_at は請求した日時（V12 より前の請求は空） |
 | `payment_links` | 請求リンク。番号（URL の `/pay/<id>`）、請求した人、1人あたりの金額 |

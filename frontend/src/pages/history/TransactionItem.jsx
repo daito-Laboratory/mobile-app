@@ -9,7 +9,7 @@ const dateTimeFormatter = new Intl.DateTimeFormat('ja-JP', {
   timeZone: 'Asia/Tokyo',
 })
 
-// 履歴の1行（送った / 受け取った、相手、日時、金額）
+// 履歴の1行（送った / 受け取った、相手、内容、日時、金額）
 export default function TransactionItem({ transaction }) {
   const sent = transaction.direction === 'SENT'
   return (
@@ -20,6 +20,7 @@ export default function TransactionItem({ transaction }) {
           {sent ? '送った' : '受け取った'}
         </span>
         <span className="transaction-partner">{transaction.partnerName}</span>
+        {transaction.memo && <span className="transaction-memo">{transaction.memo}</span>}
         <time className="transaction-date" dateTime={transaction.createdAt}>
           {dateTimeFormatter.format(new Date(transaction.createdAt))}
         </time>

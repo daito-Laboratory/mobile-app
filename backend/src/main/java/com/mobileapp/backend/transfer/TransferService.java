@@ -26,6 +26,9 @@ public class TransferService {
     /** 1回の送金上限（円） */
     public static final long MAX_TRANSFER_AMOUNT = 100_000;
 
+    /** 内容のメモの長さ（文字） */
+    public static final int MAX_MEMO_LENGTH = 30;
+
     private final BalanceService balanceService;
     private final TransferRepository transferRepository;
     private final UserService userService;
@@ -62,14 +65,21 @@ public class TransferService {
         return userService.searchByUserCodePrefix(senderId, prefix);
     }
 
+    /** メモを付けずに送金する（請求・請求リンクの支払いから使う）。 */
+    @Transactional
+    public TransferResult transfer(long senderId, String receiverUserCode, long amount, UUID requestId) {
+        return transfer(senderId, receiverUserCode, amount, requestId, null);
+    }
+
     /**
-     * 送金する。
+     * 送金する。memo は何のお金か（任意）。null か空白だけなら、メモなしとして保存する。
      *
      * requestId は確認画面ごとに1つ発行される値。同じ requestId で2回呼ばれた場合
      * （ボタン連打・通信の再送など）は、2回目は送金せずに1回目の結果を返す。
      */
     @Transactional
-    public TransferResult transfer(long senderId, String receiverUserCode, long amount, UUID requestId) {
+    public TransferResult transfer(long senderId, String receiverUserCode, long amount, UUID requestId,
+            String memo) {
         Optional<TransferResult> done = findCompleted(senderId, requestId);
         if (done.isPresent()) {
             return done.get();
@@ -94,7 +104,8 @@ public class TransferService {
         }
 
         // 同じ requestId の送金が同時に来た場合は、ここで UNIQUE 制約違反になり全体が取り消される
-        Transfer saved = transferRepository.saveAndFlush(new Transfer(senderId, receiver.id(), amount, requestId));
+        Transfer saved = transferRepository.saveAndFlush(
+                new Transfer(senderId, receiver.id(), amount, requestId, memo == null || memo.isBlank() ? null : memo.strip()));
         // 受け取った人へお知らせ。同じ requestId の2回目は上で return するので、お知らせも1件だけになる
         notificationService.notifyTransferReceived(receiver.id(), saved.getId());
         return new TransferResult(saved, receiver, balanceService.getAccount(senderId).getBalance());

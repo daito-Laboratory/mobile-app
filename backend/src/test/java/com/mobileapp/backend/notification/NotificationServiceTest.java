@@ -59,7 +59,7 @@ class NotificationServiceTest {
     @Test
     void 一覧は件数の上限を付けて取る() {
         NotificationItem item = new NotificationItem(1L, "TRANSFER_RECEIVED",
-                new NotificationItem.Sender("bob", "Bob"), 500L, false, OffsetDateTime.now(), null, null);
+                new NotificationItem.Sender("bob", "Bob"), 500L, false, OffsetDateTime.now(), null, null, null);
         when(notificationRepository.findByUserId(1L, NotificationService.LIST_LIMIT)).thenReturn(List.of(item));
 
         assertThat(service.getNotifications(1L)).containsExactly(item);

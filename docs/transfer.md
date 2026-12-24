@@ -7,7 +7,7 @@
 | フロントエンド | `frontend/src/features/transfer/` |
 | バックエンド | `backend/src/main/java/com/mobileapp/backend/transfer/` |
 | テスト | `backend/src/test/java/com/mobileapp/backend/transfer/` |
-| DB | `db/init/01_schema.sql` の `transfers`（`request_id` 列を追加） |
+| DB | `db/init/01_schema.sql` の `transfers`（`request_id`、`memo` 列を追加） |
 
 送金先を「検索」「取引した相手」「請求一覧」から選び、確認してから送金する。残高の増減は残高機能（`docs/balance.md`）の `BalanceService` を使う。
 
@@ -25,6 +25,7 @@
 | T-6 | 1回の送金は 1円以上 100,000円以下の整数 | 画面とサーバーの両方でチェック |
 | T-7 | 二重送金しない（ボタン連打・通信の再送・ブラウザの「戻る」） | 下記「二重送金の防ぎ方」 |
 | T-8 | 完了画面で相手・金額・日時・送金後の残高を表示する | 共通の完了の表示（`components/Complete.jsx`）を使う |
+| T-9 | 金額を入れるときに、内容（何のお金か）を30文字まで書ける。任意 | 書かれていれば、確認画面、相手の[お知らせ](notification.md)、2人の履歴に出す。書かれていなければ何も出さない。請求・請求リンクの支払いと、ホームのかんたん送金には入力欄がない（かんたん送金は、確認画面の「戻って修正する」で書ける） |
 
 ## 2. 非機能要件
 
@@ -82,7 +83,7 @@
 
 | 入口 | 渡すデータ |
 | --- | --- |
-| 送金画面（`/transfer`） | `{ recipient: { userCode, displayName }, amount }`。届いた請求を選んだときは `paymentRequestId`（請求の id）も付く |
+| 送金画面（`/transfer`） | `{ recipient: { userCode, displayName }, amount, memo }`。`memo` は内容（書いていなければ空）。届いた請求を選んだときは `paymentRequestId`（請求の id）も付く |
 | ホームのかんたん送金（`pages/HomePage.jsx`） | `{ receiverUserCode, receiverDisplayName, amount }` |
 
 ホームから来た場合も、相手の存在・自分宛て・残高不足は送金 API が最終チェックする。
@@ -126,7 +127,7 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 ### POST /api/transfers — 送金
 
 ```json
-リクエスト: { "receiverUserCode": "bob", "amount": 3000, "requestId": "6f1c2b9e-...（UUID）" }
+リクエスト: { "receiverUserCode": "bob", "amount": 3000, "requestId": "6f1c2b9e-...（UUID）", "memo": "昨日のランチ代" }
 200 OK:
 {
   "id": 1,
@@ -137,7 +138,7 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 }
 ```
 
-`balance` は送金後の自分の残高。同じ `requestId` で再送した場合も、200 で1回目と同じ内容を返す。
+`memo` は任意（30文字まで。省くか空白だけならメモなし）。`balance` は送金後の自分の残高。同じ `requestId` で再送した場合も、200 で1回目と同じ内容を返す。
 
 ### GET /api/transfers — 履歴（担当：小林）
 
@@ -146,18 +147,19 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 ```json
 200 OK
 [
-  { "id": 4, "direction": "SENT", "partnerName": "Carol", "partnerUserCode": "carol", "amount": 300, "createdAt": "2026-12-22T10:55:00+09:00" },
-  { "id": 2, "direction": "RECEIVED", "partnerName": "Bob", "partnerUserCode": "bob", "amount": 2500, "createdAt": "2026-12-22T09:54:00+09:00" }
+  { "id": 4, "direction": "SENT", "partnerName": "Carol", "partnerUserCode": "carol", "amount": 300, "createdAt": "2026-12-22T10:55:00+09:00", "memo": "昨日のランチ代" },
+  { "id": 2, "direction": "RECEIVED", "partnerName": "Bob", "partnerUserCode": "bob", "amount": 2500, "createdAt": "2026-12-22T09:54:00+09:00", "memo": null }
 ]
 ```
 
-`direction` は `SENT`（送った）か `RECEIVED`（受け取った）。`partnerUserCode` は相手のユーザーIDで、相手のアイコンを出すのに使う。利用者はログイン情報（`currentUser.id()`）で決める（以前の `?userCode=alice` は廃止）。
+`direction` は `SENT`（送った）か `RECEIVED`（受け取った）。`partnerUserCode` は相手のユーザーIDで、相手のアイコンを出すのに使う。`memo` は送った人が書いた内容（書かれていなければ null）。利用者はログイン情報（`currentUser.id()`）で決める（以前の `?userCode=alice` は廃止）。
 
 ### エラー
 
 | ステータス | 場面 | message |
 | --- | --- | --- |
 | 400 | 入力なし・金額が範囲外 | `送金先のユーザーIDを入力してください` / `1回の送金は100,000円までです` など |
+| 400 | 内容が30文字を超える | `内容は30文字以内で入力してください` |
 | 400 | 自分宛て | `自分には送金できません` |
 | 401 | ログインしていない（セッションがない） | `ログインしてください` |
 | 404 | 相手がいない | `ユーザーIDまたは電話番号が見つかりません` |
@@ -198,4 +200,4 @@ API 呼び出しは `frontend/src/features/transfer/transferApi.js`、スタイ�
 - **DB の変更**：`transfers` に `request_id UUID NOT NULL UNIQUE` を追加した。既に DB を起動している人は `docker compose down -v && docker compose up -d` で作り直す（データは消える）。
 - 1回の送金上限 100,000円は仮の値（`TransferService.MAX_TRANSFER_AMOUNT` と `features/transfer/transferApi.js` の `MAX_TRANSFER_AMOUNT`）。
 - 受け取り側には残高上限をかけていない（`docs/balance.md` と同じ方針）。
-- 送金メッセージ（一言メモ）は付けない（DB 設計時に見送り）。
+- 内容のメモ（`transfers.memo`）は V14 で追加した。それより前の送金は NULL。
