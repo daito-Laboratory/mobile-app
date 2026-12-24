@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { lookupUser } from '../../api/authApi.js'
+import MemoField from '../transfer/MemoField.jsx'
 import Avatar from '../../components/Avatar.jsx'
 import Complete from '../../components/Complete.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
@@ -16,12 +17,14 @@ export default function PaymentPage() {
   const picker = usePersonPicker(lookupUser)
   const [step, setStep] = useState('select') // select → amount → confirm → sent
   const [payer, setPayer] = useState(null) // 請求する相手
+  const [memo, setMemo] = useState('')
   const [amount, setAmount] = useState('')
   const [requestId, setRequestId] = useState('') // 重複防止用のID。相手か金額を変えるまで同じものを使う
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   function choosePayer(person) {
+    setMemo('')
     setPayer(person)
     setAmount('')
     setRequestId(crypto.randomUUID())
@@ -37,7 +40,7 @@ export default function PaymentPage() {
     setBusy(true)
     setError('')
     try {
-      await createRequest({ payerUserCode: payer.userCode, amount: Number(amount), requestId })
+      await createRequest({ payerUserCode: payer.userCode, amount: Number(amount), requestId, memo: memo.trim() || undefined })
       setStep('sent')
     } catch (e) {
       setError(e.message)
@@ -126,7 +129,7 @@ export default function PaymentPage() {
         <h2>相手に請求する</h2>
         <span className="payment-payer"><Avatar name={payer.displayName} userCode={payer.userCode} />{payer.displayName} さんへ</span>
         <strong>{formatYen(Number(amount))}</strong>
-        <p className="muted">相手が承認すると送金されます。請求後は取り消せません。</p>
+        <MemoField value={memo} onChange={setMemo} disabled={busy} />
         <button className="button" disabled={busy} onClick={notify}>
           {busy ? '請求中…' : '相手に請求する'}
         </button>

@@ -17,16 +17,20 @@ public class PaymentRepository {
 
     /** 請求を保存して id を返す。同じ requestId の再送なら保存せず、空を返す。 */
     public Optional<Long> create(long requester, long payer, PaymentRequest request) {
-        return create(requester, payer, request.amount().longValueExact(), request.requestId());
+        return create(requester, payer, request.amount().longValueExact(), request.requestId(), request.memo());
     }
 
     /** 金額を円の整数で渡す形（割り勘の確定から使う）。同じ requestId の再送なら空を返す。 */
     public Optional<Long> create(long requester, long payer, long amount, UUID requestId) {
+        return create(requester, payer, amount, requestId, null);
+    }
+
+    private Optional<Long> create(long requester, long payer, long amount, UUID requestId, String memo) {
         return jdbc.query("""
-                INSERT INTO payment_requests (requester_id, payer_id, amount, request_id)
-                VALUES (?, ?, ?, ?) ON CONFLICT (requester_id, request_id) DO NOTHING
+                INSERT INTO payment_requests (requester_id, payer_id, amount, request_id, memo)
+                VALUES (?, ?, ?, ?, ?) ON CONFLICT (requester_id, request_id) DO NOTHING
                 RETURNING id
-                """, (rs, i) -> rs.getLong("id"), requester, payer, amount, requestId).stream().findFirst();
+                """, (rs, i) -> rs.getLong("id"), requester, payer, amount, requestId, memo).stream().findFirst();
     }
 
     // 請求した日時と、もとの割り勘（届いた請求・送った請求で共通）。
@@ -49,14 +53,14 @@ public class PaymentRepository {
 
     /** 自分に届いた未払いの請求を、新しい順に返す（日時のない古い請求はいちばん下）。 */
     public List<PaymentResponse> pending(long payer) {
-        return jdbc.query("SELECT p.id, u.user_code, u.display_name, p.amount, " + DETAIL_COLUMNS + """
+        return jdbc.query("SELECT p.id, u.user_code, u.display_name, p.amount, p.memo, " + DETAIL_COLUMNS + """
                 FROM payment_requests p JOIN users u ON u.id = p.requester_id
                 """ + DETAIL_JOINS + """
                 WHERE p.payer_id = ? AND p.transfer_id IS NULL
                 ORDER BY requested_at DESC NULLS LAST, p.id DESC
                 """, (rs, i) -> new PaymentResponse(rs.getLong("id"), rs.getString("user_code"),
                         rs.getString("display_name"), rs.getLong("amount"),
-                        rs.getObject("requested_at", OffsetDateTime.class), toSplit(rs)), payer);
+                        rs.getObject("requested_at", OffsetDateTime.class), toSplit(rs), rs.getString("memo")), payer);
     }
 
     /**

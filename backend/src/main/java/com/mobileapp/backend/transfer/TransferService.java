@@ -70,11 +70,17 @@ public class TransferService {
      */
     @Transactional
     public TransferResult transfer(long senderId, String receiverUserCode, long amount, UUID requestId) {
+        return transfer(senderId, receiverUserCode, amount, requestId, null);
+    }
+
+    @Transactional
+    public TransferResult transfer(long senderId, String receiverUserCode, long amount, UUID requestId, String memo) {
         Optional<TransferResult> done = findCompleted(senderId, requestId);
         if (done.isPresent()) {
             return done.get();
         }
 
+        String note = MemoRequest.normalize(memo);
         if (amount < 1) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "金額は1円以上で指定してください");
         }
@@ -94,7 +100,7 @@ public class TransferService {
         }
 
         // 同じ requestId の送金が同時に来た場合は、ここで UNIQUE 制約違反になり全体が取り消される
-        Transfer saved = transferRepository.saveAndFlush(new Transfer(senderId, receiver.id(), amount, requestId));
+        Transfer saved = transferRepository.saveAndFlush(new Transfer(senderId, receiver.id(), amount, requestId, note));
         // 受け取った人へお知らせ。同じ requestId の2回目は上で return するので、お知らせも1件だけになる
         notificationService.notifyTransferReceived(receiver.id(), saved.getId());
         return new TransferResult(saved, receiver, balanceService.getAccount(senderId).getBalance());

@@ -31,12 +31,20 @@ class PaymentControllerTest {
 
     @Test
     void 本人宛の請求を取得して承認できる() throws Exception {
-        when(payments.pending(1)).thenReturn(List.of(new PaymentResponse(2, "bob", "Bob", 300, null, null)));
+        var at = OffsetDateTime.parse("2026-12-24T10:00:00+09:00");
+        when(payments.pending(1)).thenReturn(List.of(
+                new PaymentResponse(2, "bob", "Bob", 300, at, null, "昼食代"),
+                new PaymentResponse(3, "carol", "Carol", 500, at,
+                        new SentPaymentResponse.Split(4, "京都旅行", "旅行メンバー"), null)));
         mvc.perform(get("/api/payment-requests").sessionAttr(CurrentUser.SESSION_KEY, 1L))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[0].userCode").value("bob"));
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].userCode").value("bob"))
+                .andExpect(jsonPath("$[0].createdAt").exists())
+                .andExpect(jsonPath("$[0].memo").value("昼食代"))
+                .andExpect(jsonPath("$[1].split.title").value("京都旅行"))
+                .andExpect(jsonPath("$[1].memo").isEmpty());
         mvc.perform(post("/api/payment-requests/2/pay").sessionAttr(CurrentUser.SESSION_KEY, 1L))
                 .andExpect(status().isNoContent());
-        verify(payments).pay(1, 2);
+        verify(payments).pay(1, 2, null);
     }
 
     @Test

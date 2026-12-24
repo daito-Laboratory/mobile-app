@@ -77,6 +77,7 @@ CREATE TABLE transfers (
     status      VARCHAR(20) NOT NULL DEFAULT 'COMPLETED'
                 CHECK (status IN ('COMPLETED', 'FAILED')),
     created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    memo        VARCHAR(100),  -- 送金者と受取人の履歴に表示する任意のメモ
     CHECK (sender_id <> receiver_id)  -- 自分自身への送金は不可
 );
 
@@ -92,6 +93,7 @@ CREATE TABLE payment_requests (
     request_id UUID NOT NULL,                          -- 作成の重複防止
     transfer_id BIGINT UNIQUE REFERENCES transfers(id), -- 未払いならNULL
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,   -- 請求した日時。V12 より前に作った請求は NULL（記録がない）
+    memo VARCHAR(100), -- 請求者から支払う人へのメモ
     UNIQUE (requester_id, request_id),
     CHECK (requester_id <> payer_id)
 );
@@ -147,7 +149,8 @@ CREATE TABLE payment_links (
     id BIGSERIAL PRIMARY KEY,                           -- リンクの番号（URL の /pay/<id> に入る）
     requester_id BIGINT NOT NULL REFERENCES users(id),  -- 請求した人（お金を受け取る人）
     amount BIGINT NOT NULL CHECK (amount BETWEEN 1 AND 100000), -- 1人あたりの請求額（円）
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    memo VARCHAR(100) -- リンクを開いた人に表示する請求メモ
 );
 
 -- 請求リンクの支払い：だれがどのリンクを払ったか。同じ人は1つのリンクを1回だけ払える

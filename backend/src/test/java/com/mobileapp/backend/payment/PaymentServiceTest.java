@@ -99,7 +99,7 @@ class PaymentServiceTest {
     @Test
     void 自分には請求できない() {
         when(users.getUserByCodeOrPhone("alice")).thenReturn(alice);
-        var request = new PaymentRequest("alice", BigDecimal.TEN, UUID.randomUUID());
+        var request = new PaymentRequest("alice", BigDecimal.TEN, UUID.randomUUID(), "昼食代");
         assertThrows(ResponseStatusException.class, () -> service.create(1, request));
         verifyNoInteractions(repo);
     }
@@ -107,7 +107,7 @@ class PaymentServiceTest {
     @Test
     void 請求すると相手にお知らせし_同じ請求の再送ではお知らせしない() {
         when(users.getUserByCodeOrPhone("bob")).thenReturn(new UserProfile(2, "bob", "Bob"));
-        var request = new PaymentRequest("bob", BigDecimal.TEN, UUID.randomUUID());
+        var request = new PaymentRequest("bob", BigDecimal.TEN, UUID.randomUUID(), "昼食代");
         when(repo.create(1, 2, request)).thenReturn(Optional.of(3L), Optional.empty());
         service.create(1, request);
         service.create(1, request);
@@ -117,21 +117,21 @@ class PaymentServiceTest {
     @Test
     void 本人宛でない請求や支払い済みの請求では送金しない() {
         when(repo.lock(3, 2)).thenReturn(Optional.of(new PaymentRepository.Bill(1, 500, true)));
-        assertThrows(ResponseStatusException.class, () -> service.pay(4, 3));
-        service.pay(2, 3);
+        assertThrows(ResponseStatusException.class, () -> service.pay(4, 3, null));
+        service.pay(2, 3, "ありがとう");
         verifyNoInteractions(transfers);
     }
 
     @Test
-    void 保存された請求者と金額で送金して取引を紐づけ_お知らせを既読にする() {
+    void 保存された請求者と金額で送金して取引を紐づけ_お知らせは未読のまま() {
         when(repo.lock(3, 2)).thenReturn(Optional.of(new PaymentRepository.Bill(1, 500, false)));
         when(users.getUser(1)).thenReturn(alice);
         var transfer = mock(Transfer.class);
         when(transfer.getId()).thenReturn(7L);
-        when(transfers.transfer(eq(2L), eq("alice"), eq(500L), any()))
+        when(transfers.transfer(eq(2L), eq("alice"), eq(500L), any(), eq("ありがとう")))
                 .thenReturn(new TransferService.TransferResult(transfer, alice, 500));
-        service.pay(2, 3);
+        service.pay(2, 3, "ありがとう");
         verify(repo).markPaid(3, 7);
-        verify(notifications).markPaymentRequestRead(2, 3);
+        verifyNoInteractions(notifications);
     }
 }

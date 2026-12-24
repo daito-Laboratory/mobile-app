@@ -11,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.mobileapp.backend.notification.NotificationService;
 import com.mobileapp.backend.paymentlink.PaymentLinkService;
 import com.mobileapp.backend.transfer.TransferService;
+import com.mobileapp.backend.transfer.MemoRequest;
 import com.mobileapp.backend.user.UserService;
 
 @Service
@@ -37,7 +38,8 @@ public class PaymentService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "自分には請求できません");
         }
         // 再送では保存されないので、お知らせも1件だけになる
-        payments.create(requester, payer, request)
+        payments.create(requester, payer, new PaymentRequest(request.payerUserCode(), request.amount(),
+                        request.requestId(), MemoRequest.normalize(request.memo())))
                 .ifPresent(id -> notifications.notifyPaymentRequested(payer, id));
     }
 
@@ -103,15 +105,14 @@ public class PaymentService {
     }
 
     @Transactional
-    public void pay(long payer, long id) {
+    public void pay(long payer, long id, String memo) {
         // 本人宛の請求をロックしてから支払い済みか確認し、同時承認を防ぐ。
         var bill = payments.lock(id, payer).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "請求が見つかりません"));
         if (bill.paid()) return;
 
         String receiver = users.getUser(bill.requester()).userCode();
-        var result = transfers.transfer(payer, receiver, bill.amount(), UUID.randomUUID());
+        var result = transfers.transfer(payer, receiver, bill.amount(), UUID.randomUUID(), memo);
         payments.markPaid(id, result.transfer().getId());
-        notifications.markPaymentRequestRead(payer, id);
     }
 }

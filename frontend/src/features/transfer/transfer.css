@@ -5,6 +5,31 @@
   gap: 12px;
 }
 
+.request-memo {
+  overflow-wrap: anywhere;
+  background: var(--color-bg);
+  padding: 12px;
+  border-radius: var(--radius-control);
+  margin: 0;
+}
+
+.transfer-add-memo {
+  justify-self: start;
+  align-self: flex-start;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.transfer-memo-count {
+  align-self: flex-end;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .transfer-field {
   display: flex;
   flex-direction: column;

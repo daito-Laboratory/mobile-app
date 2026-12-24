@@ -1,5 +1,7 @@
 # 請求リンク
 
+作成時と支払い時に「＋ メモを追加」で1行100文字以内のメモを添えられる。空欄は未設定、不正な入力は400。請求メモはリンクを開いた全員に表示される。支払い時の送金メモは受取通知の詳細と双方の取引履歴にのみ表示し、リンクには含めない。
+
 担当：加茂 / 関連コード：`backend/.../paymentlink/`・`frontend/src/features/payment-link/`・`frontend/src/components/RequireAuth.jsx`・`frontend/src/utils/redirect.js`
 
 ## 1. 目的
@@ -55,9 +57,9 @@ URL にはリンクの **番号だけ** を入れる。だれに・いくらか�
 
 | メソッドとURL | 入力 | 成功 |
 | --- | --- | --- |
-| POST /api/payment-links | amount（1〜100,000円の整数） | 201。`{ id }`（リンクの番号） |
-| GET /api/payment-links/{id} | なし | 200。`{ userCode, displayName, amount, mine, paid }`（作った人と金額、自分が作ったか、自分がもう払ったか） |
-| POST /api/payment-links/{id}/pay | なし | 204。もう払っていれば何もせず 204（ボタン連打・再送でも1回だけ） |
+| POST /api/payment-links | amount（1〜100,000円の整数）、memo（任意） | 201。`{ id }`（リンクの番号） |
+| GET /api/payment-links/{id} | なし | 200。`{ userCode, displayName, amount, mine, paid, memo }`（作った人と金額、自分が作ったか、自分がもう払ったか） |
+| POST /api/payment-links/{id}/pay | 本文は省略可（{ memo }） | 204。もう払っていれば何もせず 204（ボタン連打・再送でも1回だけ） |
 
 | エラー | ステータス |
 | --- | --- |

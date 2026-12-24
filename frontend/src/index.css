@@ -371,6 +371,11 @@ button.back-arrow {
   gap: 4px;
 }
 
+.transaction-memo {
+  font-size: 0.875rem;
+  max-width: 100%;
+}
+
 .transaction-direction {
   font-size: 0.75rem;
   font-weight: 600;

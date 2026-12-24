@@ -1,0 +1,3 @@
+ALTER TABLE transfers ADD COLUMN memo VARCHAR(100);
+ALTER TABLE payment_requests ADD COLUMN memo VARCHAR(100);
+ALTER TABLE payment_links ADD COLUMN memo VARCHAR(100);

@@ -59,6 +59,8 @@ export default function TransferPage() {
         recipient: { userCode: item.userCode, displayName: item.displayName },
         amount: item.amount,
         paymentRequestId: item.id,
+        requestMemo: item.memo,
+        memo: focusId === item.id ? back.memo : undefined,
       },
     })
   }
@@ -90,7 +92,8 @@ export default function TransferPage() {
     function handleSubmit(e) {
       e.preventDefault()
       if (!canSubmit) return
-      navigate('/transfer/confirm', { state: { recipient, amount: value } })
+      const memo = back?.recipient?.userCode === recipient.userCode ? back.memo : undefined
+      navigate('/transfer/confirm', { state: { recipient, amount: value, memo } })
     }
 
     return (

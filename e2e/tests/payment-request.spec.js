@@ -24,6 +24,12 @@ test('IDの候補から請求し、相手がお知らせから開いて払う', 
   await page.getByRole('button', { name: '確認へ' }).click()
   await expect(page.getByRole('heading', { name: '相手に請求する', exact: true })).toBeVisible()
   await expect(page.getByText('払う人 さんへ')).toBeVisible()
+  await expect(page.getByText(/相手が承認すると/)).toHaveCount(0)
+  await expect(page.getByLabel('相手に送るメモ')).toBeHidden()
+  await page.getByRole('button', { name: '＋ メモを追加' }).click()
+  await expect(page.getByLabel('相手に送るメモ')).toBeFocused()
+  await page.getByLabel('相手に送るメモ').fill('昨日のランチ代')
+  await expect(page.getByText('7/100', { exact: true })).toBeVisible()
   await shot(page, 'payment-request-confirm', '請求の確認')
   await page.getByRole('button', { name: '相手に請求する' }).click()
   await expect(page.getByRole('heading', { name: '請求完了' })).toBeVisible()
@@ -43,11 +49,14 @@ test('IDの候補から請求し、相手がお知らせから開いて払う', 
   // お知らせを押して先を見ると、ベルの件数は消えるが、送金タブの件数は払うまで残る（下で確かめる）
   // お知らせを押すと、送金画面の「請求一覧」へ進み、その請求が目立つ
   await payerPage.getByRole('link', { name: 'お知らせ（未読 1 件）' }).click()
-  const notice = payerPage.getByRole('link', { name: '請求する人 さんから 500円 の請求' })
+  const notice = payerPage.getByRole('button', { name: '請求する人 さんから 500円 の請求' })
   await expect(notice).toBeVisible()
   const fixedTime = { mask: [payerPage.locator('time')], style: 'time { display: inline-block; min-width: 12em; }' }
   await shot(payerPage, 'payment-request-notice', '請求のお知らせ', fixedTime)
   await notice.click()
+  await expect(payerPage.getByRole('dialog')).toContainText('昨日のランチ代')
+  await expect(payerPage.getByRole('dialog').getByText('メモ', { exact: true })).toBeVisible()
+  await payerPage.getByRole('dialog').getByRole('link', { name: '請求を確認する' }).click()
   await expect(payerPage).toHaveURL(/\/transfer$/)
   await expect(payerPage.getByRole('heading', { name: '請求一覧' })).toBeVisible()
   const focused = payerPage.locator('.person.is-focused')
@@ -58,6 +67,10 @@ test('IDの候補から請求し、相手がお知らせから開いて払う', 
 
   // 選ぶと金額は決まったまま確認画面へ。送金すると、残高が減り、件数が消える
   await focused.click()
+  await expect(payerPage.getByText('メモ：昨日のランチ代')).toBeVisible()
+  await payerPage.getByRole('button', { name: '＋ メモを追加' }).click()
+  await expect(payerPage.getByLabel('相手に送るメモ')).toHaveValue('')
+  await payerPage.getByLabel('相手に送るメモ').fill('立て替えありがとう')
   await shot(payerPage, 'payment-request-pay-confirm', '届いた請求の送金確認')
   await payerPage.getByRole('button', { name: '送金する' }).click()
   await expect(payerPage.getByRole('status')).toContainText('500円')
@@ -66,12 +79,14 @@ test('IDの候補から請求し、相手がお知らせから開いて払う', 
   await expect(tab(payerPage, '送金')).toBeVisible() // 件数がなくなり、名前が「送金」だけに戻る
   await expect(payerPage.locator('.tab-bar .count-badge')).toHaveCount(0)
 
-  // 払ったあとのお知らせは「支払い済み」になり、押せない
+  // 払ったあとのお知らせは「支払い済み」になり、再度支払えない
   await tab(payerPage, 'ホーム').click()
   await expect(payerPage.getByRole('link', { name: 'お知らせ', exact: true })).toBeVisible()
   await payerPage.getByRole('link', { name: 'お知らせ', exact: true }).click()
   await expect(payerPage.getByText('支払い済み')).toBeVisible()
-  await expect(notice).toHaveCount(0)
+  await notice.click()
+  await expect(payerPage.getByRole('dialog')).toContainText('昨日のランチ代')
+  await expect(payerPage.getByRole('dialog').getByRole('link')).toHaveCount(0)
   await context.close()
 
   // 請求した人のベルに1件出て、支払われたことがわかる（送金の受け取りと二重に出さない）
@@ -79,13 +94,16 @@ test('IDの候補から請求し、相手がお知らせから開いて払う', 
   await page.getByRole('link', { name: 'お知らせ（未読 1 件）' }).click()
   await expect(page.getByText('払う人 さんから請求分の 500円 を受け取りました')).toBeVisible()
   await expect(page.locator('.notification-item')).toHaveCount(1)
+  await page.getByRole('button', { name: /請求分の/ }).click()
+  await expect(page.getByRole('dialog')).toContainText('立て替えありがとう')
+  await expect(page.getByRole('dialog')).not.toContainText('昨日のランチ代')
   await shot(page, 'payment-request-paid', '請求した人へのお知らせ（支払われた）', {
     mask: [page.locator('time')],
     style: 'time { display: inline-block; min-width: 12em; }',
   })
 })
 
-test('お知らせを開かずに請求を払っても、送金タブとベルの件数が消える', async ({ page, request }) => {
+test('お知らせを開かずに請求を払うと送金タブの件数だけが消える', async ({ page, request }) => {
   const payer = await createUser(page.request, { charge: 1000 })
   await createUser(request, { displayName: '請求する人' })
   const created = await request.post('/api/payment-requests', {
@@ -103,8 +121,11 @@ test('お知らせを開かずに請求を払っても、送金タブとベル�
   await expect(page.getByRole('status')).toContainText('300円')
   await expect(page.getByRole('status')).toContainText('請求する人 さんに送金しました')
   await tab(page, 'ホーム').click()
-  await expect(page.getByRole('link', { name: 'お知らせ', exact: true })).toBeVisible()
-  await expect(page.locator('.count-badge')).toHaveCount(0)
+  await expect(tab(page, '送金').locator('.count-badge')).toHaveCount(0)
+  await page.getByRole('link', { name: 'お知らせ（未読 1 件）' }).click()
+  await page.getByRole('button', { name: /支払い済み/ }).click()
+  await page.getByRole('button', { name: '閉じる' }).click()
+  await expect(page.getByText('新着')).toHaveCount(0)
 })
 
 test('取引した相手から選んで請求でき、戻って相手と金額を直せる', async ({ page }) => {

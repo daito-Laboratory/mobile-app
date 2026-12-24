@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import com.mobileapp.backend.common.CurrentUser;
+import com.mobileapp.backend.transfer.MemoRequest;
 
 @RestController
 @RequestMapping("/api/payment-requests")
@@ -36,7 +37,7 @@ public class PaymentController {
 
     @PostMapping("/{id}/pay")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void pay(@PathVariable long id) {
-        payments.pay(currentUser.id(), id);
+    public void pay(@PathVariable long id, @RequestBody(required = false) MemoRequest body) {
+        payments.pay(currentUser.id(), id, body == null ? null : body.memo());
     }
 }

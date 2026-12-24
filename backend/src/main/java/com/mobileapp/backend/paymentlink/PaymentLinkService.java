@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.mobileapp.backend.transfer.TransferService;
+import com.mobileapp.backend.transfer.MemoRequest;
 import com.mobileapp.backend.user.UserProfile;
 import com.mobileapp.backend.user.UserService;
 
@@ -34,8 +35,8 @@ public class PaymentLinkService {
 
     /** 請求リンクを作り、その番号を返す。 */
     @Transactional
-    public PaymentLinkCreated create(long requesterId, long amount) {
-        return new PaymentLinkCreated(links.create(requesterId, amount));
+    public PaymentLinkCreated create(long requesterId, long amount, String memo) {
+        return new PaymentLinkCreated(links.create(requesterId, amount, MemoRequest.normalize(memo)));
     }
 
     /** リンクの内容（だれから・いくら）と、自分が作ったか・もう払ったか。 */
@@ -44,7 +45,7 @@ public class PaymentLinkService {
         var link = links.find(parse(id)).orElseThrow(PaymentLinkService::notFound);
         UserProfile requester = users.getUser(link.requesterId());
         return new PaymentLinkResponse(requester.userCode(), requester.displayName(), link.amount(),
-                link.requesterId() == viewerId, links.hasPaid(link.id(), viewerId));
+                link.requesterId() == viewerId, links.hasPaid(link.id(), viewerId), link.memo());
     }
 
     /**
@@ -52,7 +53,7 @@ public class PaymentLinkService {
      * 残高不足などは送金と同じエラー（422 など）になり、払っていないままになる。
      */
     @Transactional
-    public void pay(long payerId, String id) {
+    public void pay(long payerId, String id, String memo) {
         // リンクの行をロックしてから「もう払ったか」を確かめ、同時に2回払われるのを防ぐ
         var link = links.lock(parse(id)).orElseThrow(PaymentLinkService::notFound);
         if (link.requesterId() == payerId) {
@@ -62,7 +63,7 @@ public class PaymentLinkService {
             return;
         }
         String receiver = users.getUser(link.requesterId()).userCode();
-        var result = transfers.transfer(payerId, receiver, link.amount(), UUID.randomUUID());
+        var result = transfers.transfer(payerId, receiver, link.amount(), UUID.randomUUID(), memo);
         links.savePayment(link.id(), payerId, result.transfer().getId());
     }
 

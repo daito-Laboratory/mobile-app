@@ -20,6 +20,7 @@ public class TransferHistoryRepository {
                    partner.display_name AS partner_name,
                    partner.user_code AS partner_user_code,
                    t.amount,
+                   t.memo,
                    t.created_at,
                    s.title AS event_name
             FROM transfers t
@@ -60,6 +61,7 @@ public class TransferHistoryRepository {
                         rs.getString("partner_name"),
                         rs.getString("partner_user_code"),
                         rs.getLong("amount"),
+                        rs.getString("memo"),
                         rs.getObject("created_at", OffsetDateTime.class),
                         rs.getString("event_name")));
     }

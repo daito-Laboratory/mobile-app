@@ -7,5 +7,5 @@ import java.time.OffsetDateTime;
  * createdAt：請求した日時（記録のない古い請求は null）。split：割り勘の確定で届いた請求なら、もとの割り勘（ほかは null）
  */
 public record PaymentResponse(long id, String userCode, String displayName, long amount,
-        OffsetDateTime createdAt, SentPaymentResponse.Split split) {
+        OffsetDateTime createdAt, SentPaymentResponse.Split split, String memo) {
 }
