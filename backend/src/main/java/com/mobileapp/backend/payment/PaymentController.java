@@ -28,6 +28,12 @@ public class PaymentController {
         return payments.pending(currentUser.id());
     }
 
+    /** 自分が送った請求（IDで請求したもの）を新しい順に返す。 */
+    @GetMapping("/sent")
+    public List<SentPaymentResponse> sent() {
+        return payments.sent(currentUser.id());
+    }
+
     @PostMapping("/{id}/pay")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void pay(@PathVariable long id) {

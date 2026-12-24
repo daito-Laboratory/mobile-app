@@ -1,12 +1,15 @@
 package com.mobileapp.backend.payment;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import com.mobileapp.backend.notification.NotificationService;
+import com.mobileapp.backend.paymentlink.PaymentLinkService;
 import com.mobileapp.backend.transfer.TransferService;
 import com.mobileapp.backend.user.UserService;
 
@@ -16,13 +19,15 @@ public class PaymentService {
     private final UserService users;
     private final TransferService transfers;
     private final NotificationService notifications;
+    private final PaymentLinkService paymentLinks;
 
     public PaymentService(PaymentRepository payments, UserService users, TransferService transfers,
-            NotificationService notifications) {
+            NotificationService notifications, PaymentLinkService paymentLinks) {
         this.payments = payments;
         this.users = users;
         this.transfers = transfers;
         this.notifications = notifications;
+        this.paymentLinks = paymentLinks;
     }
 
     @Transactional
@@ -73,6 +78,28 @@ public class PaymentService {
 
     public List<PaymentResponse> pending(long payer) {
         return payments.pending(payer);
+    }
+
+    /** 送った請求の一覧に出す最大件数（古いものは出さない） */
+    public static final int SENT_LIMIT = 50;
+
+    // 新しい順。日時の記録がない古い請求はいちばん下（同じ日時なら、もとの並びのまま）
+    private static final Comparator<SentPaymentResponse> NEWEST_FIRST = Comparator.comparing(
+            SentPaymentResponse::createdAt, Comparator.nullsLast(Comparator.reverseOrder()));
+
+    /**
+     * 自分が送った請求（IDで請求したもの、割り勘の確定で送ったもの、請求リンク）を、新しい順に最大 SENT_LIMIT 件返す。
+     */
+    @Transactional(readOnly = true)
+    public List<SentPaymentResponse> sent(long requester) {
+        var links = paymentLinks.sentLinks(requester, SENT_LIMIT).stream()
+                .map(link -> SentPaymentResponse.link(link.id(), link.amount(), link.createdAt(), link.payers().stream()
+                        .map(p -> new SentPaymentResponse.Person(p.userCode(), p.displayName()))
+                        .toList()));
+        return Stream.concat(payments.sent(requester, SENT_LIMIT).stream(), links)
+                .sorted(NEWEST_FIRST)
+                .limit(SENT_LIMIT)
+                .toList();
     }
 
     @Transactional

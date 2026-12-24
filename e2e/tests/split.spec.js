@@ -122,6 +122,14 @@ test('グループで割り勘を作り、支払いを入力すると精算が�
   await page.getByRole('link', { name: '割り勘の一覧に戻る' }).click()
   await expect(page.getByRole('link', { name: /京都旅行/ })).toContainText('確定済み')
   await expect(page.getByRole('link', { name: /京都旅行/ })).toContainText('1件 ・ 6,000円')
+
+  // 確定して送った請求は、請求の「送った請求」にも、イベント名のラベル付きで出る（履歴と同じ形）
+  await page.goto('/payment/sent')
+  const sent = page.locator('.sent-requests > li')
+  await expect(sent).toHaveCount(2)
+  await expect(sent.filter({ hasText: '友人' })).toContainText('支払い済み')
+  await expect(sent.filter({ hasText: '参加者' })).toContainText('未払い')
+  await expect(sent.locator('.transaction-event', { hasText: '京都旅行' })).toHaveCount(2)
 })
 
 test('イベントを削除すると一覧から消え、未払いの請求も取り消される', async ({ page, request }) => {
