@@ -12,6 +12,7 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const next = nextPath(location.state) // 請求リンクから来たときの戻り先
+  const notice = typeof location.state?.notice === 'string' ? location.state.notice : '' // パスワードを再設定したあとなど
   const [userCode, setUserCode] = useState('')
   const [password, setPassword] = useState('')
   const [submitted, setSubmitted] = useState(false)
@@ -45,9 +46,14 @@ export default function LoginPage() {
   return (
     <section className="page auth-page">
       <h1 className="auth-title">送金アプリ</h1>
-      <p className="auth-lead">
-        {next ? 'ログインすると、届いた請求の画面に進みます' : 'ユーザーIDか電話番号と、パスワードでログイン'}
-      </p>
+      {/* 請求リンクから来た人にだけ、ログインのあとに進む先を知らせる */}
+      {next && <p className="auth-lead">ログインすると、届いた請求の画面に進みます</p>}
+
+      {notice && (
+        <p className="user-notice" role="status">
+          {notice}
+        </p>
+      )}
 
       <form className="user-form" onSubmit={handleSubmit} noValidate>
         <UserField
@@ -79,6 +85,9 @@ export default function LoginPage() {
         </button>
       </form>
 
+      <p className="auth-switch">
+        <Link to="/password/forgot">パスワードを忘れた方</Link>
+      </p>
       <p className="auth-switch">
         はじめての方は <Link to="/signup" state={location.state}>新規登録</Link>
       </p>

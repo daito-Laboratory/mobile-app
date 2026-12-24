@@ -46,12 +46,7 @@ public class AuthService {
     public UserProfile signup(String displayName, String phoneNumber, String password) {
         String name = validDisplayName(displayName);
         String phone = validPhoneNumber(phoneNumber);
-        if (password == null || password.length() < PASSWORD_MIN || password.length() > PASSWORD_MAX) {
-            throw badRequest("パスワードは8文字以上64文字以内にしてください");
-        }
-        if (tooLongForBcrypt(password)) {
-            throw badRequest("パスワードが長すぎます（全角文字が多いときは短くしてください）");
-        }
+        validatePassword(password);
         if (userRepository.findByPhoneNumber(phone).isPresent()) {
             throw phoneTaken();
         }
@@ -134,6 +129,16 @@ public class AuthService {
             throw badRequest("表示名は50文字以内にしてください");
         }
         return name;
+    }
+
+    /** パスワードの決まり（新規登録と再設定で同じ）。合わなければ 400。 */
+    static void validatePassword(String password) {
+        if (password == null || password.length() < PASSWORD_MIN || password.length() > PASSWORD_MAX) {
+            throw badRequest("パスワードは8文字以上64文字以内にしてください");
+        }
+        if (tooLongForBcrypt(password)) {
+            throw badRequest("パスワードが長すぎます（全角文字が多いときは短くしてください）");
+        }
     }
 
     private static String validPhoneNumber(String phoneNumber) {

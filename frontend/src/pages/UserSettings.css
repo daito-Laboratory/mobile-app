@@ -202,3 +202,50 @@
   font-size: 0.9rem;
   line-height: 1.7;
 }
+
+/* お試し SMS（pages/DemoSmsPage.jsx）：スマホのメッセージのような吹き出し */
+.demo-sms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-sms {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px 16px 16px 4px;
+  border: 1px solid var(--color-border);
+  background: #fff;
+}
+
+.demo-sms-meta {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.demo-sms-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.demo-sms-url {
+  color: var(--color-muted);
+  overflow-wrap: anywhere; /* 長いリンクを枠の中で折り返す */
+}
+
+.demo-sms-empty {
+  margin: 0;
+  color: var(--color-muted);
+  text-align: center;
+}

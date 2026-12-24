@@ -51,5 +51,5 @@ test('ログインの確認中は、ホームの枠を見せずに「くるく�
   await expect(page.locator('.tab-bar')).toHaveCount(0)
   await shot(page, 'loading-start', '起動直後（ログインの確認中）')
   release()
-  await expect(page.getByText('ユーザーIDか電話番号と、パスワードでログイン')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'ログイン', exact: true })).toBeVisible()
 })

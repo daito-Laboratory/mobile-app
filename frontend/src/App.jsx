@@ -13,6 +13,9 @@ import SplitListPage from './features/split/SplitListPage.jsx'
 import SplitPage from './features/split/SplitPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx'
+import ResetPasswordPage from './pages/ResetPasswordPage.jsx'
+import DemoSmsPage from './pages/DemoSmsPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
 import SignupPage from './pages/SignupPage.jsx'
 import NotificationsPage from './features/notification/NotificationsPage.jsx'
@@ -27,6 +30,9 @@ export default function App() {
       {/* 共通の枠を使わない画面 */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
+      <Route path="/password/forgot" element={<ForgotPasswordPage />} />
+      <Route path="/password/reset" element={<ResetPasswordPage />} />
+      <Route path="/demo-sms" element={<DemoSmsPage />} />
 
       {/* ここから下は、ログインしている人だけが入れる（ログインしていなければログイン画面へ） */}
       <Route element={<RequireAuth />}>
